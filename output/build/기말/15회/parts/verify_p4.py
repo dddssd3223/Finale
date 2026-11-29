@@ -281,7 +281,7 @@ wrong_in(15, [w15a, w15b], '기준선 무시 → 15 · x=12 대입 → 12')
 fo15 = R(4, 3) * x - 4
 check(15, sp.integrate(fo15, (x, 0, 6)) == 0 and sp.integrate(fo15, (x, 6, 9)) == 18 == orig_ans('J60') and fo15.subs(x, 6) > 0, '원문 J60: 넓이 18 = 원문 답')
 # 빼 보기: '증가하는'
-non_inc = sorted({sp.Rational(round(float(v[2]), 3)) for v in res15.values() if not v[0]} | {6}, key=float)
+non_inc = sorted({sp.Rational(str(round(float(v[2]), 3))) for v in res15.values() if not v[0]} | {6}, key=float)
 ablation(15, "'증가하는'", non_inc, ans15, '증가하지 않는 이차 조각 족에서 [9,12]의 f가 3 아래로 내려감')
 ablation(15, "항등식 F(x+3)−F(x)=2x−3", [], ans15, undef='f가 정해지지 않아 넓이가 정해지지 않음')
 
