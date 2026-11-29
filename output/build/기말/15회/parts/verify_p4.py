@@ -251,7 +251,7 @@ al = sp.symbols('al', real=True)
 # q(x)=al x² + β x + γ : q(3)−q(0)=2 → 9al+3β=2, ∫₀³q=−3 → 9al+9β/2+3γ=−3
 fam = []
 # q(x) = 2x/3 − 2 + α(x² − 3x + 3/2): h=α(x²−3x+3/2)는 h(0)=h(3), ∫₀³h=0 이라 연속·항등식 유지
-for alv in [R(j, 3) for j in range(-12, 13)]:
+for alv in sorted(set([R(j, 3) for j in range(-12, 13)] + [R(j, 45) for j in range(-10, 11)])):
     q = R(2, 3) * x - 2 + alv * (x**2 - 3 * x + R(3, 2))
     inc = all(sp.diff(q, x).subs(x, z) >= 0 for z in (0, 3))     # 이차라 끝점 기울기로 판정
     fam.append((alv, q, inc))
@@ -266,7 +266,7 @@ for alv, q, inc in fam:
     pb = poly_on_block(q, 3)       # [9,12]
     A = sp.integrate(sp.Abs(pb - 3), (x, 9, 12))
     res15[alv] = (inc, idok, sp.nsimplify(A))
-check(15, all(v[1] for v in res15.values()), '이차 조각 족 25개 모두 F(x+3)−F(x)=2x−3 만족(블록 걸친 구간 포함)')
+check(15, all(v[1] for v in res15.values()), f'이차 조각 족 {len(res15)}개 모두 F(x+3)−F(x)=2x−3 만족(블록 걸친 구간 포함)')
 inc_areas = {v[2] for v in res15.values() if v[0]}
 check(15, inc_areas == {6} and sum(v[0] for v in res15.values()) >= 3, f'증가하는 경우({sum(v[0] for v in res15.values())}개) 넓이 = {inc_areas}')
 flin = R(2, 3) * x - 2
@@ -281,7 +281,7 @@ wrong_in(15, [w15a, w15b], '기준선 무시 → 15 · x=12 대입 → 12')
 fo15 = R(4, 3) * x - 4
 check(15, sp.integrate(fo15, (x, 0, 6)) == 0 and sp.integrate(fo15, (x, 6, 9)) == 18 == orig_ans('J60') and fo15.subs(x, 6) > 0, '원문 J60: 넓이 18 = 원문 답')
 # 빼 보기: '증가하는'
-non_inc = sorted({v[2] for v in res15.values() if not v[0]} | {6}, key=float)
+non_inc = sorted({sp.Rational(round(float(v[2]), 3)) for v in res15.values() if not v[0]} | {6}, key=float)
 ablation(15, "'증가하는'", non_inc, ans15, '증가하지 않는 이차 조각 족에서 [9,12]의 f가 3 아래로 내려감')
 ablation(15, "항등식 F(x+3)−F(x)=2x−3", [], ans15, undef='f가 정해지지 않아 넓이가 정해지지 않음')
 
