@@ -78,43 +78,49 @@ fj = fj.subs(sj)
 assert integrate(abs(fj), (x, -7, 7)) == 22 or sp.nsimplify(sp.Integral(abs(fj), (x, -7, 7)).evalf(30), rational=False) - 22 < 1e-12
 
 # ===== 5번 =====
-g5 = x**3 - 3*x**2 + 2
-assert factor(g5 - 2) == x**2*(x - 3)
-def f5(k_): return g5.subs(x, x - k_)
-ks = [k_ for k_ in range(-30, 31) if maxval(expand(f5(k_)), 0, 2) == 2]
-assert ks == [-1, 0, 1, 2]
+f5 = x**3 - 3*x**2 + 1
+assert factor(f5 + 3) == (x - 2)**2*(x + 1)
+DOM5 = range(-1, 60)                                                  # a>-2 (정수)
+ks = [a_ for a_ in DOM5 if minval(f5, a_ - 1, 2*a_ + 1) == -3]
+assert ks == [0, 1, 2, 3]
+for aa in [R(j, 4) for j in range(-7, 60)]:                           # 실수 a 전수: a=0 또는 1/2≤a≤3
+    assert (minval(f5, aa - 1, 2*aa + 1) == -3) == (aa == 0 or R(1, 2) <= aa <= 3), aa
 ans5 = len(ks)
-w5a = len([k_ for k_ in ks if 0 in range(-k_, 3 - k_)])               # 극대점 0을 포함하는 것만: 3
-w5b = len([k_ for k_ in range(-30, 31) if (-k_ <= 0 <= 2 - k_) or (-k_ <= 3 <= 2 - k_)])   # 오른끝 제한 없음: 6
-assert (w5a, w5b) == (3, 6)
+w5a = len([a_ for a_ in ks if a_ - 1 <= 2 <= 2*a_ + 1])               # 극소점 2를 포함하는 것만: 3
+w5b = len([a_ for a_ in DOM5 if (a_ - 1 <= 2 <= 2*a_ + 1) or (a_ - 1 <= -1 <= 2*a_ + 1)])   # 왼끝 제한 없음: 5
+assert (w5a, w5b) == (3, 5)
 chk(5, ans5, [w5a, w5b])
-for L in (1, 3):                                                       # 빼 보기: 구간 길이
-    print(f'  (참고) 구간 [0,{L}]이면 개수', len([k_ for k_ in range(-30, 31) if maxval(expand(f5(k_)), 0, L) == 2]))
-print('ABLATION 5 최댓값이 2: 필요(최댓값 조건이 답을 정함)')
-print('ABLATION 5 닫힌구간 [0,2]: 필요(길이 1이면 개수 3)')
-assert len([k_ for k_ in range(-30, 31) if maxval(expand(f5(k_)), 0, 1) == 2]) != 4
+nd = len([a_ for a_ in range(-60, 60) if a_ - 1 < 2*a_ + 1 and minval(f5, a_ - 1, 2*a_ + 1) == -3])
+assert nd == 4
+print('ABLATION 5 (단, a>-2): 구간이 되기 위한 조건(a≤-2이면 a-1≥2a+1이라 구간이 아님) — 답이 정해지는 데 필요한 단서')
+na5 = len([a_ for a_ in DOM5 if minval(f5, a_, a_ + 1) == -3])
+print(f'ABLATION 5 구간 끝 일차식: 일함(원문 꼴 [a, a+1]이면 {na5}개)'); assert na5 != 4
+print('ABLATION 5 최솟값이 -3: 필요(최솟값 조건이 답을 정함)')
 
 # ===== 6번 =====
-lhs, rhs = x**3 - x**2 - 3*x, 2*x**2 + 6*x + 2*k
-h6 = x**3 - 3*x**2 - 9*x
-assert expand(lhs - rhs - (h6 - 2*k)) == 0
-assert [h6.subs(x, v) for v in (-2, -1, 3, 6)] == [-2, 5, -27, 54]
-def ok6(k_, lo=-2, hi=None): return len(nroots_in(h6 - 2*k_, lo, hi)) == 3
-ks6 = [k_ for k_ in range(-60, 61) if ok6(k_)]
-assert ks6 == [-1, 0, 1, 2]
-for kk in [R(j, 4) for j in range(-40, 41)]:                         # 실수 k 전수: -1 ≤ k < 5/2
-    assert ok6(kk) == (-1 <= kk < R(5, 2)), kk
+lhs, rhs = x**3 - 2*x**2 - 9*x - 2, x**2 + 2*a
+h6 = x**3 - 3*x**2 - 9*x - 2
+assert expand(lhs - rhs - (h6 - 2*a)) == 0
+assert [h6.subs(x, v) for v in (-2, -1, 3)] == [-4, 3, -29]
+def ok6(a_, lo=-2): return len(nroots_in(h6 - 2*a_)) == 3 and len(nroots_in(h6 - 2*a_, lo)) == 3
+ks6 = [a_ for a_ in range(-60, 61) if ok6(a_)]
+assert ks6 == [-2, -1, 0, 1]
+for aa in [R(j, 4) for j in range(-80, 81)]:                         # 실수 a 전수: -2 ≤ a < 3/2
+    assert ok6(aa) == (-2 <= aa < R(3, 2)), aa
 ans6 = len(ks6)
-w6 = len([k_ for k_ in range(-60, 61) if len(nroots_in(h6 - k_, -2)) == 3])   # 2k를 k로: 7
+w6 = len([a_ for a_ in range(-60, 61) if len(nroots_in(h6 - a_, -2)) == 3])   # 2a를 a로: 7
 assert w6 == 7
 chk(6, ans6, [w6])
-na = len([k_ for k_ in range(-60, 61) if len(nroots_in(h6 - 2*k_)) == 3])
-print(f'ABLATION 6 x≥-2: 필요(빼면 -27<2k<5, 정수 {na}개)'); assert na != 4
-nb = len([k_ for k_ in range(-60, 61) if len(nroots_in(h6 - 2*k_, -2, 6)) == 3])
-print(f'  (참고) 오른끝 6을 더 두어도 {nb}개: 오른끝은 일하지 않아 두지 않음'); assert nb == 4
-no_ = len([k_ for k_ in range(-60, 61) if len([r for r in nroots_in(h6 - 2*k_) if -2 < r]) == 3])
-print(f'ABLATION 6 닫힌 끝 등호: 필요(열린 끝이면 {no_}개)'); assert no_ == 3
-print('ABLATION 6 계수 2k: 일함(k이면 7)')
+na = len([a_ for a_ in range(-60, 61) if len(nroots_in(h6 - 2*a_)) == 3])
+print(f'ABLATION 6 모두 -2 이상: 필요(빼면 -29<2a<3, 정수 {na}개)'); assert na != 4
+nr = len([a_ for a_ in range(-60, 61) if len(nroots_in(h6 - 2*a_, -2)) == 3])
+print(f'ABLATION 6 서로 다른 세 실근: 필요(빼면 "실근이 모두 -2 이상"만 남아 실근이 하나인 2a>3도 들어와 정해지지 않음)')
+assert len(nroots_in(h6 - 2*10)) == 1 and nroots_in(h6 - 20)[0] > -2
+no_ = len([a_ for a_ in range(-60, 61) if len([r for r in nroots_in(h6 - 2*a_) if r > -2]) == 3])
+print(f'ABLATION 6 이상(등호): 필요(-2보다 크다면 {no_}개)'); assert no_ == 3
+print('ABLATION 6 계수 2a: 일함(a이면 7)')
+p49 = [a_ for a_ in range(-60, 61) if len(nroots_in(h6 - 2*a_)) == 3 and sp.prod(nroots_in(h6 - 2*a_)) > 0 and ok6(a_)]
+print(f'  (참고) 원문 곱 양수 조건을 더 얹어도 {len(p49)}개: {p49}')
 
 # ===== 7번 =====
 c1, c2, c3 = symbols('c1 c2 c3')
