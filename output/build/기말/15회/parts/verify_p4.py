@@ -10,7 +10,7 @@ ns = {}
 exec(open(os.path.join(HERE, 'p4.py'), encoding='utf-8').read(), ns)
 IT = ns['ITEMS']
 WANT = {13: 3, 14: 1, 15: 5, 16: 2}          # 분담표 13①·14③·15⑤·16② 에서 13·14 맞바꿈(보고)
-DBREF = {13: 'M40 결합 2', 14: 'D32 후보_순위 2', 15: 'J60 v3_추가 1', 16: 'I59 후보_순위 2'}
+DBREF = {13: 'M40 결합 2', 14: 'D32 후보_순위 1', 15: 'J60 v3_추가 1', 16: 'I59 후보_순위 2'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 NEED_COEF = {13: True, 14: True, 15: False, 16: True}   # 분담표 계수 13●·14●·15○·16●
 BOX = {13: True, 14: False, 15: False, 16: True}          # M40·I59 원문 상자, D32 없음, J60은 (가)(나)가 한 식으로 합쳐져 문장(note)
@@ -204,26 +204,25 @@ def kinks(m, k, u, w, tr=(-6, 6), N=480):
     return res
 
 
-K14 = kinks(3, 2, -1, 1)
-check(14, list(K14) == [1], f't∈(−6,6) 후보+격자 전수: 미분가능하지 않은 점 {list(K14)} (α=1 하나)')
-dl, dr = K14[1]
-g14 = g_of(3, 2, -1, 1)
-check(14, dl == -2 and dr == 2 and g14(1) == -2, f'좌미분계수 {dl}, 우미분계수 {dr}, g(α)={g14(1)}')
-# 식으로도: t<1에서 g=f(2t−1), t>1에서 g=f(2t)
-gl = sp.expand((2 * t - 1) * (2 * t - 1 - 3)); gr = sp.expand(2 * t * (2 * t - 3))
-check(14, sp.diff(gl, t).subs(t, 1) == -2 and sp.diff(gr, t).subs(t, 1) == 2 and all(g14(z) == gl.subs(t, z) for z in [R(9, 10), R(99, 100)]) and all(g14(z) == gr.subs(t, z) for z in [R(11, 10), R(101, 100)]),
-      'α 근처 g의 식: 왼쪽 4t²−10t+4, 오른쪽 4t²−6t')
-ans14 = dl * dr
+K14 = kinks(3, 3, 4, 1)
+check(14, list(K14) == [-1], f't∈(−6,6) 후보+격자 전수: 미분가능하지 않은 점 {list(K14)} (α=−1 하나, 구간 [1, 2])')
+dl, dr = K14[-1]
+g14 = g_of(3, 3, 4, 1)
+check(14, dl == -3 and dr == 3, f'α에서 좌·우 기울기 {dl}, {dr} (꺾임 확인)')
+ans14 = g14(-1)
+check(14, ans14 == -2 == mk_f(3)[2](1) == mk_f(3)[2](2), f'g(α) = {ans14} = f(1) = f(2)')
 ans_ok(14, ans14)
-w14a = sp.diff(mk_f(3)[1], x).subs(x, 1) * sp.diff(mk_f(3)[1], x).subs(x, 2)   # f′(1)·f′(2): 계수 2를 놓침
-w14b = g14(1)                                                                  # 원문처럼 g(α)
-wrong_in(14, [w14a, w14b], '계수 2를 놓친 f′(1)f′(2) → −1 · 원문 습관 g(α) → −2')
+body14 = IT[14]['body']
+check(14, '\\lim' not in body14 and '미분계수' not in body14 and body14.count('\\[') == 1, '좌·우미분계수 표현 없음, 가운데 수식은 조각함수 한 줄')
+w14a = sp.Integer(-1)                          # α 자체를 답
+w14b = mk_f(3)[2](-1)                          # f(α)를 답
+wrong_in(14, [w14a, w14b], 'α를 답 → −1 · g(α) 대신 f(α) → 2')
+K1 = kinks(3, 1, 4, 1)
+check(14, list(K1) == [-3] and g_of(3, 1, 4, 1)(-3) == -2, f'계수 3 → 1이면 α={list(K1)}(오답 −1·2의 근거 값이 바뀜), g(α)는 −2')
 # 원문 D32: [t, t+1], f=−x(x+2)/x(x−2) → g(α) = −3/4
 Ko = kinks(2, 1, 0, 1)
 check(14, list(Ko) == [R(1, 2)] and g_of(2, 1, 0, 1)(R(1, 2)) == orig_ans('D32') == R(-3, 4), f'원문 D32: α={list(Ko)}, g(α) = {g_of(2, 1, 0, 1)(R(1, 2))} = 원문 답')
-# 빼 보기: 구간 끝의 계수(2t → t)
-K1 = kinks(3, 1, -1, 1)
-ablation(14, "구간 끝의 계수 2 (→ [t−1, t])", [a_ * b_ for a_, b_ in K1.values()], ans14, f'꺾인 점 {list(K1)}')
+print('ABLATION 14 (상자 없음, 묻는 값 원문 그대로): 빼 볼 조건 없음 — 구간·함수는 수치')
 
 # ================= 15번 (J60 v3: F(x+3)−F(x)=2x−3, 증가 연속, y=3·x=9·x=12 사이 넓이) =================
 def build15(q, shift=2, I0=-3):
