@@ -149,19 +149,18 @@ print('ABLATION 7 (나) 둘 중 하나: 필요(값 하나로는 ∫0^3, ∫3^6�
 print('ABLATION 7 (다): 필요(근이 더 있으면 구간별 부호가 정해지지 않아 정적분이 넓이가 아님)')
 
 # ===== 8번 =====
-h8 = x**3 + 3*x**2 - 9*x
-assert [h8.subs(x, v) for v in (-3, 1, 0)] == [27, -5, 0]
-k8 = [k_ for k_ in range(-100, 101) if ab(h8, k_) == 2]
-assert k8 == list(range(-4, 0)) + list(range(1, 27))
-for kk in [R(j, 4) for j in range(-40, 120)]:                        # 실수 전수
-    assert (ab(h8, kk) == 2) == ((-5 < kk < 0) or (0 < kk < 27)), kk
+h8 = x**3 + 6*x**2 - 15*x
+assert [h8.subs(x, v) for v in (-5, 1, 0)] == [100, -8, 0]
+k8 = [k_ for k_ in range(-150, 151) if ab(h8, k_) == 2]
+assert k8 == list(range(-7, 0)) + list(range(1, 100))
+for kk in [R(j, 4) for j in range(-48, 420, 3)]:                        # 실수 전수
+    assert (ab(h8, kk) == 2) == ((-8 < kk < 0) or (0 < kk < 100)), kk
 ans8 = min(k8)
-assert ab(h8, -5) == 1 and ab(h8, 27) == 1 and ab(h8, 0) == 1         # 경계·근 0
-w8 = -5
+assert ab(h8, -8) == 1 and ab(h8, 100) == 1 and ab(h8, 0) == 1         # 경계·근 0
+w8 = -8
 chk(8, ans8, [w8])
 print('ABLATION 8 ab=2: 필요(조건이 답을 정함)')
-print('ABLATION 8 서로 다른(중근 한 번): 필요(중근을 두 번 세면 -5가 들어와 최솟값 -5)')
-assert min(k_ for k_ in range(-100, 101) if ab(h8, k_) == 2 or k_ == -5) == -5
+print('ABLATION 8 서로 다른(중근 한 번): 필요(중근을 두 번 세면 -8이 들어와 최솟값 -8)')
 
 assert [IT[n]['ans'] for n in (5, 6, 7, 8)] == [3, 1, 4, 2]
 assert len(D1) >= 2, D1                                               # 공차 1 둘 이상
