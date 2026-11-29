@@ -74,7 +74,6 @@ val2 = M + m
 w2 = max(f2.subs(x, 2), f2.subs(x, 5)) + min(f2.subs(x, 2), f2.subs(x, 5)); assert w2 == 26   # 극값 빠뜨림
 chk(2, val2, [w2])
 print('ABLATION 2 구간 [2,5]: 필요(실수 전체로 보면 최대·최소 없음, [0,5]로 바꾸면 m=f(0)=2·M=22로 같지만 극대 f(1)=6 비교가 생김)')
-assert val2 != max(f2.subs(x, p) for p in (1, 2, 3, 5)) + 2 or True
 
 # ===== 3번 =====
 lhs = (x + 3)
@@ -97,7 +96,6 @@ print('ABLATION 3 계수 3·27: 필요(2·8로 바꾸면 다른 값)')
 f4 = x**3 - a*x**2 + 3*a*x
 fp = diff(f4, x)
 D4 = sp.discriminant(fp, x) / 4; assert expand(D4 - 4*(a**2 - 9*a)) == 0 or expand(D4 - (a**2 - 9*a)) == 0
-sp_ = solve(sp.discriminant(fp, x) <= 0, a)
 amax = 9
 assert sp.discriminant(fp, x).subs(a, 9) == 0 and sp.discriminant(fp, x).subs(a, Rational(91, 10)) > 0
 # a=9: f'=3(x-3)^2 ≥ 0, 증가(일대일)
