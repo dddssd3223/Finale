@@ -20,6 +20,8 @@
   "output/build/기말/16회/haeseol/TASK.md": "79bb5bebb1e5e566120b365665fb16de8dd44eea9b802141328d5868f4e1ee2d",
   "output/build/기말/16회/haeseol/front.json": "fcbc0284c540d82ba805d1e0da35ed9fcfda9d1c7fb1a47f375319dc2cba30ae",
   "output/build/기말/16회/haeseol/items_a.json": "7fd8741fd423c038a9b653f1dc59c23fbac6c1eba121aac48d29658c9f52f134",
+  "output/build/기말/16회/haeseol/items_b.json": "e58838947610e6ca83a0cb3d6f74022a4632cd4d6a9df052ed65cc424ebcff4f",
+  "output/build/기말/16회/haeseol/items_c.json": "5afb3ffd99deaec8723cd0840e9c1253578112304dc1cdd8875bafa84bc8024c",
   "output/build/기말/16회/jl.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "output/build/기말/16회/mk.json": "59f49d5392f736921195ceb5775caea37be2f44bc5712346cbc86f1f9de0844e",
   "output/build/기말/16회/overlay.html": "ddf9b03a5e8d20e87ca35576593988079cd69ebe64ac2ea85c4ab31ed174aafd",
@@ -84,7 +86,8 @@
   "output/미적분1_기말고사_16회_시험지.pdf": "483d14be085b957455ef10d4e3b6fb6f316950f24a9902b1a0cd905de74ab2ab",
   "output/미적분1_기말고사_16회_시험지_스캔본.pdf": "d57f00e03ca67f9f9e833d9fe56484bc11ba4c73383a3d2cef4433ee2102b966",
   "output/미적분1_기말고사_16회_원문대응분석서.pdf": "ec7f54f85f45ec17d30eda366b0e9883258e3284726424cf5aca7053d1483784",
-  "output/미적분1_기말고사_16회_정답및채점기준.pdf": "571b44b1c086f8830a80572760400938faf76420ee78bcec2dd84ba9c7dad13f"
+  "output/미적분1_기말고사_16회_정답및채점기준.pdf": "571b44b1c086f8830a80572760400938faf76420ee78bcec2dd84ba9c7dad13f",
+  "output/미적분1_기말고사_16회_정답및해설.pdf": "990694ad2a55e86ae62b1134053f2f64095b7cdb12fa85c04e51363b8434a8ad"
  },
  "external": {
   "fonts/9Btx3DZF0dXLMZlywRbVRNhxy1Lr.ttf": "d3109373f86b59a4b36c542b38d0c095cd45167c1aa51540f4b409e257b42e6f",
