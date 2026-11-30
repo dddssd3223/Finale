@@ -31,7 +31,7 @@ def unexpected_slots(rno):
     """예상밖 자리: 5–16번 중 5개(12회부터 4개). 회차 번호로 돌려 자리마다 고르게. 9–16번에 더 많이(2025 기말은 9–16이 가장 짙었다)."""
     import random
     pool = [6, 7, 9, 10, 11, 12, 13, 14, 15, 16]
-    n = 6 if 35 <= rno <= 46 else 4 if rno >= 47 else 5      # 3단계 늘림, 4·5단계(실전) 줄임
+    n = 5 if rno <= 24 else 4 if rno <= 36 else 2      # 실전 동형 4개, 적중 2개
     r = random.Random(rno); out = set(r.sample([x for x in pool if x >= 9], n - 1)) | {r.choice([6, 7])}
     return sorted(out)
 def db_hint(k, no, mode):
@@ -47,16 +47,18 @@ def db_hint(k, no, mode):
 HARD = (15, 16, 17, 18, 'S2')
 # 커리큘럼 (2026-11-11 사용자: 60회 유지, 4회 응시 66점 → "중간 대비" 난도·개념 복습 반영해 다시 분배)
 # (첫 회, 끝 회, 단계, 날짜, 난도 지수 범위) — 날짜는 시험일 12/24 기준
+# 2026-12-01 사용자 승인: 시험일 12/21(월), 17–40회로 줄임. 17–24 실력(설계 킬러), 25–36 실전 동형(학교 실제 무게), 37–40 적중(12/17 적중 모델로 원문 확정)
 PHASES = [(5, 14, '1 단원 집중', ('11-12', '11-22'), (22, 26)),
-          (15, 34, '2 전범위', ('11-23', '12-06'), (24, 28)),
-          (35, 46, '3 분석집 저격·예상밖', ('12-07', '12-14'), (28, 32)),
-          (47, 56, '4 실전 동형', ('12-15', '12-20'), (25, 27)),
-          (57, 60, '5 파이널', ('12-21', '12-23'), None)]
-FINAL_IDX = {57: (24, 28), 58: (24, 28), 59: (32, 36), 60: None}       # 60회 = 전 회차 오답 모음
+          (15, 16, '2 전범위', ('11-23', '11-30'), (24, 28)),
+          (17, 24, '3 실력', ('12-02', '12-08'), (26, 30)),
+          (25, 36, '4 실전 동형', ('12-09', '12-17'), (25, 27)),
+          (37, 40, '5 적중', ('12-17', '12-20'), (24, 27))]
+FINAL_IDX = {}
+KILLER_TO = 24                                                            # 설계 킬러(17·18)는 24회까지. 25회부터 17·18은 학교 실제 무게(학교식)
 FOCUS = {5: 'D', 6: 'D', 7: 'M', 8: 'M', 9: 'I', 10: 'I', 11: 'J', 12: 'J'}   # 부교재 재풀이 순서(04→05→06→07)를 따라감
-WRONG_ROUNDS = (14, 34, 46, 56, 60)                                       # 단계 끝: 그 단계 오답 원문을 다른 변형으로 다시
+WRONG_ROUNDS = (14, 36, 40)                                       # 단계 끝: 그 단계 오답 원문을 다른 변형으로 다시
 EXCLUDE = {f'D{n}' for n in (33, 34, 37, 39, 41, 49, 50, 51, 52, 57, 58, 60, 63, 65, 67, 68)} | {'M65'}   # M65: 2026-11-26, D67: 2026-11-28 사용자 추가(범위 밖)   # 2026-11-23 사용자: 도함수의 활용(1) 시험 범위에서 빠짐 → 8회부터 출제 안 함
-RESERVE_FROM = 47                                                         # 원문마다 학교식 1순위 후보는 4·5단계(실전 동형·파이널)용으로 남김
+RESERVE_FROM = 37                                                         # 원문마다 학교식 1순위 후보는 4·5단계(실전 동형·파이널)용으로 남김
 def phase(r):
     for p in PHASES:
         if p[0] <= r <= p[1]: return p
@@ -117,7 +119,7 @@ def rank():
 def cap(rno, k=None):
     """원문 한 개를 몇 번까지 쓸 수 있나 (2026-11-11 분배): 5–14회 1번, 15–34회 2번, 35–46회 4번, 47–56회 5번, 57–60회 6번.
     원문마다 tier(k)(예측 점수 상위 6 · 중간 4 · 하위 2)를 넘지 않음."""
-    b = 1 if rno <= 14 else 2 if rno <= 34 else 4 if rno <= 46 else 5 if rno <= 56 else 6
+    b = 1 if rno <= 14 else 2 if rno <= 24 else 3 if rno <= 36 else 4
     return min(b, tier(k)) if k else b
 
 def plan(rno, used=(), recent=()):
@@ -144,7 +146,6 @@ def plan(rno, used=(), recent=()):
             if not loose and not topic_ok(k): continue                              # 소재 겹침 상한(마지막 대체에서만 풂)
             sc = score(k, no if isinstance(no, int) else 20) - 1.5 * UC.get(k, 0) + (3 if rno > 8 and not UC.get(k) else 0)   # 덜 쓴 원문 먼저, 9회부터 미노출 원문 크게 우대
             if no == 'S1': sc += math.log1p(L.get(k, {}).get('seo', 0))       # 서술형 출제 이력
-            if ph3 and no in ux0 and DB.get(k, {}).get('분석집_저격'): sc += 2.5     # 3단계 예상밖 자리: 분석집_저격이 있는 원문 우대
             if 5 <= rno <= 14 and no in (1, 2, 3, 5, 6, 7, 8) and DB.get(k, {}).get('분석집_변형'): sc += 2   # 1단계 앞번호: 분석집_변형이 있는 원문 우대
             out.append((sc, k))
         return sorted(out, reverse=True)
@@ -179,7 +180,7 @@ def plan(rno, used=(), recent=()):
     for n in HARD:                                                     # 자리끼리 겹치지 않게 2개씩
         bk[n] = [b for b in backup.get(n, []) if b not in used_now][:2]; used_now |= set(bk[n])
     ux = ux0
-    def mode(n): return '킬러(설계A·B)' if n in (17, 18) else '예상밖' if n in ux else '학교식'
+    def mode(n): return ('킬러(설계A·B)' if rno <= KILLER_TO else '학교식') if n in (17, 18) else '예상밖' if n in ux else '학교식'
     def kinfo(k):
         kv = (DB.get(k, {}).get('킬러') or {}).get('검산', {})
         return {t: (kv.get('설계' + t, {}).get('판정'), (kv.get('설계' + t, {}).get('수정_적용') or {}).get('확정답')) for t in 'AB'} if kv else None
@@ -226,8 +227,8 @@ def next_ref(k, mode, taken, rno=0, band='mid'):
         # 2026-11-07 사용자 지적(3회): 학교식 = 숫자 교체 + 학교 조작 1–2개. 순수 숫자 교체(숫자만·가벼운)는 1–4번·서답형 자리에서만 먼저 쓴다.
         R = [(f"{k} 후보_순위 {c.get('순위', i + 1)}", c) for i, c in enumerate(e.get('후보_순위', []))]
         plain = lambda c: bool(re.match(r'\s*(숫자만|가벼운)', str(c.get('출처', ''))))
-        if band == 'front': R = sorted(R, key=lambda z: not plain(z[1]))
-        else: R = sorted(R, key=lambda z: plain(z[1]))
+        if rno >= RESERVE_FROM: R = sorted(R, key=lambda z: not plain(z[1]))     # 적중: 원문에 가까운 숫자 변형 먼저
+        else: R = sorted(R, key=lambda z: plain(z[1]))                           # 17–36: 숫자만 바꾼 변형은 뒤로
         opts = [o for o, _ in R] + [f'{k} 학교식_예상 {i + 1}' for i in range(len(e.get('학교식_예상', [])))]
         rsv = f'{k} 후보_순위 1'
         if rno < RESERVE_FROM and rsv in opts: opts = [o for o in opts if o != rsv] + [rsv]      # 실전용으로 남김(없을 때만 씀)
@@ -247,8 +248,12 @@ def next_ref(k, mode, taken, rno=0, band='mid'):
                 m = re.search(r'결합_후보\[(\d+)\]', str(x.get('칸', '')))
                 if m: flagged.add(f'{k} 결합 {int(m.group(1)) + 1}')
         opts = [o for o in ranked if o in rot] + [o for o in rot if o not in ranked and o not in flagged] + [o for o in rot if o in flagged and o not in ranked]
+    pr = re.match(r'\s*(예상밖|v3_추가|결합|학교식_예상)\s*(\d+)', str(e.get('출제_우선', '')))   # DB가 지정한 '출제 우선' 변형을 먼저(2026-12-01)
+    if pr and rno < RESERVE_FROM:
+        po = f'{k} {pr.group(1)} {pr.group(2)}'
+        if po in opts or (mode != '학교식' and pr.group(1) != '학교식_예상') or (mode == '학교식' and pr.group(1) == '학교식_예상'): opts = [po] + [o for o in opts if o != po]
     for o in opts:
-        if o not in taken and canon(o) not in taken: return o
+        if o not in taken and canon(o) not in taken and o not in NJE: return o
     fresh = [o for o in opts if o not in NJE]                           # 다 썼으면 모고에서 쓴 것을 다시(N제에 실린 것은 안 씀)
     if fresh: return fresh[0] + ' (다시)'
     alt = [f"{k} 후보_순위 {c.get('순위', i + 1)}" for i, c in enumerate(e.get('후보_순위', []))]
@@ -267,9 +272,6 @@ def schedule(r0, r1, used=(), taken0=()):
             elif 5 <= r <= 14 and n in ('1', '2', '3', '5', '6', '7', '8'):   # 1단계: 부교재 재풀이와 맞춰 분석집_변형(분석집이 실은 변형)을 앞번호에
                 ref = next((f"{v['key']} 분석집_변형 {i + 1}" for i in range(len(e.get('분석집_변형') or [])) if f"{v['key']} 분석집_변형 {i + 1}" not in taken), None)
                 if ref: v = {**v, 'mode': '분석집_변형'}
-            elif 35 <= r <= 46 and v['mode'] == '예상밖':                  # 3단계: 예상밖 자리는 분석집_저격 먼저
-                ref = next((f"{v['key']} 분석집_저격 {i + 1}" for i in range(len(e.get('분석집_저격') or [])) if f"{v['key']} 분석집_저격 {i + 1}" not in taken), None)
-                if ref: v = {**v, 'mode': '분석집_저격'}
             if not ref: ref = next_ref(v['key'], v['mode'], taken, r, 'front' if (n in ('1', '2', '3', 'S2')) else 'mid')
             taken |= {ref, canon(ref)}
             ov = []   # 겹쳐 쓰기(front 2절): 5–16번은 같은 원문의 조작_보강에서 번호대 맞는 장치 1–2개를 얹을 후보로
