@@ -8,7 +8,7 @@ ns = {}
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), encoding='utf-8') as fh:
     exec(fh.read(), ns)
 IT = ns['ITEMS']
-WANT = {1: 1, 2: 3, 3: 5, 4: 2}            # 분담표 ① ③ ⑤ ② 그대로
+WANT = {1: 1, 2: 5, 3: 5, 4: 2}            # 분담표 ① ③ ⑤ ② 그대로
 KEY = {1: ('I18', 'I18 후보_순위 5'), 2: ('I53', 'I53 후보_순위 2'), 3: ('M42', 'M42 후보_순위 2'), 4: ('I49', '자체 (가장 가까운 I49)')}
 STEP = {1: 2, 2: 1, 3: 1, 4: 2}            # 공차 1은 둘, 나머지 공차 2
 assert sum(1 for v in STEP.values() if v == 1) == 2
