@@ -12,7 +12,7 @@ sys.path.insert(0, '/home/user/Finale/template/db/parts')
 from items_common import COND, BOGI
 p = os.path.abspath(sys.argv[1])
 _rj = os.path.join(os.path.dirname(os.path.dirname(p)), 'round.json')
-RT = __import__('json').load(open(_rj)).get('type', '학교형') if os.path.exists(_rj) else '학교형'
+RT = __import__('json').load(open(_rj)).get('type', '기본') if os.path.exists(_rj) else '기본'
 os.environ['DUP_ROUND_TYPE'] = RT
 print(f'== 중복 ({RT})'); r1 = subprocess.run([sys.executable, os.path.join(G, 'dupcheck.py'), 'items', p]).returncode
 ns = {}; exec(open(p).read(), ns)

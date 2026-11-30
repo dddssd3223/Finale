@@ -2,8 +2,8 @@
 """학교 선례 검사 (지침 front.md 0-8). 학교 실제 시험 3회 60문항(school_recipes.json)과 2학기 중간 실측에서 뽑은 기준.
   item  <parts.py>      문항별: 변형 기록(vtype·effect·bunseok·precedent), 회차 유형 규칙, 원문과의 거리, 선지 방식
   round <회차 폴더>     회차 전체 분포: 난도 효과, 함정·분석집 문항 수, 내림차순 선지 수, 그림 위치·수, 정답 분포
-회차 유형은 <회차>/round.json {"type": "학교형"|"복습형"} (없으면 학교형).
-2026-11-07부터 새 회차는 {"type": "학교형", "db": true}: 변형 DB 방식(front.md 0-8·2절·4-4). 문항에 db_ref·ops를 요구하고,
+옛 회차(1·2회)만 <회차>/round.json의 "type"(학교형|복습형)을 본다. 2026-11-07부터 회차 유형 구분은 없다.
+새 회차는 {"db": true}: 변형 DB 방식(front.md 0-8·2절·4-4). 문항에 db_ref·ops를 요구하고,
 회차 분포는 기말 기준(예상밖 4–6, 그림 1–3, 내림차순 ≤4, 공차 1 8–12, 보기형 ≤1)으로 본다. db가 없는 옛 회차는 옛 기준 그대로."""
 import json, sys, os, re, runpy, collections
 from fractions import Fraction
@@ -20,8 +20,10 @@ DIST = {'front': (0.28, 0.72), 'top': (0.0, 0.25)}
 GOOD_D = {Fraction(x) for x in (1, 2, 3, 4, 5, 10)} | {Fraction(1, k) for k in (2, 3, 4, 5, 10, 20)}
 
 def rtype(d):
+    # 회차 유형 구분 없음(2026-11-07). DB 회차는 함정 추가·분석집 저격 금지를 늘 적용한다. 옛 1·2회만 type을 읽는다.
     f = os.path.join(d, 'round.json')
-    return json.load(open(f)).get('type', '학교형') if os.path.exists(f) else '학교형'
+    j = json.load(open(f)) if os.path.exists(f) else {}
+    return '기본' if j.get('db') else j.get('type', '학교형')
 
 def isdb(d):
     f = os.path.join(d, 'round.json')
@@ -92,9 +94,9 @@ def check_item(n, it, rt, db=False):
         bm = it.get('bunseok_map') or {}
         miss = [k for k in ('tip', 'direction', 'traps', 'calc') if not bm.get(k)]
         if miss: warn.append(f"분석집 복습 4요소 빠짐: {'·'.join(miss)} (bunseok_map: tip·direction·traps·calc)")
-    if rt == '학교형':
-        if vt and '함정 추가' in vt: msg.append('학교형 회차에 함정 추가(학교 3회 60문항 중 0회)')
-        if bs: msg.append('학교형 회차에 분석집 방향·TIP 저격')
+    if rt in ('기본', '학교형'):
+        if vt and '함정 추가' in vt: msg.append('함정 추가(학교 3회 60문항 중 0회)')
+        if bs: msg.append('분석집 방향·TIP 저격(분석집 중지)')
     b = band(n)
     if b in ('1–4', '5–8', '9–12') and ef == '어려워짐': warn.append('1–12번 어려워짐(학교 36문항 중 4개, 회당 1개까지)')
     if vt and b in ('1–4', '5–8', '9–12') and len(vt) > 3: warn.append(f'변경 {len(vt)}가지(학교 1–12번 평균 2–3가지)')
@@ -155,11 +157,11 @@ def round_(d):
     hard16 = eff.get(('13–16', '어려워짐'), 0)
     out.append(('1–12 어려워짐 ≤1 (학교 회당 0–2)', hard12 <= 1, hard12))
     out.append(('13–16 어려워짐 1–2', 1 <= hard16 <= 2 or hard16 == 3, hard16))
-    if rt == '학교형': out.append(('함정 추가 0 (학교형)', not trap, trap))
+    if rt in ('기본', '학교형'): out.append(('함정 추가 0', not trap, trap))
     else:
         out.append(('분석집 문항 = 1–16의 절반(8) (복습형)', len(bun) == 8, bun))
         out.append(('분석집 문항은 5–16번 (1–4번 없음, 2회 재측정)', not [n for n in bun if int(n) <= 4], [n for n in bun if int(n) <= 4]))
-    if rt == '학교형': out.append(('분석집 저격 0 (학교형)', not bun, bun))
+    if rt in ('기본', '학교형'): out.append(('분석집 저격 0 (분석집 중지)', not bun, bun))
     if db:
         ux = [n for n, it in its.items() if unexpected(it) and int(n) <= 16]
         out.append(('예상밖 자리 4–6개, 5–16번 (front 4-4)', 4 <= len(ux) <= 6 and all(5 <= int(n) <= 16 for n in ux), ux))
