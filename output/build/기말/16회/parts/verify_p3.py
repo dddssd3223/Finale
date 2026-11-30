@@ -219,7 +219,7 @@ grid = np.linspace(1e-3, 12, 120001); sg = np.sign([vv(g) for g in grid])
 turns = [round(float(grid[i]), 2) for i in range(len(grid) - 1) if sg[i] * sg[i + 1] < 0]
 ok(turns == [2.0, 6.0], f'12번 k=−4: 방향 전환 시각 {turns}')
 chk(12, ans12)
-dist4 = integrate(sp.Abs(v1), (t, 0, 4))
+dist4 = integrate(-v1, (t, 0, 2)) + integrate(v1, (t, 2, 4))
 ok(dist4 == 8 and solve(sp.Eq(dist4 - 32 / k, Rational(40, 3)), k) == [-6], '12번 오답 −6: x(4) 대신 움직인 거리 8을 씀')
 # 빼 보기: 연속 조건이 없으면 v(4+)=w가 미정 → 위치 16/3 + w²/(2|k|) = 40/3 의 해가 여럿
 alts = [(w, solve(sp.Eq(Rational(16, 3) - w**2 / (2 * k), Rational(40, 3)), k)) for w in (4, 8, 12)]
