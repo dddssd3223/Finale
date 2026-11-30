@@ -201,35 +201,35 @@ so = expand(diff(fo, x).subs(x, t) - 4 * t**2 + 4)
 ok(expand(so + (t - 3)**2 - 4) == 0 and fo.subs(x, 1) == 4 and fo.subs(x, 2) == 11, '11번 원문 D64 정답 11')
 
 # =====================================================================
-# 12번 (J67): 0<=t<=4 v=t^2-2t, t>4 가속도 k, v 연속, 둘째 전환 위치 40/3 → 음수 k
+# 12번 (J67): v=-3t^2/2+3t (0<=t<=4), k(t-4)-12 (t>4), t>4 가속도 36, x(0)=0 → 위치의 최솟값
 # =====================================================================
-v1 = t**2 - 2 * t
+v1 = -Rational(3, 2) * t**2 + 3 * t
+v2g = k * (t - 4) - 12
+ok(diff(v2g, t) == k and v1.subs(t, 4) == -12, '12번 t>4 가속도 = k → k=36, v(4)=−12로 연속')
+v2 = v2g.subs(k, 36)
 x4 = integrate(v1, (t, 0, 4))
-ok(x4 == Rational(16, 3) and v1.subs(t, 4) == 8 and solve(v1, t) == [0, 2], '12번 x(4)=16/3, v(4)=8, 첫 전환 t=2(−→+)')
-v2 = k * (t - 4) + 8
-T2 = 4 - 8 / k
-posT = x4 + integrate(v2, (t, 4, T2))
-ok(sp.simplify(posT - (Rational(16, 3) - 32 / k)) == 0, '12번 둘째 전환 위치 16/3 − 32/k')
-ks = solve(sp.Eq(posT, Rational(40, 3)), k)
-ok(ks == [-4], f'12번 k = {ks}')
-ans12 = ks[0]
-# 수치로 전환 횟수 확인
-vv = lambda tt: (tt**2 - 2 * tt) if tt <= 4 else (-4 * (tt - 4) + 8)
-grid = np.linspace(1e-3, 12, 120001); sg = np.sign([vv(g) for g in grid])
-turns = [round(float(grid[i]), 2) for i in range(len(grid) - 1) if sg[i] * sg[i + 1] < 0]
-ok(turns == [2.0, 6.0], f'12번 k=−4: 방향 전환 시각 {turns}')
-chk(12, ans12)
-dist4 = integrate(-v1, (t, 0, 2)) + integrate(v1, (t, 2, 4))
-ok(dist4 == 8 and solve(sp.Eq(dist4 - 32 / k, Rational(40, 3)), k) == [-6], '12번 오답 −6: x(4) 대신 움직인 거리 8을 씀')
-# 빼 보기: 연속 조건이 없으면 v(4+)=w가 미정 → 위치 16/3 + w²/(2|k|) = 40/3 의 해가 여럿
-alts = [(w, solve(sp.Eq(Rational(16, 3) - w**2 / (2 * k), Rational(40, 3)), k)) for w in (4, 8, 12)]
-ok(len({tuple(s_) for _, s_ in alts}) == 3, f'12번 연속 조건을 빼면 (v(4+), k) = {alts}')
-print('ABLATION 12 v 연속: 필요(없으면 v(4+)에 따라 k가 정해지지 않음)')
-print('ABLATION 12 위치 40/3: 필요(없으면 k가 정해지지 않음)')
+ok(x4 == -8 and integrate(v1, (t, 0, 2)) == 2 and solve(v1, t) == [0, 2], '12번 x(2)=2(t=2에서 방향 전환), x(4)=−8')
+T2 = solve(v2, t)[0]
+xT = x4 + integrate(v2, (t, 4, T2))
+ok(T2 == Rational(13, 3) and xT == -10, '12번 t=13/3에서 정지, 위치 −10')
+vv = lambda tt: float(v1.subs(t, tt)) if tt <= 4 else float(v2.subs(t, tt))
+xx = lambda tt: float(integrate(v1, (t, 0, tt))) if tt <= 4 else float(x4 + integrate(v2, (t, 4, tt)))
+grid = np.linspace(0, 8, 1601); xs = [xx(g) for g in grid]
+ok(abs(min(xs) + 10) < 1e-3, f'12번 수치: t≥0에서 위치 최솟값 {min(xs):.5f}')
+g2 = np.linspace(1e-3, 8, 8001); sg = np.sign([vv(g) for g in g2])
+turns = [round(float(g2[i]), 2) for i in range(len(g2) - 1) if sg[i] * sg[i + 1] < 0]
+ok(turns == [2.0, 4.33], f'12번 방향 전환 시각 {turns} (t=4는 전환 아님)')
+chk(12, -10)
+ok(x4 == -8 and x4 - 12 * Rational(1, 3) == -12, '12번 오답 −8(경계 t=4를 최소로), −12(삼각형 넓이 1/2 누락)')
+alts = [x4 + integrate(v2g.subs(k, kv), (t, 4, 4 + Rational(12, kv))) for kv in (12, 36, 72)]
+ok(len(set(alts)) == 3, f'12번 가속도 조건을 빼면 k=12, 36, 72마다 최솟값 {alts}')
+print('ABLATION 12 가속도 36: 필요(없으면 k가 정해지지 않아 최솟값이 정해지지 않음)')
+print('ABLATION 12 t=0의 위치 0: 필요(없으면 위치가 상수만큼 정해지지 않음)')
 # 원문 J67: 16
 vo = -t**2 + t + 2
 ko = solve(sp.Eq(integrate(vo, (t, 0, 3)) + integrate(k * (t - 3) - 4, (t, 3, 3 + 4 / k)), 1), k)
 ok(ko == [16], '12번 원문 J67 정답 16')
+
 
 print(f'{len(OK)} checks')
 print('ALL OK')
