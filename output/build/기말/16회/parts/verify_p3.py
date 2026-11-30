@@ -179,7 +179,7 @@ for av in range(-2, 13):
             if abs(r.min() + 8) < 1e-6: cand.append((av, bv, cv))
 ok(cand == [(6, -15, 8)], f'11번 a, b, c 정수 격자 전수: {cand}')
 # 꼭짓점이 3이 아니거나 s 최댓값 ≠ 극솟값이면 불연속점이 t=3 하나가 아님(표본)
-ok(disc_points(6, -15, 7)[0] == [] and len(disc_points(6, -15, 9)[0]) == 2, '11번 s 최댓값 < 극솟값이면 불연속점 0개, > 이면 2개')
+ok(disc_points(6, -15, 9)[0] == [] and len(disc_points(6, -15, 7)[0]) == 2, '11번 s 최댓값 < 극솟값이면 불연속점 0개, > 이면 2개')
 ok(len(disc_points(4, -15, 8)[0]) != 1 or abs(disc_points(4, -15, 8)[0][0] - 3) > 0.1, '11번 a=4이면 t=3에서만 불연속이 아님')
 ans11 = fT.subs(x, 2)
 ok(ans11 == 10, f'11번 f(2)={ans11}')
