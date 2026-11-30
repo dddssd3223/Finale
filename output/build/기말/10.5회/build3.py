@@ -455,7 +455,7 @@ def make_background():
         page.add_redact_annot(pymupdf.Rect(84, 100, 400, 129), fill=(1, 1, 1))
         # 시행일
         for r, o, sz in find_chars(page, '7월 11일(토) - 1교시'):
-            page.add_redact_annot(pymupdf.Rect(r.x0, r.y0, 562, r.y1), fill=(1, 1, 1)); repl.append((o, '12월 24일(목) - 1교시', sz))
+            page.add_redact_annot(pymupdf.Rect(r.x0, r.y0, 562, r.y1), fill=(1, 1, 1)); repl.append((o, '12월 21일(월) - 1교시', sz))
         # 하프: 꼬리말 쪽 번호 <8-k> → <4-n>
         for r, o, sz in find_chars(page, f'<8-{spn + 1}>', ymax=842):
             page.add_redact_annot(r, fill=(1, 1, 1)); repl.append((o, f'<{len(SRC_PAGES)}-{pn + 1}>', sz))
