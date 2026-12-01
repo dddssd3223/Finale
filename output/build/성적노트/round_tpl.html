@@ -96,7 +96,7 @@ let h=`<section class="card hero">
 </section>`;
 
 h+=`<section class="card"><h2>선택형 <small>${18-wrong.length} / 18 정답</small></h2><div class="grid">${D.mc.map(q=>{const ok=q.a===q.m;
-  return `<div class="cell ${ok?'':'x'}"><div class="n">${q.n}번</div><div class="m">${ok?'○':CIRC[q.m-1]}</div>${ok?'':`<div class="a">정답 ${CIRC[q.a-1]}</div>`}</div>`}).join('')}</div></section>`;
+  return `<div class="cell ${ok?'':'x'}"><div class="n">${q.n}번</div><div class="m">${ok?'○':(q.m?CIRC[q.m-1]:'−')}</div>${ok?'':`<div class="a">정답 ${CIRC[q.a-1]}</div>`}</div>`}).join('')}</div></section>`;
 
 h+=`<section class="card"><h2>서답형</h2><div class="sa">${saParts.map(s=>`<div class="r"><span class="nm">${s.name}</span>${s.items.map(i=>`<span class="tag ${i.g<i.p?'x':''} num">${i.k} ${fmt(i.g)}/${i.p}</span>`).join('')}<span class="sum num">${fmt(s.got)}/${s.max}</span></div>`).join('')}</div></section>`;
 
