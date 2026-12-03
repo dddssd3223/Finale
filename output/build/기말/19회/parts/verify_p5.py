@@ -22,8 +22,8 @@ def info(av):
     assert fa.subs(x, 0) < 0 and fa.subs(x, av) == 0 and sp.diff(fa, x).subs(x, 2) == 0
     total = sp.integrate(-fa, (x, 0, av))
     # D 안쪽(f<y<0)을 지나는 g의 x 구간: f<g<0
-    inside = sp.solve_univariate_inequality(sp.And(ga < 0, ga > fa), x, relational=False)
-    inside = inside.intersect(sp.Interval.open(0, av))
+    inside = sp.solve_univariate_inequality(ga < 0, x, relational=False).intersect(
+        sp.solve_univariate_inequality(ga > fa, x, relational=False)).intersect(sp.Interval.open(0, av))
     cut = inside.measure > 0
     upper = None
     if cut:
@@ -81,12 +81,12 @@ print('원문 답 16 확인')
 # 조건 빼 보기
 print("ABLATION 17 '점 (a, 0)을 지난다': 필요(a가 정해지지 않음)")
 vals = sorted({4*res[v][0] if not res[v][1] else 4*lower for v in cands}); assert vals == [11, 16, 21]
-print("ABLATION 17 '두 부분으로 나눈다': 필요(a=1, 2도 남아 값 11, 16, 21)")
+print("ABLATION 17 '곡선 y=g(x)에 의하여 나누어진': 필요(a=1, 2도 남아 값 11, 16, 21)")
 # 대칭축을 x=1로 바꾸면(g=f(2-x)) 나누는 후보가 달라짐
 g1 = f.subs(x, 2 - x); cut1 = []
 for av in cands:
     fa, ga = f.subs(a, av), g1.subs(a, av)
-    ins = sp.solve_univariate_inequality(sp.And(ga < 0, ga > fa), x, relational=False).intersect(sp.Interval.open(0, av))
+    ins = sp.solve_univariate_inequality(ga < 0, x, relational=False).intersect(sp.solve_univariate_inequality(ga > fa, x, relational=False)).intersect(sp.Interval.open(0, av))
     cut1.append(ins.measure > 0)
 assert cut1 == [False, True, True]
 print('ABLATION 17 g(x)=f(4-x): 필요(대칭축이 x=1이면 a=2, 3이 모두 나눠 답이 정해지지 않음)')
