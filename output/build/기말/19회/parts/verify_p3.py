@@ -29,6 +29,7 @@ def text(it):
 
 # ---------- 공통 필드 ----------
 assert sorted(IT) == [9, 10, 11, 12]
+ok('음수 \\(c\\)' in IT[9]['body'], '9번 2판: 음수 c를 본문에 줌(갈래·부호 판단 덜기)')
 for n_, it in IT.items():
     ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == '중', f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level(중)')
     ok(it['bunseok'] is False and it['effect'] in ('같음', '쉬워짐') and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect(어려워짐 아님)·bunseok·precedent·ops 있음')
@@ -97,7 +98,7 @@ bc = solve(fx(-Rational(4, 3) * c, b).subs(x, c) - 2, b)[0]
 ok(expand(bc - (2 + c**4 / 3)) == 0, '9번 c≠0: f(c)=2에서 b=2+c⁴/3')
 # c>0이면 g(0)=b, c<0이면 g(0)=4−b
 neg = [r for r in solve(sp.Eq((4 - bc) + 2, Rational(11, 3)), c) if r.is_real]
-ok(not [r for r in solve(sp.Eq(bc + 2, Rational(11, 3)), c) if r.is_real], '9번 c>0: b+2=11/3 → c⁴=−1, 실수 해 없음(원문 습관 S={b,2}는 막힘)')
+ok(not [r for r in solve(sp.Eq(bc + 2, Rational(11, 3)), c) if r.is_real], '9번 (음수 c 없을 때) c>0: b+2=11/3 → c⁴=−1, 실수 해 없음(원문 습관 S={b,2}는 막힘)')
 ok(sorted(neg) == [-1, 1] and [r for r in neg if r < 0] == [-1], f'9번 c<0: (4−b)+2=11/3 → c⁴=1, 음수 해 c=−1 (후보 {neg})')
 A9, B9, C9 = Rational(4, 3), Rational(7, 3), -1
 ok(S_of(A9, B9, C9) == {2, Rational(5, 3)} and sum(S_of(A9, B9, C9)) == Rational(11, 3), f'9번 해 a=4/3, b=7/3, c=−1에서 S={S_of(A9, B9, C9)}, 합 11/3')
@@ -108,7 +109,7 @@ ok(hit == [-1], f'9번 c≠0 격자 −4..4 전수: 합 11/3인 c = {hit}')
 ok(all(len(S_of(-Rational(4, 3) * cv, 2 + cv**4 / 3, cv)) == 2 for cv in grid), '9번 c≠0이면 g는 감소함수이고 S는 원소 2개 {g(0), 2}')
 # (i) c=0: b=2, a 임의 → S는 공집합 또는 {2}
 c0 = {av: S_of(av, 2, 0) for av in [Rational(i, 2) for i in range(-8, 9)]}
-ok(all((v == set()) if av != 0 else (v == {2}) for av, v in c0.items()), '9번 c=0: a≠0이면 S=∅, a=0이면 S={2} → 합 11/3 불가')
+ok(all((v == set()) if av != 0 else (v == {2}) for av, v in c0.items()), '9번 (음수 c 없을 때) c=0: a≠0이면 S=∅, a=0이면 S={2} → 합 11/3 불가')
 # |g−k| 미분가능 판정 직접 확인(해에서 k=2: 근 x=−1, k=5/3: 근 x=0에서 좌·우 미분계수 0, k=1: 근에서 꺾임)
 F9 = fx(A9, B9)
 g9 = Piecewise((F9, x < C9), (M9 - F9, True))
@@ -130,7 +131,8 @@ print('ABLATION 9 S의 모든 원소의 합 11/3: 필요(없으면 c가 정해�
 # '미분가능' 대신 원문처럼 '연속'만 주면: f'(c)≠0이면 S=∅이라 합 조건에서 f'(c)=0이 다시 나옴 → 답 같음(원문 '연속'도 같은 성질)
 cv_ = Rational(1, 2); av_ = 1; bv_ = 2 - (cv_**4 + av_ * cv_**3)
 ok(diff(fx(av_, bv_), x).subs(x, cv_) != 0 and S_of(av_, bv_, cv_) == set(), "9번 연속만이고 f'(c)≠0이면 x=c에서 꺾여 S=∅ (원문 핵심 판정)")
-print("ABLATION 9 미분가능: 원문 '연속' 자리의 전제(빼도 S≠∅에서 연속·f'(c)=0이 다시 나와 답 그대로 — 원문 '연속'·'양수 c'와 같은 성질). 원문 문장 자리를 미분가능으로 바꿔 꺾인 점 판정을 덜어 낸 것(9번 경량화, note)")
+print("ABLATION 9 미분가능: 원문 '연속' 자리의 전제(빼도 S≠∅에서 연속·f'(c)=0이 다시 나와 답 그대로 — 원문 '연속'과 같은 성질). 꺾인 점 판정을 덜어 낸 경량화 문장(2판 note)")
+print("ABLATION 9 음수 c: 원문 '양수 c' 자리의 전제(빼도 c=0은 S=∅·{2}, c>0은 c⁴<0으로 막혀 답 그대로 — 위 두 OK가 확인). 갈래·부호 판단을 덜어 낸 경량화 문장(2판, 측정 8.7 반영)")
 # 원문 M33: c>0, 8−f, 개수 2·합 25/3 → f(2)=29/3
 fo = x**4 - Rational(4, 3) * x**3 + Rational(13, 3)
 ok(fo.subs(x, 1) == 4 and diff(fo, x).subs(x, 1) == 0 and fo.subs(x, 0) + 4 == Rational(25, 3) and fo.subs(x, 2) == Rational(29, 3), '9번 원문 M33 정답 29/3 (c=1, a=−4/3, b=13/3)')
