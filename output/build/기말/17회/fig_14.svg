@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-03T04:37:53.939751</dc:date>
+    <dc:date>2026-12-03T04:38:08.811686</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -56,17 +56,17 @@ L 55.38 22.72896
 L 73.98 62.15296 
 L 92.58 81.86496 
 L 140.94 30.61376 
-" clip-path="url(#p794b80c834)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: square"/>
+" clip-path="url(#p0cf53af090)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: square"/>
    </g>
    <g id="line2d_4">
     <path d="M 92.58 62.15296 
 L 92.58 81.86496 
-" clip-path="url(#p794b80c834)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
+" clip-path="url(#p0cf53af090)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
    </g>
    <g id="line2d_5">
     <path d="M 55.38 81.86496 
 L 92.58 81.86496 
-" clip-path="url(#p794b80c834)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
+" clip-path="url(#p0cf53af090)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
    </g>
    <g id="patch_3">
     <path d="M 152.3232 62.15296 
@@ -283,7 +283,7 @@ z
    </g>
    <g id="text_4">
     <!--  -->
-    <g transform="translate(31.128281 71.725431) scale(0.09 -0.09)">
+    <g transform="translate(27.408281 71.725431) scale(0.09 -0.09)">
      <defs>
       <path id="HyhwpEQ-e0" d="M 4488 1794 
 Q 4488 1881 4413 1913 
@@ -483,14 +483,8 @@ z
     </g>
    </g>
    <g id="text_10">
-    <!--  -->
-    <g transform="translate(46.160344 71.725431) scale(0.09 -0.09)">
-     <use xlink:href="#HyhwpEQ-a8"/>
-    </g>
-   </g>
-   <g id="text_11">
     <!--  -->
-    <g transform="translate(109.24875 19.229735) scale(0.08 -0.08)">
+    <g transform="translate(103.66875 25.143335) scale(0.08 -0.08)">
      <defs>
       <path id="HyhwpEQ-e1" d="M 4613 2394 
 Q 4613 2481 4538 2506 
@@ -644,7 +638,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="p794b80c834">
+  <clipPath id="p0cf53af090">
    <rect x="1.44" y="4.98816" width="145.08" height="88.704"/>
   </clipPath>
  </defs>
