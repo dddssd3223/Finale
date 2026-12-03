@@ -275,7 +275,7 @@ kr = [sp.nsimplify((fo - 4 * x).subs(x, r_)) for r_ in sp.solve(sp.diff(fo - 4 *
 So = sp.integrate(fo - (-4 * x + kr), (x, -1, 0)) + sp.integrate(fo - (4 * x + kr), (x, 0, 1))
 check(15, kr == -3 and 30 * So == orig_ans('J59'), f'원문 J59: k={kr}, 30S={30 * So} = 원문 답 {orig_ans("J59")}')
 
-# ================= 16번 (I61 학교식_예상 1 + OP51 2판: f=(x+5)(x−10)(x−a), a>0, 오직 하나의 극값, a의 최솟값 — 어려워짐) =================
+# ================= 16번 (I61 학교식_예상 1 + OP51 3판: f=(x+5)(x−10)(x−a), a>0, g=∫₀ˣ(x²−t²)f, 극댓값을 갖지 않는 a의 최솟값 — 어려워짐) =================
 def n_extrema(fx):
     H = sp.integrate(fx.subs(x, t), (t, 0, x))
     gp = sp.Poly(sp.expand(2 * x * H), x)
@@ -301,32 +301,59 @@ def n_extrema(fx):
     return sum(1 for r_, e in rts.items() if e % 2 == 1)
 
 
+def n_max(fx):
+    """g′=2x·∫₀ˣf의 부호가 +에서 −로 바뀌는 점(극대)의 개수: 서로 다른 실근 사이·바깥에서 g′의 부호를 계산"""
+    H = sp.integrate(fx.subs(x, t), (t, 0, x))
+    gpe = sp.expand(2 * x * H)
+    gp = sp.Poly(gpe, x)
+    if all(cf.is_rational for cf in gp.all_coeffs()):
+        rs = sorted(set(r_ for q, _ in sp.factor_list(gpe)[1] for r_ in sp.Poly(q, x).real_roots()), key=lambda z: float(z))
+        rsn = [sp.N(r_, 40) for r_ in rs]
+    else:
+        rsn = []
+        for z in gp.nroots(n=60, maxsteps=300):
+            if abs(sp.im(z)) < 1e-15 and all(abs(sp.re(z) - w) > 1e-15 for w in rsn):
+                rsn.append(sp.re(z))
+        rsn.sort()
+    pts = [rsn[0] - 1] + [(rsn[i] + rsn[i + 1]) / 2 for i in range(len(rsn) - 1)] + [rsn[-1] + 1]
+    sg = [sp.sign(sp.N(gpe.subs(x, P_), 40)) for P_ in pts]
+    return sum(1 for i in range(len(sg) - 1) if sg[i] > 0 > sg[i + 1])
+
+
 fa = lambda av: (x + 5) * (x - 10) * (x - av)
+# 본문 g(x)=∫₀ˣ(x²−t²)f(t)dt 는 원문 꼴 x²∫₀ˣf − ∫₀ˣt²f 와 같은 함수
+gA = sp.integrate((x**2 - t**2) * fa(a).subs(x, t), (t, 0, x))
+gB = x**2 * sp.integrate(fa(a).subs(x, t), (t, 0, x)) - sp.integrate(t**2 * fa(a).subs(x, t), (t, 0, x))
+check(16, sp.expand(gA - gB) == 0 and sp.expand(sp.diff(gA, x) - 2 * x * sp.integrate(fa(a).subs(x, t), (t, 0, x))) == 0, "∫₀ˣ(x²−t²)f(t)dt = x²∫₀ˣf − ∫₀ˣt²f, g′ = 2x∫₀ˣf")
 grid = [R(i, 4) for i in range(1, 121)]                 # a ∈ (0, 30]
-ones = [av for av in grid if n_extrema(fa(av)) == 1]
+nomax = [av for av in grid if n_max(fa(av)) == 0]
 hi = 5 + 5 * sp.sqrt(13)
-check(16, min(ones) == 4 and all(av >= 4 and av <= hi for av in ones) and all(n_extrema(fa(av)) == 3 for av in grid if av < 4 or av > hi),
-      f'a 격자 전수(0<a≤30, 간격 1/4): 극값 하나인 a는 4 ≤ a ≤ 5+5√13 ({min(ones)}…{max(ones)}), 최솟값 {min(ones)}')
+check(16, min(nomax) == 4 and all(4 <= av <= hi for av in nomax) and all(n_max(fa(av)) == 1 for av in grid if av < 4 or av > hi),
+      f'a 격자 전수(0<a≤30, 간격 1/4): 극댓값이 없는 a는 4 ≤ a ≤ 5+5√13 ({min(nomax)}…{max(nomax)}), 그 밖에는 극댓값 1개')
+check(16, all((n_max(fa(av)) == 0) == (n_extrema(fa(av)) == 1) for av in grid), '극댓값 없음 ⇔ 극값이 음수 쪽 극솟값 하나뿐(원문 조건과 같은 뜻)')
 H10 = sp.integrate(fa(a).subs(x, t), (t, 0, 10))
-check(16, sp.expand(H10 - (R(1250, 3) * a - R(5000, 3))) == 0 and sp.solve(H10, a) == [4], f'(i) 0<a<10: H(10) = {sp.expand(H10)} ≥ 0 ⇔ a ≥ 4')
+check(16, sp.expand(H10 - (R(1250, 3) * a - R(5000, 3))) == 0 and sp.solve(H10, a) == [4], f'(i) 0<a<10: 극소 x=10, H(10) = {sp.expand(H10)} ≥ 0 ⇔ a ≥ 4')
 Ha = sp.integrate(fa(a).subs(x, t), (t, 0, a))
-check(16, sp.expand(Ha + a**2 * (a**2 - 10 * a - 300) / 12) == 0 and n_extrema(fa(10)) == 1 and n_extrema(fa(23)) == 1 and n_extrema(fa(24)) == 3,
-      '(ii) a≥10: H(a) = −a²(a²−10a−300)/12 ≥ 0 ⇔ 10 ≤ a ≤ 5+5√13 (a=10, 23 극값 하나, 24 셋)')
-check(16, n_extrema(fa(4)) == 1 and n_extrema(fa(R(3999, 1000))) == 3, 'a=4(경계, x=10에서 H 중근)이면 극값 하나, a=3.999면 셋')
+check(16, sp.expand(Ha + a**2 * (a**2 - 10 * a - 300) / 12) == 0 and n_max(fa(10)) == 0 and n_max(fa(23)) == 0 and n_max(fa(24)) == 1,
+      '(ii) a≥10: H(a) = −a²(a²−10a−300)/12 ≥ 0 ⇔ 10 ≤ a ≤ 5+5√13 (a=10, 23 극댓값 없음, 24 있음)')
+br1 = min(av for av in nomax if av < 10); br2 = min(av for av in nomax if av >= 10)
+check(16, (br1, br2) == (4, 10), f'두 갈래가 답을 가름: 0<a<10 갈래 최솟값 {br1}, a≥10 갈래 최솟값 {br2}')
+check(16, n_max(fa(4)) == 0 and n_max(fa(R(3999, 1000))) == 1, 'a=4(경계, x=10에서 H 중근)이면 극댓값 없음, a=3.999면 있음')
 ans16 = sp.Integer(4)
 ans_ok(16, ans16)
-check(16, check_eff := IT[16]['effect'] == '어려워짐', "effect '어려워짐'(13–16 중 이 문항 하나)")
+check(16, IT[16]['effect'] == '어려워짐', "effect '어려워짐'(13–16 중 이 문항 하나)")
 check(16, [IT[n]['effect'] for n in (13, 14, 15)].count('어려워짐') == 0, '13–15는 어려워짐 아님')
-w16a = min(av for av in ones if av >= 10)               # 원문 습관: a가 가장 큰 근인 갈래만
+check(16, '오직' not in IT[16]['body'] and '하나' not in IT[16]['body'], "본문에 '오직 하나' 없음")
+w16a = br2                                              # 원문 습관: a가 가장 큰 근인 갈래만
 w16b = min(choice_val(z) for z in IT[16]['choices'] if choice_val(z) > 4)   # 등호 제외 → 4 초과 중 가장 작은 선지
 check(16, w16a == 10 and w16b == 6, f'a≥10 갈래만 보면 최솟값 {w16a}, 4 초과 선지 중 최소 {w16b}')
 wrong_in(16, [w16a, w16b], 'a≥10 갈래만 10 · 등호 제외 6')
-# 빼 보기: a>0 삭제 → 음수 a까지
+# 빼 보기
 lo = 5 - 5 * sp.sqrt(13)
-check(16, n_extrema(fa(lo)) == 1 and n_extrema(fa(lo - R(1, 10))) == 3 and n_extrema(fa(-2)) == 1 and n_extrema(fa(-5)) == 1 and n_extrema(fa(-1)) == 3,
-      f'a>0을 풀면 a<0에서도 극값 하나(5−5√13 ≤ a ≤ −2), 하한 5−5√13 ≈ {sp.N(lo, 5)}')
+check(16, n_max(fa(lo)) == 0 and n_max(fa(lo - R(1, 10))) == 1 and n_max(fa(-2)) == 0 and n_max(fa(-5)) == 0 and n_max(fa(-1)) == 1,
+      f'a>0을 풀면 a<0에서도 극댓값 없음(5−5√13 ≤ a ≤ −2), 하한 5−5√13 ≈ {sp.N(lo, 5)}')
 ablation(16, "'a>0' 삭제", [lo], ans16, '최솟값 5−5√13')
-ablation(16, "a를 가장 큰 근으로 한정(원문 단서 a>10에 해당)", [w16a], ans16, '어려워짐 갈래가 일함')
+ablation(16, "a를 가장 큰 근으로 한정(원문 단서처럼)", [w16a], ans16, '0<a<10 갈래가 일함')
 # 원문 I61: (x+1)(x−1)(x−a), a>1, 최댓값 √6
 Hao = sp.integrate(((t + 1) * (t - 1) * (t - a)), (t, 0, a))
 amax = [z for z in sp.solve(Hao, a) if z.is_real and z > 1][0]
