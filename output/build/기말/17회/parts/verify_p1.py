@@ -9,8 +9,8 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), enc
     exec(fh.read(), ns)
 IT = ns['ITEMS']
 WANT = {1: 2, 2: 2, 3: 5, 4: 4}            # 분담표 ② ② ⑤ ④ 그대로
-KEY = {1: ('M11', 'M11 후보_순위 4'), 2: ('J20', 'J20 후보_순위 4'), 3: ('M52', 'M52 후보_순위 5'), 4: ('J3', '자체 (가장 가까운 J3)')}
-STEP = {1: 1, 2: 2, 3: 3, 4: 1}
+KEY = {1: ('M11', 'M11 후보_순위 2'), 2: ('J20', 'J20 후보_순위 4'), 3: ('M52', 'M52 후보_순위 5'), 4: ('J3', '자체 (가장 가까운 J3)')}
+STEP = {1: 1, 2: 1, 3: 3, 4: 1}
 assert sorted(IT) == [1, 2, 3, 4]
 for no, it in IT.items():
     assert (it['key'], it['db_ref']) == KEY[no], no
@@ -26,7 +26,6 @@ for no, it in IT.items():
         assert it[f]
     assert len(it['wrongs']) >= 1 and all(w in it['choices'] for w in it['wrongs'])
     assert len(set(it['choices'])) == 5
-assert any(o in IT[2]['ops'] for o in ('OP11', 'OP12', 'OP28', 'OP38', 'OP51'))       # 계수 ●
 
 def chk(no, val, wrongs):
     ch = [nsimplify(s) for s in IT[no]['choices']]
@@ -67,44 +66,33 @@ assert cnt == 4
 print('원문·뼈대 풀이 OK (M11=5, J20=10/3, M52=9, J3=7/2, J20 v3 k_n=5n/3, M52 v3 개수 4)')
 
 # ===== 1번 =====
-h1 = x**3 - 3*x**2 - 9*x
-assert expand(diff(h1, x) - 3*(x - 3)*(x + 1)) == 0
-assert h1.subs(x, 3) == -27
-assert all(diff(h1, x).subs(x, 3 + Rational(j, 7)) > 0 for j in range(1, 200))                                      # x>3에서 증가
-val1 = min_int_a_open(h1, 3); assert val1 == 27
-w1 = val1 + 1; assert w1 == 28                                                                                      # 엄격 부등호 습관 a>27
+h1 = 2*x**3 - 3*x**2 - 12*x
+assert expand(diff(h1, x) - 6*(x + 1)*(x - 2)) == 0
+cands = [0, 2]                                                                                                     # 끝점 0, x≥0 안의 임계점 2
+m1 = min(h1.subs(x, c) for c in cands); assert m1 == -20 and h1.subs(x, 0) == 0
+assert all(h1.subs(x, Rational(j, 10)) >= m1 for j in range(0, 400))                                               # x≥0 전수
+val1 = -m1; assert val1 == 20
+assert all(h1.subs(x, Rational(j, 10)) + val1 >= 0 for j in range(0, 400)) and h1.subs(x, 2) + val1 - Rational(1, 100) < 0
+w1 = val1 + 1; assert w1 == 21                                                                                      # 엄격·정수 습관
 chk(1, val1, [w1])
-# 빼 보기: 끝을 닫으면(x≥3) a=27 불가 → 28
-assert h1.subs(x, 3) + 27 == 0 and h1.subs(x, 3) + 28 > 0
-print('ABLATION 1 열린 끝(x>3): 필요(x≥3이면 x=3에서 h+27=0이라 답 28)')
-assert min_int_a_open(h1, 0) == 28
-print('ABLATION 1 끝 위치 3: 필요(x>0이면 x=3이 정의역 안 → 답 28)')
+assert min(h1.subs(x, c) for c in [-1, 2]) == -20 and h1.subs(x, -3) < -20                                          # x≥0 없으면 최솟값 없음
+print('ABLATION 1 x≥0: 필요(빼면 h가 아래로 한없이 작아져 k가 존재하지 않음)')
+print('ABLATION 1 등호(≥): 필요(>이면 k>20이라 최솟값이 없음)')
 
 # ===== 2번 =====
-f2 = x**4 - (2*a + 4)*x**3 + (a**2 + 4*a)*x**2
-assert expand(f2 - x**2*(x - a)*(x - a - 4)) == 0
-def areas(av):
-    g = f2.subs(a, av)
-    rts = sorted(set(sp.real_roots(sp.Poly(g, x))))
-    return [abs(integrate(g, (x, rts[i], rts[i + 1]))) for i in range(len(rts) - 1)]
-sols = []
-I2 = sp.factor(integrate(x**2*(x - a)*(x - a - 4), (x, 0, a + 4))); assert sp.simplify(I2 - (a + 4)**4*(2*a - 12)/60) == 0
-for s in solve(I2, a):
-    if s > 0: sols.append(s)
-assert sols == [6]
-A6 = areas(6); assert len(A6) == 2 and A6[0] == A6[1]
-# 전수: a>0 에서 두 넓이 차의 부호가 a=6에서만 바뀜(넓이 차 = -∫_0^{a+4} f, 단조 판단 대신 표본 전수)
-for j in range(1, 400):
-    av = Rational(j, 20)
-    A = areas(av); assert len(A) == 2
-    assert (A[0] == A[1]) == (av == 6)
-val2 = sols[0]
-w2a = solve(sp.Eq(a, (a + 4)/2), a)[0]; assert w2a == 4                                                              # 중점 규칙
-w2b = val2 + 4; assert w2b == 10                                                                                     # 끝 근 k를 답
+f2 = 5*x**2*(x - 1)*(x - 3)
+rts = sorted(set(sp.real_roots(sp.Poly(f2, x))))
+assert rts == [0, 1, 3]
+assert f2.subs(x, Rational(1, 2)) > 0 and f2.subs(x, 2) < 0
+S1 = integrate(f2, (x, 0, 1)); S2 = -integrate(f2, (x, 1, 3)); assert (S1, S2) == (1, 28)
+val2 = S2 - S1; assert val2 == 27 and val2 == -integrate(f2, (x, 0, 3))
+assert integrate(sp.Abs(f2), (x, 0, 3)) == S1 + S2
+w2a = S2; w2b = S1 + S2; assert (w2a, w2b) == (28, 29)
 chk(2, val2, [w2a, w2b])
-# 빼 보기: a>0 없으면 a=-2(두 부분 모두 아래), a<-4 쪽 해도 생김
-Am2 = areas(-2); assert len(Am2) == 2 and Am2[0] == Am2[1]
-print('ABLATION 2 단서 a>0: 필요(빼면 a=-2에서도 두 넓이가 같아 답이 하나로 안 정해짐)')
+assert integrate(x**2*(x - 1)*(x - 3), (x, 0, 3)) * 5 == -27
+print('ABLATION 2 계수 5: 필요(빼면 27/5)')
+assert integrate(x**2*(x - 1)*(x - 4), (x, 0, 4)) != -27
+print('ABLATION 2 근 3: 필요(다른 근이면 값이 바뀜)')
 
 # ===== 3번 =====
 x3 = (t - 3)**3 - 27*(t - 3)

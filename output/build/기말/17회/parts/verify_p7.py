@@ -37,7 +37,7 @@ print('J8 원문 OK: 4/3')
 bd = S1['body']
 for s_ in [r'3(x+2) & (-2&lt;x&lt;0)', r'x^2+ax+b & (0\le x\le3)', r'f(x-2)=f(x+3)', '연속인 함수']:
     assert s_ in bd, s_
-assert r'\int_{10}^{14}f(x)\,dx' in S1['subs'][1][0]
+assert r'\int_{10}^{15}f(x)\,dx' in S1['subs'][1][0]
 L = 3 * (x + 2); q = x**2 + a * x + b
 
 # (1) 연속 x=0: b=L(0); f(x-2)=f(x+3) → f(x)=f(x+5) (x → x+2) → f(3)=f(-2)=lim L(-2+)
@@ -48,43 +48,44 @@ assert s1 == {a: -5, b: 6}, s1
 qq = sp.expand(q.subs(s1)); assert sp.factor(qq) == (x - 3) * (x - 2)
 print('S1 (1) OK: a=-5, b=6')
 
-# (2) 주기 5, [10,14] → [0,4]
+# (2) 주기 5, [10,15] → [0,5]
 I = periodic(L, qq, -2, 5)
-ans2 = I(10, 14)
-assert ans2 == 6, ans2
-assert sp.integrate(qq, (x, 0, 3)) == R(9, 2) and sp.integrate(L, (x, -2, -1)) == R(3, 2)
-assert I(0, 4) == ans2 and I(-5, -1) == ans2 and R(1, 2) * 1 * 3 == R(3, 2)   # 삼각형 넓이 풀이
+ans2 = I(10, 15)
+assert ans2 == R(21, 2), ans2
+assert ans2 not in (-5, 6)                                       # (1)의 답과 다름
+assert sp.integrate(qq, (x, 0, 3)) == R(9, 2) and sp.integrate(L, (x, -2, 0)) == 6
+assert I(0, 5) == ans2 and I(-5, 0) == ans2 and R(1, 2) * 2 * 6 == 6   # 삼각형 넓이 풀이
 # 수치 검산: 정의대로 x를 한 주기로 줄여 적분
 def fnum(u):
     r = (u + 2) % 5 - 2
     return 3 * (r + 2) if r < 0 else r * r - 5 * r + 6
-N = 200000; h = 4 / N
+N = 200000; h = 5 / N
 num = sum(fnum(10 + (k + 0.5) * h) for k in range(N)) * h
-assert abs(num - 6) < 1e-6, num
+assert abs(num - 10.5) < 1e-6, num
 print('S1 (2) OK')
 
 # 연속성(전 구간): x=0, x=3(=−2+5) 에서 좌우 극한 일치
 assert qq.subs(x, 0) == L.subs(x, 0) and qq.subs(x, 3) == sp.limit(L, x, -2, '+')
-assert S1['ans'] == [r'(1) \(a=-5\), \(b=6\)', r'(2) \(6\)']
+assert S1['ans'] == [r'(1) \(a=-5\), \(b=6\)', r'(2) \(\dfrac{21}2\)']
 
 # 정답 수가 본문 수와 겹치지 않음
 txt = bd + ''.join(q_[0] for q_ in S1['subs'])
 nums = set(re.findall(r'\d+', re.sub(r'<[^>]+>', '', txt)))
-assert nums == {'2', '3', '0', '10', '14'}, nums
-for v in ['5', '6']: assert v not in nums, v
+assert nums == {'2', '3', '0', '10', '15'}, nums
+for v in ['5', '6', '21']: assert v not in nums, v
 
 # 오답 값
-w1 = sp.integrate(qq, (x, 0, 4)); assert w1 == R(16, 3)                         # x=3에서 안 나눔
-I6 = periodic(L, qq, -2, 5); w2 = I6(-2, 2); assert w2 == R(32, 3)            # 주기 6으로 읽어 12만큼 옮김 → [-2,2]
+w1 = sp.integrate(qq, (x, 0, 5)); assert w1 == R(55, 6)                         # x=3에서 안 나눔
+w2 = R(9, 2) + 2 * 6; assert w2 == R(33, 2)                         # 삼각형 넓이에서 1/2 누락
 s3 = sp.solve([q.subs(x, 0) - 6, q.subs(x, 3) - q.subs(x, 0)], [a, b]); assert s3 == {a: -3, b: 6}
-w3 = sp.integrate(q.subs(s3), (x, 0, 3)) + R(3, 2); assert w3 == 15, w3       # f(3)=f(0)으로 읽음
-for w in [r'\dfrac{16}3', r'=6+\dfrac{14}3=\dfrac{32}3', r'a=-3', r'\(15\)']: assert w in S1['wrong'], w
-print('오답 OK: 16/3, 32/3, a=-3 → 15')
+w3 = sp.integrate(q.subs(s3), (x, 0, 3)) + 6; assert w3 == R(39, 2), w3       # f(3)=f(0)으로 읽음
+for w in [r'\dfrac{55}6', r'\dfrac{33}2', r'a=-3', r'\dfrac{39}2']: assert w in S1['wrong'], w
+print('오답 OK: 55/6, 33/2, a=-3 → 39/2')
 
 # 빼 보기
 def abl(cn, m_): print(f'ABLATION S1 {cn}: {m_}')
 # 연속 조건 제거: 두 식 모두 사라짐 → a, b 자유 (반례 두 개로 (2)가 달라짐)
-Ia = periodic(L, (x**2 - 5 * x + 7), -2, 5)(10, 14); Ib = periodic(L, (x**2 - 4 * x + 6), -2, 5)(10, 14)
+Ia = periodic(L, (x**2 - 5 * x + 7), -2, 5)(10, 15); Ib = periodic(L, (x**2 - 4 * x + 6), -2, 5)(10, 15)
 assert Ia != Ib
 abl("연속", '필요(빼면 b=f(0), f(3)=0이 모두 없어 a, b가 정해지지 않고 (2)의 값도 달라짐)')
 # 이동 조건 제거: b=6만, a 자유이고 x>3에서 f 정의 없음
