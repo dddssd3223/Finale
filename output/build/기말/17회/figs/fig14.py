@@ -22,7 +22,7 @@ K.label(ax, 1, 0.12, '1', 'center', 'bottom', size=9)
 K.label(ax, 2, 0.12, '2', 'center', 'bottom', size=9)
 K.label(ax, 3, -0.12, '3', 'center', 'top', size=9)
 K.label(ax, -0.12, -0.12, 'O', 'right', 'top', size=9, roman=True)
-K.label(ax, 4.0, 1.55, "y=f'(x)", 'center', 'center', size=8)
+K.label(ax, 4.2, 1.6, "y=f'(x)", 'right', 'center', size=8)
 K.save(fig, out)
 if len(sys.argv) <= 1:
     shutil.copyfile(out, os.path.join(HERE, '..', 'fig_14.svg'))
