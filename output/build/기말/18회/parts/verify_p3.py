@@ -10,7 +10,7 @@ ns = {}; exec(open(os.path.join(HERE, 'p3.py')).read(), ns)
 IT = ns['ITEMS']
 WANT = {9: 1, 10: 3, 11: 3, 12: 2}
 DBREF = {9: 'D70 예상밖 1', 10: '자체 (J64 적중 단서 ②: 위로 볼록 이차 + 수평선 y=c, y축·x=a 고정, A+C=B일 때 c)',
-         11: 'D10 후보_순위 2', 12: 'I47 결합 1'}
+         11: 'D10 후보_순위 2', 12: 'I47 조작_보강 1'}
 KEYS = {9: 'D70', 10: 'J64', 11: 'D10', 12: 'I47'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 OK = []
@@ -219,50 +219,56 @@ print('ABLATION 11 (가): 필요(없으면 t가 식에 들어오지 않고 2a의
 ok(max(8 + 4 * av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, 3)) == -10, '11번 원문 D10 정답 −10')
 
 # =====================================================================
-# 12번 (I47): g=f+xf−∫₀ˣ t f'(t)dt, g 우함수, g 최고차 1 사차, f(0)=2 → g(1)
+# 12번 (I47 조작_보강 1): g=f+∫₀ˣf, g(x)=g(2−x), g 최고차 1 사차, f(0)=0 → g(3)
 # =====================================================================
 u = symbols('u', real=True)
 def G12(F):
-    return expand(F + x * F - integrate((u * diff(F, x).subs(x, u)), (u, 0, x)))
+    return expand(F + integrate(F.subs(x, u), (u, 0, x)))
 cs = symbols('c0:6')
-ok(all(expand(G12(sum(cs[i] * x**i for i in range(n + 1))) - (sum(cs[i] * x**i for i in range(n + 1)) + integrate(sum(cs[i] * u**i for i in range(n + 1)), (u, 0, x)))) == 0 for n in range(0, 6)), '12번 xf−∫₀ˣ tf′dt = ∫₀ˣ f (차수 0..5 일반 다항식)')
+fo_ = 4 * x**3 - 12 * x**2
+ok(expand(fo_ + integrate((x - u) * diff(fo_, x).subs(x, u), (u, 0, x)) - G12(fo_)) == 0, '12번 f(0)=0이면 원문 f+∫₀ˣ(x−t)f′dt = f+∫₀ˣf (등식 꼴 정리)')
 sols12 = []
 for n in range(0, 6):     # f의 차수 전수
     F = sum(cs[i] * x**i for i in range(n + 1))
     g = G12(F)
+    gs = expand(g.subs(x, u + 1))
     P = Poly(g, x)
-    eqs = []
-    if P.degree() != 4:
-        eqs = None
-    if eqs is None: continue
-    eqs = [P.coeff_monomial(x**4) - 1] + [P.coeff_monomial(x**j) for j in (1, 3)] + [F.subs(x, 0) - 2]
-    eqs += [P.coeff_monomial(x**j) for j in range(5, P.degree() + 1)]
+    eqs = [expand(gs.coeff(u, j)) for j in range(1, n + 2, 2)]           # x=1 대칭: u 홀수차 0
+    eqs += [P.coeff_monomial(x**j) for j in range(5, n + 2)] + [P.coeff_monomial(x**4) - 1, F.subs(x, 0)]
     for s_ in solve(eqs, cs[:n + 1], dict=True):
         Fs = expand(F.subs(s_))
         if Fs.free_symbols - {x}: continue
         if Poly(Fs, x).degree() == n: sols12.append(Fs)
-ok(len(sols12) == 1 and expand(sols12[0] - (4 * x**3 - 12 * x**2 - 2 * x + 2)) == 0, f'12번 f 차수 0..5 전수: f = {sols12}')
+ok(len(sols12) == 1 and expand(sols12[0] - (4 * x**3 - 24 * x**2 + 28 * x)) == 0, f'12번 f 차수 0..5 전수: f = {sols12}')
 g12 = G12(sols12[0])
-ok(expand(g12 - (x**4 - 13 * x**2 + 2)) == 0 and expand(g12 - g12.subs(x, -x)) == 0, '12번 g=x⁴−13x²+2 (우함수, 최고차 1)')
-ok(expand(diff(g12, x) - diff(sols12[0], x) - sols12[0]) == 0, "12번 g′=f′+f")
-ans12 = g12.subs(x, 1)
-ok(ans12 == -10, f'12번 g(1)={ans12}')
-chk(12, ans12)
-ok((x**4 - 12 * x**2).subs(x, 1) == -11 and (x**4 - 12 * x**2 + 2).subs(x, 1) == -9, '12번 오답 −11(원문 f(0)=0 결과), −9(일차항 0으로 둠)')
+ok(expand(g12 - (x**4 - 4 * x**3 - 10 * x**2 + 28 * x)) == 0 and expand(g12 - g12.subs(x, 2 - x)) == 0, '12번 g=x⁴−4x³−10x²+28x, g(x)=g(2−x), 최고차 1')
+ok(expand(g12.subs(x, u + 1) - (u**4 - 16 * u**2 + 15)) == 0, '12번 g(u+1)=u⁴−16u²+15')
+ans12 = g12.subs(x, 3)
+ok(ans12 == -33, f'12번 g(3)={ans12}')
+chk(12, ans12, dset=(2,))
+ok((x**4 - 12 * x**2).subs(x, 3) == -27 and expand(G12(4 * x**3 - 12 * x**2) - (x**4 - 12 * x**2)) == 0, '12번 오답 −27: y축 대칭 습관(홀수차 0) → g=x⁴−12x², g(3)=−27')
 # 빼 보기
-F0 = 4 * x**3 - 12 * x**2 + cs[1] * x + cs[0]
-fam = [G12(F0.subs({cs[1]: -d, cs[0]: d})).subs(x, 1) for d in (0, 1, 2)]
-ok(len(set(fam)) == 3, '12번 f(0)=2가 없으면 f(0)=d마다 g(1)이 다름')
-print('ABLATION 12 f(0)=2: 필요(없으면 일차항·상수항이 정해지지 않음)')
-F1 = 4 * x**3 + cs[2] * x**2 + cs[1] * x + 2
-ok(len({G12(F1.subs({cs[2]: p_, cs[1]: q_})).subs(x, 1) for p_, q_ in ((-12, -2), (0, 0), (-6, 1))}) == 3, '12번 g(x)=g(−x)가 없으면 p, q가 정해지지 않음')
-print('ABLATION 12 g(x)=g(−x): 필요(없으면 f의 이차·일차항이 정해지지 않음)')
-ok(G12(2 * x**3 - 12 * x**2 - 2 * x + 2).subs(x, 1) != -10, '12번 최고차항 1 조건이 없으면 f의 최고차항이 정해지지 않음')
-print('ABLATION 12 최고차항의 계수가 1인 사차함수: 필요(없으면 f의 최고차항·차수가 정해지지 않음)')
+F2 = 4 * x**3 + cs[2] * x**2 + cs[1] * x
+ok(len({G12(F2.subs({cs[2]: p_, cs[1]: q_})).subs(x, 3) for p_, q_ in ((-24, 28), (-12, 0), (0, 0))}) == 3, '12번 g(x)=g(2−x)가 없으면 p, q가 정해지지 않음')
+print('ABLATION 12 g(x)=g(2−x): 필요(없으면 f의 이차·일차항이 정해지지 않음)')
+fam = []
+for dv in (0, 1, 2):
+    F = 4 * x**3 + cs[2] * x**2 + cs[1] * x + dv
+    g = G12(F); gs = expand(g.subs(x, u + 1))
+    s_ = solve([gs.coeff(u, 3), gs.coeff(u, 1)], [cs[2], cs[1]], dict=True)[0]
+    fam.append(G12(F.subs(s_)).subs(x, 3))
+ok(len(set(fam)) == 3, f'12번 f(0)=0이 없으면 f(0)=d마다 g(3)이 다름 {fam}')
+print('ABLATION 12 f(0)=0: 필요(없으면 상수항이 정해지지 않음)')
+F3 = 8 * x**3 + cs[2] * x**2 + cs[1] * x
+g3 = G12(F3); s3 = solve([expand(g3.subs(x, u + 1)).coeff(u, 3), expand(g3.subs(x, u + 1)).coeff(u, 1)], [cs[2], cs[1]], dict=True)
+ok(s3 and G12(F3.subs(s3[0])).subs(x, 3) != -33, '12번 최고차항 1 조건이 없으면(예: g 최고차 2) 값이 달라짐')
+print('ABLATION 12 최고차항의 계수가 1인 사차함수: 필요(없으면 f의 최고차항이 정해지지 않음)')
 # 원문 I47: −19
 fo = 4 * x**3 - 12 * x**2
 go = expand(fo + integrate(((x - u) * diff(fo, x).subs(x, u)), (u, 0, x)))
 ok(expand(go - go.subs(x, -x)) == 0 and fo.subs(x, 1) + go.subs(x, 1) == -19, '12번 원문 I47 정답 −19')
+# 같은 장치 확인: 6번(p2) F=(x−1)f+P 미분 소거, 16번(p4) x²∫f−∫t²f 와 달리 12번 본문에 x·f, x·∫ 곱 항 없음
+ok('xf(x)' not in IT[12]['body'] and '(x-t)' not in IT[12]['body'] and 'x^2\\int' not in IT[12]['body'], '12번 본문에 곱의 미분으로 항이 상쇄되는 꼴 없음(6·16번과 장치 다름)')
 
 print(f'{len(OK)} checks')
 print('ALL OK')
