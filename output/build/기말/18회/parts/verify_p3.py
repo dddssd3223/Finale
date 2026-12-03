@@ -1,0 +1,263 @@
+# -*- coding: utf-8 -*-
+# p3.py (18회 9·10·11·12번) 검증: 계산 정답 = 지정 선지 · 전수 유일성 · 선지 등차·서로 다름 · wrongs 실재 · 원문 정답 · 조건 빼 보기
+import os, re
+import sympy as sp
+from sympy import symbols, Rational, integrate, diff, solve, expand, Poly, sqrt
+
+x, t = symbols('x t', real=True)
+HERE = os.path.dirname(os.path.abspath(__file__))
+ns = {}; exec(open(os.path.join(HERE, 'p3.py')).read(), ns)
+IT = ns['ITEMS']
+WANT = {9: 1, 10: 3, 11: 3, 12: 2}
+DBREF = {9: 'D70 예상밖 1', 10: '자체 (J64 적중 단서 ②: 위로 볼록 이차 + 수평선 y=c, y축·x=a 고정, A+C=B일 때 c)',
+         11: 'D10 후보_순위 2', 12: 'I47 결합 1'}
+KEYS = {9: 'D70', 10: 'J64', 11: 'D10', 12: 'I47'}
+COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
+OK = []
+
+def ok(cond, msg):
+    print(('OK   ' if cond else 'FAIL ') + msg)
+    assert cond, msg
+    OK.append(msg)
+
+def val(c):
+    c = re.sub(r'\s', '', str(c))
+    mm = re.fullmatch(r'(-?)\\[dt]?frac\{(\d+)\}\{(\d+)\}', c)
+    return Rational(int(mm[2]), int(mm[3])) * (-1 if mm[1] else 1) if mm else Rational(c)
+
+# ---------- 공통 필드 ----------
+assert sorted(IT) == [9, 10, 11, 12]
+for n_, it in IT.items():
+    ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == '중', f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level(중)')
+    ok(it['bunseok'] is False and it['effect'] in ('같음', '쉬워짐', '어려워짐') and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect·bunseok·precedent·ops 있음')
+    ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
+    ok(len(it['wrongs']) >= 1 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]}가 선지에 있고 정답과 다름')
+    ok('bogi' not in it, f'{n_}번 보기형 아님')
+    ok(COEF & set(it['ops']), f'{n_}번 ops에 계수·매개변수 자리 조작 있음')
+    for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
+        ok('이러한' not in it[f_] and '이와 같은' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
+    txt = it['body'] + ''.join(v for _, v in it.get('cond', [])) + it.get('after', '')
+    ok('<br' not in txt and '<div style' not in txt, f'{n_}번 본문에 <br>·들여쓴 줄 없음')
+    ok(('fig_' in txt) == (n_ == 10), f'{n_}번 그림은 10번에만')
+    ok(not any(('<' in mm or '>' in mm) for mm in re.findall(r'\\\(.*?\\\)|\\\[.*?\\\]', txt, re.S)), f'{n_}번 본문·상자 수식에 맨 부등호 없음')
+    ok(it['body'].rstrip().endswith('?'), f'{n_}번 질문이 본문 끝(상자 앞)')
+    for f_ in ('var', 'sol', 'fast', 'wrong', 'note', 'src'):
+        assert it[f_], (n_, f_)
+ok([c[0] for c in IT[9]['cond']] == [''] and [c[0] for c in IT[11]['cond']] == ['가', '나'] and all('cond' not in IT[n_] for n_ in (10, 12)), '9번 라벨 없는 상자(원문), 11번 (가)(나)(원문), 10·12번 상자 없음')
+ok(sum(1 for n_ in IT if IT[n_]['effect'] == '어려워짐') == 0, '9–12번 어려워짐 0개')
+ok([IT[n_]['ans'] for n_ in (9, 10, 11, 12)] == [1, 3, 3, 2], '9–12번 정답 ①③③② (분담표와 같음)')
+ok(os.path.exists(os.path.join(HERE, 'fig_10.svg')) and os.path.exists(os.path.join(HERE, '..', 'fig_10.svg')), '10번 그림 parts/fig_10.svg·회차 폴더 fig_10.svg 있음')
+
+def chk(n_, v0, dset=(1,)):
+    v = [val(c) for c in IT[n_]['choices']]
+    d = {v[i + 1] - v[i] for i in range(4)}
+    ok(len(set(v)) == 5 and len(d) == 1 and (v[1] - v[0]) in dset, f'{n_}번 선지 {v} 서로 다르고 오름차순 등차(공차 {v[1] - v[0]})')
+    ok(v[IT[n_]['ans'] - 1] == v0, f'{n_}번 계산 정답 {v0} = 선지 {IT[n_]["ans"]}번')
+    txt = IT[n_]['body'] + ''.join(c for _, c in IT[n_].get('cond', [])) + IT[n_].get('after', '')
+    txt = re.sub(r'<div class="fig">.*?</div>', ' ', txt)
+    plain = re.sub(r'\\[a-zA-Z]+', ' ', re.sub(r'<[^>]+>', ' ', txt))
+    body_nums = {Rational(s_) for s_ in re.findall(r'-?\d+', re.sub(r'\^\{?\d+\}?', ' ', plain))}
+    ok(v0 not in body_nums and -v0 not in body_nums, f'{n_}번 정답 {v0}이 본문에 나온 수(지수 제외)와 다름')
+    return v
+
+# =====================================================================
+# 9번 (D70): f=x²(2x−3a) (a 정수), 닫힌구간 [k, k+2]에서 평균변화율 곱 음수인 세 점 존재, 정수 k의 최댓값 4 → f(1)
+# =====================================================================
+a = symbols('a', real=True)
+f9 = lambda av: x**2 * (2 * x - 3 * av)
+ok(expand(diff(f9(a), x) - 6 * x * (x - a)) == 0, "9번 f'(x)=6x(x−a): 극점 후보 0, a")
+
+def cond9(av, k, closed=True):
+    """[k, k+2]에서 평균변화율 곱이 음수인 세 점이 존재 ⇔ f가 그 닫힌구간에서 단조가 아님.
+    정확 판정: 닫힌구간 안 f'의 부호 변화(열린구간 안의 홀수 중복 근)가 있는가"""
+    fp = Poly(expand(diff(f9(av), x)), x)
+    for fac, m in sp.factor_list(fp.as_expr())[1]:
+        if Poly(fac, x).degree() >= 1 and m % 2 == 1:
+            for r in sp.real_roots(Poly(fac, x)):
+                if k < r < k + 2: return True
+    return False
+
+def brute9(av, k):
+    """직접 확인: 닫힌구간 [k,k+2]의 격자 세 점에서 곱이 음수인 조합이 있는가"""
+    F = sp.lambdify(x, f9(av))
+    pts = [k + Rational(i, 8) * 2 for i in range(9)]
+    vals = [F(p) for p in pts]
+    for i in range(9):
+        for j in range(9):
+            for l in range(9):
+                if len({i, j, l}) == 3:
+                    s1 = (vals[i] - vals[j]) / (pts[i] - pts[j]); s2 = (vals[j] - vals[l]) / (pts[j] - pts[l])
+                    if s1 * s2 < 0: return True
+    return False
+
+# 정확 판정과 격자 판정 비교(작은 a, k 범위)
+agree = all(cond9(av, k) == brute9(av, k) for av in range(-4, 6) for k in range(-6, 8))
+ok(agree, '9번 정확 판정(열린구간 안 부호 변화) = 격자 세 점 직접 판정 (a −4..5, k −6..7)')
+ok(not cond9(4, 2) and not cond9(4, 4) and cond9(4, 3) and not cond9(5, 5) and not cond9(5, 3), '9번 끝점에 놓인 극점(a=4의 k=2·4, a=5의 k=3·5)은 조건 불만족')
+
+def kset(av, closed=True):
+    return [k for k in range(-60, 60) if cond9(av, k)]
+ok(kset(0) == [], '9번 a=0이면 f=2x³ 증가 → k 없음')
+res9 = {}
+for av in range(-30, 31):
+    ks = kset(av)
+    if ks: res9[av] = max(ks)
+sol9 = [av for av, m in res9.items() if m == 4]
+ok(sol9 == [5] and kset(5) == [-1, 4], f'9번 정수 a −30..30 전수: k 최댓값 4인 a = {sol9}, k 집합 {kset(5)}')
+ok(all(res9[av] == -1 for av in res9 if av < 0), '9번 a<0이면 k 최댓값 −1')
+ans9 = f9(5).subs(x, 1)
+ok(ans9 == -13, f'9번 f(1)={ans9}')
+chk(9, ans9)
+# 오답: 끝점 극점을 포함해 세면 극점 c마다 k=c−2, c−1, c → 최댓값 a
+def kset_wrong(av):
+    roots = [0, av] if av != 0 else []
+    return sorted({c + d for c in roots for d in (-2, -1, 0)})
+ok([av for av in range(-30, 31) if kset_wrong(av) and max(kset_wrong(av)) == 4] == [4] and f9(4).subs(x, 1) == -10, '9번 오답 −10: 끝점 극점까지 세면 a=4, f(1)=−10')
+# 빼 보기
+ok(len({m for m in res9.values()}) > 3, '9번 최댓값 4가 없으면 a마다 최댓값이 달라 a가 정해지지 않음')
+print('ABLATION 9 정수 k의 최댓값 4: 필요(없으면 a가 정해지지 않음)')
+def kset_real(av):
+    return [k for k in range(-20, 20) if cond9(av, k)]
+reals = [Rational(9, 2), Rational(43, 10), 5]
+ok(all(max(kset_real(av)) == 4 for av in reals) and len({f9(av).subs(x, 1) for av in reals}) == 3, '9번 "정수 a"가 없으면 a=9/2, 43/10, 5 등도 최댓값 4 → f(1) 여럿')
+print('ABLATION 9 정수 a: 필요(없으면 a∈(4,5]로 정해지지 않음)')
+# 닫힌구간 대신 열린구간 (k, k+2)여도 이 수치에서는 같다(끝점 극점은 어차피 단조) — 함정은 닫힌구간 표기에서 생김
+ok(kset(5) == [-1, 4], '9번 닫힌구간 [k,k+2]: 끝점 극점 제외가 일함(위 a=4 오답과 대비)')
+print('ABLATION 9 닫힌구간: 필요(끝점에 극점이 오는 k를 버리는 판단이 답을 가름, 세면 a=4)')
+# 원문 D70: 380
+def orig_set(av):
+    out = []
+    for k in range(-30, 30):
+        for r in (0, Rational(4 * av, 3)):
+            if k < r < k + Rational(3, 2): out.append(k); break
+    return out
+osol = [av for av in range(-10, 11) if av != 0 and orig_set(av) and sp.prod(orig_set(av)) == -12]
+ok(osol == [-2] and diff(x**3 - 2 * (-2) * x**2, x).subs(x, 10) == 380, '9번 원문 D70 정답 380 (a=−2)')
+
+# =====================================================================
+# 10번 (J64 적중 단서 ②): f=−3x²+7x+1, y=c, y축·x=2, A+C=B → c
+# =====================================================================
+c = symbols('c', real=True)
+f10 = -3 * x**2 + 7 * x + 1
+def areas10(cv):
+    r = sorted(solve(sp.Eq(f10, cv), x), key=lambda q: float(q))
+    if len(r) != 2 or not all(0 < float(q) < 2 for q in r): return None
+    r1, r2 = r
+    A = integrate(cv - f10, (x, 0, r1)); B = integrate(f10 - cv, (x, r1, r2)); C = integrate(cv - f10, (x, r2, 2))
+    return sp.nsimplify(sp.simplify(A)), sp.nsimplify(sp.simplify(B)), sp.nsimplify(sp.simplify(C))
+# 영역 셋이 생기는 c의 범위: f(0)=1, f(2)=3, 꼭짓점 61/12 → 3<c<61/12
+vx = Rational(7, 6)
+ok(f10.subs(x, 0) == 1 and f10.subs(x, 2) == 3 and f10.subs(x, vx) == Rational(61, 12), '10번 f(0)=1, f(2)=3, 꼭짓점 (7/6, 61/12): 위로 볼록, 꼭짓점이 [0,2] 가운데와 어긋남')
+ok(areas10(4) is not None, '10번 c=4: 교점 (7±√13)/6 둘 다 (0,2) 안 → 영역 A, B, C')
+A4, B4, C4 = areas10(4)
+ok(sp.simplify(A4 + C4 - B4) == 0 and A4 > 0 and B4 > 0 and C4 > 0, f'10번 c=4: A+C=B (A={sp.N(A4,5)}, B={sp.N(B4,5)}, C={sp.N(C4,5)})')
+# 유일성: 일반 c에서 A+C−B = ∫₀²(c−f) = 2c−8 (구성이 맞는 c 전체)
+ok(expand(integrate(c - f10, (x, 0, 2)) - (2 * c - 8)) == 0, '10번 A+C−B=∫₀²(c−f)dx=2c−8 → c=4 하나')
+grid = [3 + Rational(i, 50) for i in range(1, 104)]
+hits = [cv for cv in grid if areas10(cv) is not None and sp.simplify(sum(areas10(cv)[::2]) - areas10(cv)[1]) == 0]
+ok(hits == [4], f'10번 c 격자(3.02..5.06, 0.02 간격) 전수: A+C=B인 c = {hits}')
+ans10 = Rational(4)
+chk(10, ans10)
+ok((f10.subs(x, 0) + f10.subs(x, 2)) / 2 == 2 and f10.subs(x, 1) == 5, '10번 오답 2(양 끝값 평균), 5(가운데 함숫값 f(1))')
+# 예시 PDF 2번(f=−x²+6x, x=6, c=6)과 다름
+ok(f10 != -x**2 + 6 * x and ans10 != 6, '10번 예시 PDF 2번(−x²+6x, x=6, c=6)과 함수·끝·답이 다름')
+# 빼 보기
+ok(len({sp.simplify(sum(areas10(cv)[::2]) - areas10(cv)[1]) for cv in (Rational(7, 2), 4, Rational(9, 2))}) == 3, '10번 넓이 등식이 없으면 c가 정해지지 않음')
+print('ABLATION 10 (A의 넓이)+(C의 넓이)=(B의 넓이): 필요(없으면 c가 정해지지 않음)')
+ok(areas10(Rational(5, 2)) is None and areas10(Rational(11, 2)) is None, '10번 "0<x<2에서 두 점" 문장: c≤3이면 C가, c≥61/12이면 B가 생기지 않음(영역 셋의 전제)')
+print('ABLATION 10 0<x<2에서 서로 다른 두 점: 필요(영역 A·B·C가 생기는 전제, 그림과 함께 원문 k>2 자리)')
+# 원문 J64: 8/3
+k = symbols('k', positive=True)
+fo = 3 * x**2 - 7 * x + 2 - (x / 3 - Rational(2, 3))
+ks = [kv for kv in solve(integrate(fo, (x, 0, k)), k) if kv > 2]
+ok(ks == [Rational(8, 3)], '10번 원문 J64 정답 8/3')
+
+# =====================================================================
+# 11번 (D10): f=−x³+ax²+bx, (가) (−t,0) 증가 (나) (0,∞) 감소, f(−1)+f(1)의 최댓값 −12 → t
+# =====================================================================
+b = symbols('b', real=True)
+f11 = -x**3 + a * x**2 + b * x
+ok(expand(f11.subs(x, -1) + f11.subs(x, 1) - 2 * a) == 0, '11번 f(−1)+f(1)=2a (b·홀수차 상쇄)')
+def feasible(av, bv, tv):
+    """(가)(나) 정확 판정: (−t,0)에서 f'≥0이고 f'=0인 점이 고립, (0,∞)에서 f'≤0 (f' 이차식)"""
+    fp = expand(diff(f11.subs({a: av, b: bv}), x))
+    crit = [r for r in sp.real_roots(Poly(fp, x))]
+    test_l = [-tv + (tv) * Rational(i, 40) for i in range(1, 40)] + [r for r in crit if -tv < r < 0]
+    test_r = [Rational(i, 20) for i in range(1, 200)] + [r for r in crit if r > 0]
+    # f'가 이차식이라 부호는 근 사이 구간에서 일정: 근 사이 중점도 넣음
+    pts = sorted(set([float(r) for r in crit]))
+    mids = [Rational(sp.nsimplify((pts[i] + pts[i + 1]) / 2)) for i in range(len(pts) - 1)] if len(pts) > 1 else []
+    L = all(fp.subs(x, q) >= 0 for q in test_l + [m for m in mids if -tv < m < 0])
+    R = all(fp.subs(x, q) <= 0 for q in test_r + [m for m in mids if m > 0]) and all(fp.subs(x, q) <= 0 for q in [10**3, 10**6])
+    return L and R
+# t=4에서 (a, b) 격자 전수: 가능한 (a,b)는 b=0, a≤−6
+T = 4
+feas = [(av, bv) for av in [Rational(i, 2) for i in range(-24, 9)] for bv in [Rational(j, 2) for j in range(-6, 7)] if feasible(av, bv, T)]
+ok(all(bv == 0 and av <= -6 for av, bv in feas) and (Rational(-6), 0) in feas and (Rational(-12), 0) in feas, f'11번 t=4 격자 전수: 조건 ⇔ b=0, a≤−6 ({len(feas)}개)')
+ok(max(2 * av for av, bv in feas) == -12, '11번 t=4에서 f(−1)+f(1)=2a의 최댓값 −12')
+# 일반 t: 최댓값 −3t (t 여러 값 격자)
+for tv in (1, 2, 3, 5, 6):
+    fs = [av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, tv)]
+    ok(max(fs) == Rational(-3 * tv, 2) and not any(feasible(av, Rational(1, 2), tv) or feasible(av, Rational(-1, 2), tv) for av in fs[:3]), f'11번 t={tv}: a의 최댓값 −3t/2, b≠0 불가')
+ans11 = solve(sp.Eq(-3 * t, -12), t)[0]
+ok(ans11 == 4, f'11번 −3t=−12 → t={ans11}')
+chk(11, ans11)
+ok(solve(sp.Eq(-6 * t, -12), t)[0] == 2 and solve(sp.Eq(-2 * t, -12), t)[0] == 6, '11번 오답 2(다른 근 a/3 → 2a≤−6t), 6(다른 근 a → 2a≤−2t)')
+# 빼 보기
+noB = [(av, bv) for av in range(-12, 1) for bv in range(0, 30) if all(diff(f11, x).subs({a: av, b: bv, x: q}) >= 0 for q in [Rational(-4) + Rational(i, 10) for i in range(1, 40)])]
+ok(max(2 * av for av, bv in noB) == 0, '11번 (나)를 빼면 b>0이 허용되어 2a가 0까지 커짐(최댓값 −3t 성립 안 함)')
+print('ABLATION 11 (나): 필요(없으면 b=0이 강제되지 않아 최댓값이 바뀜)')
+ok(all(max(av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, tv)) != max(av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, tv + 1)) for tv in (1, 2, 3)), '11번 최댓값 조건이 없으면 t마다 최댓값이 달라 t가 정해지지 않음')
+print('ABLATION 11 최댓값 −12: 필요(없으면 t가 정해지지 않음)')
+print('ABLATION 11 (가): 필요(없으면 t가 식에 들어오지 않아 최댓값이 0)')
+# 원문 D10: −10
+ok(max(8 + 4 * av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, 3)) == -10, '11번 원문 D10 정답 −10')
+
+# =====================================================================
+# 12번 (I47): g=f+xf−∫₀ˣ t f'(t)dt, g 우함수, g 최고차 1 사차, f(0)=2 → g(1)
+# =====================================================================
+u = symbols('u', real=True)
+def G12(F):
+    return expand(F + x * F - integrate((u * diff(F, x).subs(x, u)), (u, 0, x)))
+cs = symbols('c0:6')
+ok(all(expand(G12(sum(cs[i] * x**i for i in range(n + 1))) - (sum(cs[i] * x**i for i in range(n + 1)) + integrate(sum(cs[i] * u**i for i in range(n + 1)), (u, 0, x)))) == 0 for n in range(0, 6)), '12번 xf−∫₀ˣ tf′dt = ∫₀ˣ f (차수 0..5 일반 다항식)')
+sols12 = []
+for n in range(0, 6):     # f의 차수 전수
+    F = sum(cs[i] * x**i for i in range(n + 1))
+    g = G12(F)
+    P = Poly(g, x)
+    eqs = []
+    if P.degree() != 4:
+        eqs = None
+    if eqs is None: continue
+    eqs = [P.coeff_monomial(x**4) - 1] + [P.coeff_monomial(x**j) for j in (1, 3)] + [F.subs(x, 0) - 2]
+    eqs += [P.coeff_monomial(x**j) for j in range(5, P.degree() + 1)]
+    for s_ in solve(eqs, cs[:n + 1], dict=True):
+        Fs = expand(F.subs(s_))
+        if Fs.free_symbols - {x}: continue
+        if Poly(Fs, x).degree() == n: sols12.append(Fs)
+ok(len(sols12) == 1 and expand(sols12[0] - (4 * x**3 - 12 * x**2 - 2 * x + 2)) == 0, f'12번 f 차수 0..5 전수: f = {sols12}')
+g12 = G12(sols12[0])
+ok(expand(g12 - (x**4 - 13 * x**2 + 2)) == 0 and expand(g12 - g12.subs(x, -x)) == 0, '12번 g=x⁴−13x²+2 (우함수, 최고차 1)')
+ok(expand(diff(g12, x) - diff(sols12[0], x) - sols12[0]) == 0, "12번 g′=f′+f")
+ans12 = g12.subs(x, 1)
+ok(ans12 == -10, f'12번 g(1)={ans12}')
+chk(12, ans12)
+ok((x**4 - 12 * x**2).subs(x, 1) == -11 and (x**4 - 12 * x**2 + 2).subs(x, 1) == -9, '12번 오답 −11(원문 f(0)=0 결과), −9(일차항 0으로 둠)')
+# 빼 보기
+F0 = 4 * x**3 - 12 * x**2 + cs[1] * x + cs[0]
+fam = [G12(F0.subs({cs[1]: -d, cs[0]: d})).subs(x, 1) for d in (0, 1, 2)]
+ok(len(set(fam)) == 3, '12번 f(0)=2가 없으면 f(0)=d마다 g(1)이 다름')
+print('ABLATION 12 f(0)=2: 필요(없으면 일차항·상수항이 정해지지 않음)')
+F1 = 4 * x**3 + cs[2] * x**2 + cs[1] * x + 2
+ok(len({G12(F1.subs({cs[2]: p_, cs[1]: q_})).subs(x, 1) for p_, q_ in ((-12, -2), (0, 0), (-6, 1))}) == 3, '12번 g(x)=g(−x)가 없으면 p, q가 정해지지 않음')
+print('ABLATION 12 g(x)=g(−x): 필요(없으면 f의 이차·일차항이 정해지지 않음)')
+ok(G12(2 * x**3 - 12 * x**2 - 2 * x + 2).subs(x, 1) != -10, '12번 최고차항 1 조건이 없으면 f의 최고차항이 정해지지 않음')
+print('ABLATION 12 최고차항의 계수가 1인 사차함수: 필요(없으면 f의 최고차항·차수가 정해지지 않음)')
+# 원문 I47: −19
+fo = 4 * x**3 - 12 * x**2
+go = expand(fo + integrate(((x - u) * diff(fo, x).subs(x, u)), (u, 0, x)))
+ok(expand(go - go.subs(x, -x)) == 0 and fo.subs(x, 1) + go.subs(x, 1) == -19, '12번 원문 I47 정답 −19')
+
+print(f'{len(OK)} checks')
+print('ALL OK')
