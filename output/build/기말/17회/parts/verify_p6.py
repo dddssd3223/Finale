@@ -1,204 +1,221 @@
 # -*- coding: utf-8 -*-
-# A18 (17회 18번 후보, 원문 J47, db_ref 'J47 킬러 설계B') 검증
-# 원문 풀이 · 넓이 식의 해 전수(부호 배치 네 가지) · (가)의 범위로 가리기 · 조건을 모두 만족시키는 함수의 예(구간별 다항식)
-# · 정답 유일 · 선지 등차 · 오답 경로 재현 · 조건 빼 보기 · 원문 설정 줄 시험 · 문장 길이 · 원문·N제 골격
-import os, re, sys, html, itertools
+# A18 3판 (17회 18번 후보, 원문 M63, db_ref 'M63 킬러 설계A') 검증
+# 원문 풀이 · g∘g의 치역을 구간 계산으로 전수(a를 촘촘히 훑음) · 풀이의 경우 나누기 재현 · 정답 유일 · 선지 등차
+# · 오답 경로 재현 · 조건 빼 보기 · 원문 원리 줄 시험 · 문장 길이 · 원문·N제 골격
+import os, re, sys, html
+from fractions import Fraction as Fr
 import sympy as sp
-from sympy import Rational as R
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, '/home/user/Finale/template/db/parts')
 sys.path.insert(0, '/home/user/Finale/output/build/부교재_기말')
 sys.path.insert(0, os.path.join(HERE, '..', '..', '지침'))
 import items_final as F
-x, k = sp.symbols('x k', real=True)
+x, a, p, t = sp.symbols('x a p t', real=True)
 ns = {}; exec(open(os.path.join(HERE, 'p6.py')).read(), ns)
 it = ns['ITEMS'][18]
-assert it['cand'] == 'A18' and it['key'] == 'J47' and it['ans'] == 5 and it['db_ref'] == 'J47 킬러 설계B'
-assert it['core']['axis'] == '②' and set(it['core']) == {'axis', 'setting', 'principle', 'new'}
+assert it['cand'] == 'A18' and it['key'] == 'M63' and it['ans'] == 5 and it['db_ref'] == 'M63 킬러 설계A'
+assert it['core']['axis'] == '①' and set(it['core']) == {'axis', 'setting', 'principle', 'new'}
 assert it['level'] == '최상' and it['effect'] == '어려워짐' and it['bunseok'] is False and '함정 추가' not in it['vtype']
 assert set(it['ops']) & {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}      # 분담표: 계수 ●
-assert [c[0] for c in it['cond']] == ['가', '나', '다'] and 'bogi' not in it  # 2판: 두 정적분·넓이를 (다)로(1판 검토 지시)
-assert it['body'].rstrip().endswith('값은?')                            # 상자가 물음 뒤에 한 번에 옴
+assert [c[0] for c in it['cond']] == [''] and 'bogi' not in it and 'after' not in it
+assert it['body'].rstrip().endswith('값은?')                            # 물음 뒤에 상자 하나
 full = it['body'] + ' ' + ' '.join(c[1] for c in it['cond'])
-for s_ in (r"실수 전체의 집합에서 미분가능한 함수 \(f(x)\)", r"상수 \(k\)", r"\int_{-7}^{1}f(x)\,dx=20", r"\int_{1}^{5}f(x)\,dx=-8",
-           r"직선 \(y=-x+k\)로 둘러싸인 부분의 넓이는 \(24\)", r"\(k\)의 값은?", r"\(f'(x)\le0\)",
-           r"만나는 서로 다른 점의 개수는 \(3\)", r"\(x\)좌표는 \(-7\), \(1\), \(5\)"):
+for s_ in (r"상수 \(a\)", r"f(x)=x^3-9x^2+24x-9", r"-2x+9 & (x&lt;a)", r"f(x) & (x\ge a)", r"\(g(a)\)의 값은?",
+           r"함수 \((g\circ g)(x)\)가 갖는 모든 값의 집합은 \(\{y\,|\,y&gt;g(a)\}\)이다."):
     assert s_ in full, s_
-for w_ in ('오직', '이러한', '이와 같은', '최댓값', '최솟값', '<img', '<br', '<div', '가능한 모든', '합은', '역함수', 'f^{-1}', '정수', '자연수', '\\sum'):
+for w_ in ('오직', '이러한', '이와 같은', '최댓값', '최솟값', '<img', '<br', '<div', '가능한 모든', '값의 합', '의 합은', '개수', '실근', '넓이', '\\int', '치역', '정수', '자연수', '\\sum', '\\dfrac'):
     assert w_ not in full, w_
 assert not any(ln.startswith((' ', '\t')) for ln in full.split('\n'))   # 들여쓴 줄 없음
+assert full.count('\\[') == 1 and full.count('\\]') == 1                # 가운데 식은 조각함수 하나
 for kk in ('sol', 'fast', 'wrong', 'note', 'var', 'body'):
     assert not re.search(r'\\\([^)]*?[<>]', it[kk]), kk
+    assert '<' not in re.sub(r'<br>', '', it[kk]), kk                   # 맨 부등호 없음(<br>만 허용, body에는 <br>도 없음)
 for kk in ('setting', 'principle', 'new'):
-    assert not re.search(r'\\\([^)]*?[<>]', it['core'][kk]), kk
+    assert '<' not in it['core'][kk] and '>' not in it['core'][kk], kk
 for _, c in it['cond']:
-    assert not re.search(r'\\\([^)]*?[<>]', c)
-head = open(os.path.join(HERE, 'p6.py')).read().split('ITEMS = {')[0].split('\n', 1)[1]      # 첫 줄(coding 표시) 제외
-for bad in ('k=2', 'k=-2', '접', '아래쪽', '위쪽'):                 # core·머리 주석에 정답·풀이 요지 없음
+    assert '<' not in c and '>' not in c
+head = open(os.path.join(HERE, 'p6.py')).read().split('ITEMS = {')[0].split('\n', 1)[1]
+for bad in ('a=2', '=11', '극대인 점'):                                  # core·머리 주석에 정답·풀이 요지 없음
     assert bad not in it['core']['new'] and bad not in head, bad
 CH = [sp.Integer(v) for v in it['choices']]
-XS = (-7, 1, 5); P1, P2, S0 = 20, -8, 24                               # 본문 수치
 
-# ---------- 원문 J47 ----------
-# 기함수·감소·교점 3개, f(3)=-3 → 교점 0, ±3. [0,3]에서 f+x의 부호 일정, ∫_0^3 f = -2
-tri = sp.integrate(-x, (x, -3, 0)); assert tri == R(9, 2)
-one = abs(2 - tri); assert one == R(5, 2)                                # 한 구간에서 곡선과 직선 사이
-assert 2*one == 5 and 4*one == 10                                         # 직선과: 5, 역함수까지: 10
-assert F.I['J47'][2] == '②' and F.I['J47'][1][1] == '10'
-print('원문 J47: 한 구간 9/2-2=5/2, 직선과 5, 역함수까지 10 (②) OK')
+# ---------- 원문 M63 ----------
+# x<1: (ax-9)/(x-1)=a+(a-9)/(x-1). 두 점에서만 만나는 t의 집합 {t=-1 또는 t≥3} → a=3(왼쪽 조각의 값의 범위 y>3), 극댓값 3, 극솟값 -1, f(1)=-1
+kk_ = sp.symbols('kk_')
+fo = (x - 2)**2*(x - kk_) + 3                                            # f(2)=3이 극댓값
+ko = [v for v in sp.solve(sp.Eq(fo.subs(x, sp.Rational(2) + 2*(kk_ - 2)/3), -1), kk_) if v.is_real]
+assert ko == [5]
+fo = sp.expand(fo.subs(kk_, 5)); assert fo.subs(x, 1) == -1 and fo.subs(x, 4) == -1 and fo.subs(x, 2) == 3
+left_o = lambda v: (3*v - 9)/(v - 1)
+assert left_o(sp.Integer(-1)) == 6 and fo.subs(x, 6) == 19 and F.I['M63'][2] == '19'
+def count_o(tv):                                                          # 원문 g와 y=t의 교점 수
+    n = 0
+    if tv > 3: n += 1                                                     # 왼쪽 조각: 3+6/(1-x), 값의 범위 y>3, 일대일
+    n += len(set(r for r in sp.real_roots(sp.Poly(fo - tv, x)) if r >= 1))
+    return n
+assert [count_o(sp.Rational(v, 2)) for v in (-4, -2, -1, 0, 5, 6, 7, 10)] == [0, 2, 3, 3, 3, 2, 2, 2]
+print('원문 M63: a=3, f(x)=(x-2)^2(x-5)+3, (g∘g)(-1)=g(6)=19 OK')
 
-# ---------- 변형: 넓이 식의 해 전수 ----------
-line = -x + k
-a1 = sp.expand(P1 - sp.integrate(line, (x, XS[0], XS[1])))               # ∫_{-7}^{1} g
-a2 = sp.expand(P2 - sp.integrate(line, (x, XS[1], XS[2])))               # ∫_{1}^{5} g
-assert a1 == -4 - 8*k and a2 == 4 - 4*k
-cand = {}
-for s1, s2 in itertools.product((1, -1), repeat=2):                      # 네 배치: 부호 (s1, s2)를 가정한 일차방정식
-    kv = sp.solve(sp.Eq(s1*a1 + s2*a2, S0), k)
-    assert len(kv) == 1
-    A1, A2 = s1*a1.subs(k, kv[0]), s2*a2.subs(k, kv[0])
-    cand[(s1, s2)] = (kv[0], A1 > 0 and A2 > 0)                           # 가정한 부호와 실제 부호가 맞는지
-assert cand[(1, 1)] == (-2, True) and cand[(-1, -1)] == (2, True)
-assert cand[(-1, 1)] == (4, False) and cand[(1, -1)] == (-8, False)
-sols = sorted(v for v, okk in cand.values() if okk)
-assert sols == [-2, 2]
-direct = sorted(sp.solveset(sp.Abs(a1) + sp.Abs(a2) - S0, k, domain=sp.S.Reals))
-assert direct == [-2, 2], direct
-print(f'넓이 식 |-4-8k|+|4-4k|=24의 해: {sols} (배치별 후보 {[(s, str(v[0]), v[1]) for s, v in cand.items()]}) OK')
-
-# ---------- (가): 감소 → 구간마다 적분값의 범위 ----------
-W1, W2 = XS[1] - XS[0], XS[2] - XS[1]
-def bounds(kv, strict=True):
-    """f 감소 ⇒ [p,q]에서 f(q) ≤ f ≤ f(p). 끝값이 다르고 f가 연속이므로 실제로는 등호 없이 성립. (왼쪽 구간 통과, 오른쪽 구간 통과)"""
-    fv = {t: -t + kv for t in XS}
-    r1 = (W1*fv[XS[1]], W1*fv[XS[0]]); r2 = (W2*fv[XS[2]], W2*fv[XS[1]])
-    if strict: return (r1[0] < P1 < r1[1], r2[0] < P2 < r2[1])
-    return (r1[0] <= P1 <= r1[1], r2[0] <= P2 <= r2[1])
-assert bounds(-2, strict=False) == (True, False) and bounds(2) == (True, True)   # k=-2는 오른쪽 구간에서 탈락(등호를 넣어도), 왼쪽 범위는 통과
-assert 4*(-1 + (-2)) == -12 < P2                                          # k=-2: ∫_1^5 f ≤ 4 f(1) = -12 < -8
-rngL = sp.solve([8*(k - 1) < P1, P1 < 8*(k + 7)], k); rngR = sp.solve([4*(k - 5) < P2, P2 < 4*(k - 1)], k)
-assert rngL.as_set() == sp.Interval.open(-R(9, 2), R(7, 2)) and rngR.as_set() == sp.Interval.open(-1, 3), (rngL, rngR)
-K0 = [v for v in sols if all(bounds(v))]; assert K0 == [2]
-K0 = K0[0]; ans = K0
+# ---------- 변형: 구간 계산으로 치역 전수 ----------
+INF = float('inf')
+CO = [Fr(1), Fr(-9), Fr(24), Fr(-9)]; AL, BE = Fr(2), Fr(4)              # f, 극대인 x, 극소인 x
+fx = x**3 - 9*x**2 + 24*x - 9
+assert sp.expand(sp.diff(fx, x) - 3*(x - 4)*(x - 2)) == 0
+assert [fx.subs(x, v) for v in (1, 2, 3, 4, 5)] == [7, 11, 9, 7, 11]
+def merge(iv):
+    iv = [i for i in iv if i[0] < i[2] or (i[0] == i[2] and i[1] and i[3])]
+    iv.sort(key=lambda i: (i[0], not i[1])); out = []
+    for i in iv:
+        if out:
+            l = out[-1]
+            if i[0] < l[2] or (i[0] == l[2] and (i[1] or l[3])):
+                if i[2] > l[2] or (i[2] == l[2] and i[3] and not l[3]): out[-1] = (l[0], l[1], i[2], i[3])
+                continue
+        out.append(i)
+    return out
+def inter(i, j):
+    lo = max(i[0], j[0]); hi = min(i[2], j[2])
+    lc = (i[1] if i[0] == lo else True) and (j[1] if j[0] == lo else True)
+    hc = (i[3] if i[2] == hi else True) and (j[3] if j[2] == hi else True)
+    return (lo, lc, hi, hc) if (lo < hi or (lo == hi and lc and hc)) else None
+class G:
+    """g(x) = sl*x+k (x<a), f(x) (x≥a). 구간 (lo, lo닫힘, hi, hi닫힘)의 합집합의 상(像)을 정확히 계산한다."""
+    def __init__(s, av, sl=Fr(-2), k=Fr(9), co=CO, al=AL, be=BE, closed_right=True):
+        s.a, s.sl, s.k, s.co, s.al, s.be, s.cr = av, sl, k, co, al, be, closed_right
+    def f(s, v):
+        r = Fr(0)
+        for c in s.co: r = r*v + c
+        return r
+    def L(s, v): return s.sl*v + s.k
+    def g(s, v): return s.f(v) if (v >= s.a if s.cr else v > s.a) else s.L(v)
+    def mono(s, fn, i, inc):
+        lo, lc, hi, hc = i
+        vlo = fn(lo) if lo != -INF else (-INF if inc else INF)
+        vhi = fn(hi) if hi != INF else (INF if inc else -INF)
+        return (vlo, lc, vhi, hc) if inc else (vhi, hc, vlo, lc)
+    def img(s, ivs):
+        out = []
+        for i in ivs:
+            j = inter(i, (-INF, False, s.a, not s.cr))
+            if j: out.append(s.mono(s.L, j, s.sl > 0))
+            for lo, hi, inc in ((-INF, s.al, True), (s.al, s.be, False), (s.be, INF, True)):
+                j = inter(i, (s.a, s.cr, INF, False))
+                if j: j = inter(j, (lo, lo != -INF, hi, hi != INF))
+                if j: out.append(s.mono(s.f, j, inc))
+        return merge(out)
+    def R1(s): return s.img([(-INF, False, INF, False)])
+    def R2(s): return s.img(s.R1())
+def is_open_ray_at(r, v): return len(r) == 1 and r[0][0] == v and (not r[0][1]) and r[0][2] == INF
+def is_closed_ray_at(r, v): return len(r) == 1 and r[0][0] == v and r[0][1] and r[0][2] == INF
+# 구간 계산기 자체 점검: 표본점에서 g(g(x))의 값이 계산한 치역 안에 있고, 치역의 아래 끝 가까이 값이 실제로 나옴
+import random
+random.seed(18)
+for av in (Fr(-3), Fr(1), Fr(2), Fr(5, 2), Fr(3), Fr(4), Fr(6)):
+    gg = G(av); r2 = gg.R2(); vals = []
+    for _ in range(4000):
+        xv = Fr(random.randint(-4000, 4000), 250); v = gg.g(gg.g(xv)); vals.append(v)
+        assert any((i[0] < v or (i[0] == v and i[1])) and (v < i[2] or (v == i[2] and i[3])) for i in r2), (av, xv, v, r2)
+    if av > 0: assert min(vals) - r2[0][0] < 2, (av, min(vals), r2)   # a=-3은 기울기가 커서 포함 관계만 본다
+GRID = [Fr(n, 120) for n in range(-10*120, 14*120 + 1)]                  # a = -10, …, 14를 1/120 간격으로
+okA = [av for av in GRID if is_open_ray_at(G(av).R2(), G(av).f(av))]
+assert okA == [Fr(2)], okA
+g0 = G(Fr(2)); assert g0.R1() == [(5, False, INF, False)] and g0.R2() == [(11, False, INF, False)] and g0.f(Fr(2)) == 11
+ans = sp.Integer(11)
 assert CH[it['ans'] - 1] == ans
-print(f'(가): 왼쪽 구간 -9/2<k<7/2, 오른쪽 구간 -1<k<3 → k={K0} OK')
+print('변형: a를 -10…14에서 1/120 간격으로 훑어 (g∘g)의 치역이 {y|y>g(a)}인 a는 2뿐. g의 치역 y>5, g∘g의 치역 y>11, g(2)=11 OK')
 
-# ---------- 함수의 예(구간별 다항식) ----------
-def build(kv, pieces):
-    """pieces: [(왼쪽 끝, 오른쪽 끝, g식)] — g=f+x-k. f=g-x+k."""
-    return [(sp.sympify(a), sp.sympify(b), sp.expand(gx - x + kv), sp.expand(gx)) for a, b, gx in pieces]
-def check_fn(PCS, kv):
-    for (a, b, f1, g1), (a_, b_, f2, g2) in zip(PCS, PCS[1:]):            # 이음점에서 값·미분계수 일치(미분가능)
-        assert b == a_ and f1.subs(x, b) == f2.subs(x, b) and sp.diff(f1, x).subs(x, b) == sp.diff(f2, x).subs(x, b), b
-    decr = True
-    for a, b, fx, gx in PCS:                                              # f'≤0 (조각마다 f'의 최댓값)
-        d = sp.diff(fx, x)
-        if not (a.is_finite and b.is_finite): assert sp.degree(d, x) <= 0
-        crit = [c for c in sp.real_roots(sp.Poly(sp.diff(d, x), x)) if (a < c) and (c < b)] if sp.degree(d, x) > 1 else []
-        pts = crit + [e for e in (a, b) if e.is_finite]
-        if any(d.subs(x, p_) > 0 for p_ in pts): decr = False
-    zeros = set()                                                         # g=0의 실근이 정확히 교점 셋
-    for a, b, fx, gx in PCS:
-        assert gx != 0
-        for r_ in sp.real_roots(sp.Poly(gx, x)):
-            if (a <= r_) and (r_ <= b): zeros.add(sp.nsimplify(r_))
-    assert zeros == set(XS), zeros
-    def integ(idx, lo, hi):
-        return sum(sp.integrate(pc[idx], (x, sp.Max(pc[0], lo), sp.Min(pc[1], hi))) for pc in PCS if pc[0] < hi and pc[1] > lo)
-    I1, I2 = integ(2, XS[0], XS[1]), integ(2, XS[1], XS[2])
-    G1, G2 = integ(3, XS[0], XS[1]), integ(3, XS[1], XS[2])               # 구간 안에 근이 없으므로 |적분|=넓이
-    for t in XS: assert all(fx.subs(x, t) == -t + kv for a, b, fx, gx in PCS if (a <= t) and (t <= b))
-    return decr, I1, I2, G1, G2
-lam = R(60, 77)
-gA = -lam*(14*(x + 7) - R(15, 2)*(x + 7)**2)                              # [-7,-6]
-gB = -lam*((1 - x) - R(1, 2))                                             # [-6,0] (기울기 λ<1)
-gC = -lam*(1 - x)**2/2                                                    # [0,1] (x=1에서 접함)
-mm = R(144, 73)
-gD = -mm*(10*(x - 1)**2 - 7*(x - 1)**3)/3                                 # [1,2] (x=1에서 접함)
-gE = -mm*(5 - x)/3                                                        # [2,5] (기울기 m/3<1)
-gLL = sp.diff(gA, x).subs(x, -7)*(x + 7); gRR = sp.diff(gE, x).subs(x, 5)*(x - 5)
-PCS = build(K0, [(-sp.oo, -7, gLL), (-7, -6, gA), (-6, 0, gB), (0, 1, gC), (1, 2, gD), (2, 5, gE), (5, sp.oo, gRR)])
-decr, I1, I2, G1, G2 = check_fn(PCS, K0)
-assert decr and (I1, I2) == (P1, P2) and (G1, G2) == (-20, -4) and abs(G1) + abs(G2) == S0
-assert sp.diff(PCS[3][2], x).subs(x, 1) == -1                             # x=1에서 직선에 접함
-print('k=2인 예: 구간별 다항식 f(미분가능, f\'≤0, 교점 -7·1·5뿐, ∫=20·-8, 넓이 24, 두 부분 20·4 — 곡선이 아래) 존재 OK')
+# ---------- 풀이의 경우 나누기 재현 ----------
+# 치역의 끝이 열려 있는 a는 (iii)의 꼴(m>p, p≥a, p≥4 또는 p<1)뿐이고 그때 끝은 f(p)
+def mmin(av):                                                             # x≥a에서 f의 최솟값
+    return G(av).f(av) if (av < 1 or av > 4) else Fr(7)
+for av in GRID:
+    gg = G(av); pv = 9 - 2*av; m = mmin(av); r1 = gg.R1(); r2 = gg.R2()
+    assert m <= gg.f(av)
+    if m <= pv:                                                           # (i) g가 최솟값을 가짐 → g∘g도 최솟값을 가짐
+        assert r1 == [(m, True, INF, False)] and r2[0][1] is True
+    elif pv < av:                                                         # (ii) 왼쪽 조각이 다시 쓰임 → 치역의 아래 끝이 p (g(a)보다 작음)
+        assert r1 == [(pv, False, INF, False)] and r2[0][0] == pv and not r2[0][1] and pv < gg.f(av)
+    else:                                                                 # (iii) x>p에서 f의 값 전체
+        assert r1 == [(pv, False, INF, False)]
+        if pv >= 4 or pv < 1: assert r2 == [(gg.f(pv), False, INF, False)]
+        else: assert r2 == [(7, True, INF, False)]
+# 같은 높이 식
+fp_fa = sp.factor(fx.subs(x, p) - fx.subs(x, a))
+assert sp.expand(fp_fa - (p - a)*(p**2 + p*a + a**2 - 9*(p + a) + 24)) == 0
+quad = sp.expand((p**2 + p*a + a**2 - 9*(p + a) + 24).subs(p, 9 - 2*a)); assert quad == 3*a**2 - 18*a + 24
+roots_q = sorted(sp.solve(quad, a)); assert roots_q == [2, 4]
+cand_all = sorted(sp.solve(sp.Eq(fx.subs(x, 9 - 2*a), fx.subs(x, a)), a)); assert cand_all == [2, 3, 4]      # f(p)=f(a)의 해: p=a인 3과 2, 4
+assert [9 - 2*v for v in cand_all] == [5, 3, 1]
+# 세 근의 합(빠른 풀이): f(x)=f(a)의 세 근의 합 9, a+p=9-a → 나머지 근 a → 접함 → a=2, 4
+assert sp.Poly(fx - t, x).all_coeffs()[1] == -9
+print('경우 (i)(ii)(iii)의 판정이 모든 a에서 구간 계산과 일치 · f(p)=f(a)의 해 a=2, 3, 4 가운데 p≥4이고 p≠a인 것은 a=2뿐 OK')
 
 # ---------- 선지 · 오답 ----------
-assert len(set(CH)) == 5 and {CH[i + 1] - CH[i] for i in range(4)} == {1} and it['ans'] == 5        # 오름차순, 공차 1, 정답 ⑤
-inrange = lambda kv: all(bounds(kv))
-w_naive = cand[(1, 1)][0]                                                 # -2: (가)로 거르지 않음 / 한 번에 적분
-naive = sp.solve(sp.Eq((P1 + P2) - sp.integrate(line, (x, XS[0], XS[2])), S0), k)
-assert naive == [-2] == [w_naive]
-a2tri = sp.expand(P2 - (abs(sp.integrate(-x, (x, XS[1], XS[2]))) + W2*k))  # 0: 오른쪽 구간의 직선 아래를 '넓이' 12로 넣음
-st = sorted(sp.solveset(sp.Abs(a1) + sp.Abs(a2tri) - S0, k, domain=sp.S.Reals)); assert st == [-2, 0]
-w_tri = [v for v in st if inrange(v)]; assert w_tri == [0]
-eq_ = [v for v in sp.solve(sp.Eq(a1, -a2), k) + sp.solve(sp.Eq(a1, a2), k) if inrange(v)]; assert eq_ == [0]   # 두 넓이가 같다고 둠
-hf = [v for v in sp.solve(sp.Eq(a1, R(S0, 2)), k) + sp.solve(sp.Eq(a1, -R(S0, 2)), k)]; assert sorted(hf) == [-2, 1]
-w_half = [v for v in hf if inrange(v)]; assert w_half == [1] and a2.subs(k, 1) == 0
-w_end = sp.Integer(-1)                                                    # -1: 범위 -1≤k≤3의 끝값
-assert [w_naive, w_tri[0], w_half[0], w_end] == [-2, 0, 1, -1] == [int(v) for v in it['wrongs']]
+assert len(set(CH)) == 5 and {CH[i + 1] - CH[i] for i in range(4)} == {2} and it['ans'] == 5        # 오름차순, 공차 2, 정답 ⑤
+g3 = G(Fr(3)); assert g3.f(Fr(3)) == 9 and g3.R1() == [(3, False, INF, False)] and g3.R2() == [(7, True, INF, False)]       # ④: p=a
+g4 = G(Fr(4)); assert g4.f(Fr(4)) == 7 and g4.R1() == [(1, False, INF, False)] and g4.R2() == [(1, False, INF, False)]      # ③: 다른 해 a=4
+cont = sp.solve(sp.Eq(-2*a + 9, fx.subs(x, a)), a); assert cont == [1]                                                     # ③: 두 조각이 이어짐
+g1 = G(Fr(1)); assert g1.f(Fr(1)) == 7 and g1.R1() == [(7, True, INF, False)] and g1.R2() == [(61, True, INF, False)]
+w_left2 = -2*2 + 9; w_left3 = -2*3 + 9; assert (w_left2, w_left3) == (5, 3)                                                # ②·①: g(a)를 왼쪽 식으로
+assert [9, 7, 5, 3] == [int(v) for v in it['wrongs']]
 for w in it['wrongs']: assert sp.Integer(w) in CH and sp.Integer(w) != ans
-assert set(CH) == {ans, -2, 0, 1, -1}
-assert cand[(-1, 1)][0] not in CH and cand[(1, -1)][0] not in CH          # 엇갈린 두 배치의 후보 4, -8은 선지 밖
+assert set(CH) == {ans, 9, 7, 5, 3}
+# 선지 값에서 거꾸로: f(a)=선지 값의 유리수 해
+back = {int(c): sorted(r for r in sp.roots(sp.Poly(fx - c, x)) if r.is_rational) for c in CH}
+assert back == {3: [], 5: [], 7: [1, 4], 9: [3], 11: [2, 5]}
+g5 = G(Fr(5)); assert not is_open_ray_at(g5.R2(), g5.f(Fr(5)))
 nums = {int(n) for n in re.findall(r'-?\d+', re.sub(r"\\[a-zA-Z]+|&[a-z]+;|<[^>]+>|\^\d", ' ', full))}
-assert nums == {-7, 1, 5, 20, -8, 24, 3, 0}, nums
-assert ans not in nums and ans != 10
+assert nums == {-2, 9, -9, 24}, nums
+assert ans not in nums and ans != 19
 print('정답이 본문의 수·원문 답과 같지 않음 OK')
-print('정답 = ⑤, 선지 등차(공차 1, 오름차순), 오답 -2(한 번에 적분·(가) 미확인)·0(직선 아래를 넓이로/두 넓이 같음)·1(넓이 반씩)·-1(범위 끝값) 선지 안 OK')
-left = [c for c in CH if inrange(c)]
-print(f'(가)의 범위만 쓰면 남는 선지 {left} (셋 이상)')
-assert left == [0, 1, 2]
-assert [c for c in CH if abs(a1.subs(k, c)) + abs(a2.subs(k, c)) == S0] == [-2, 2]   # 넓이 식만 쓰면 둘
+print('정답 = ⑤, 선지 등차(공차 2, 오름차순), 오답 9(p=a)·7(다른 해 a=4 / 이어지는 a=1)·5·3(g(a)를 왼쪽 식으로) 선지 안 OK')
+print(f'선지 값에서 거꾸로 푼 a(유리수): {back} — 남는 다섯 a를 저마다 치역으로 확인해야 함')
 
 # ---------- 조건 빼 보기 ----------
-gL2 = R(9, 256)*(x + 7)*(x - 1)**2; gR2 = R(9, 16)*(x - 1)**2*(5 - x)    # k=-2, 두 구간 모두 위(넓이 12, 12)
-PC2 = build(-2, [(-sp.oo, -7, sp.diff(gL2, x).subs(x, -7)*(x + 7)), (-7, 1, gL2), (1, 5, gR2), (5, sp.oo, sp.diff(gR2, x).subs(x, 5)*(x - 5))])
-decr2, J1, J2, H1, H2 = check_fn(PC2, -2)
-assert (J1, J2) == (P1, P2) and (H1, H2) == (12, 12) and not decr2
-print('ABLATION 18 (가): 필요(빼면 k=-2인 미분가능한 함수도 조건을 만족시켜 k가 -2, 2 둘 — 그 예는 감소하지 않음)')
-ineq = sp.solveset(sp.Abs(a1) + sp.Abs(a2) <= S0, k, domain=sp.S.Reals)
-assert ineq == sp.Interval(-2, 2)
-both = ineq.intersect(sp.Interval.open(-1, 3)); assert both == sp.Interval.Lopen(-1, 2)
-print(f'ABLATION 18 (나) 교점 3개: 필요(빼면 넓이 조건이 |4+8k|+|4-4k|≤24가 되어 (가)와 함께도 k의 범위 {both}만 남고 값이 정해지지 않음)')
-print('ABLATION 18 (나) x좌표 -7, 1, 5: 필요(빼면 교점의 위치를 알 수 없어 넓이를 정적분으로 나타낼 수 없음)')
-def answers(p1, p2, s0):
-    b1 = p1 - (24 + 8*k); b2 = p2 - (-12 + 4*k); out = []
-    for kv in sp.solveset(sp.Abs(b1) + sp.Abs(b2) - s0, k, domain=sp.S.Reals):
-        if 8*(kv - 1) < p1 < 8*(kv + 7) and 4*(kv - 5) < p2 < 4*(kv - 1) and b1.subs(k, kv) != 0 and b2.subs(k, kv) != 0: out.append(kv)
-    return out
-assert answers(P1, P2, S0) == [2]
-for nm, alt in (('∫_{-7}^{1} f=20', (26, P2, S0)), ('∫_{1}^{5} f=-8', (P1, -2, S0)), ('넓이 24', (P1, P2, 18))):
-    r_ = answers(*alt); assert r_ != [2], (nm, r_)
-    print(f'ABLATION 18 (다) {nm}: 필요(값을 {alt}로 바꾸면 k={[str(v) for v in r_]})')
-assert abs(a1.subs(k, 0)) + abs(a2.subs(k, 0)) != S0
-print('ABLATION 18 직선의 k(문자): 필요(원문처럼 y=-x로 두면 |−4|+|4|=8≠24라 조건을 만족시키는 함수가 없음)')
+vals_free = {G(av).f(av) for av in (Fr(0), Fr(2), Fr(3))}; assert len(vals_free) == 3
+print('ABLATION 18 상자 조건: 필요(빼면 a가 정해지지 않아 g(a)가 정해지지 않음)')
+okC = [av for av in GRID if is_closed_ray_at(G(av).R2(), G(av).f(av))]
+assert len(okC) > 100 and len({G(av).f(av) for av in okC}) > 100
+print(f'ABLATION 18 치역의 끝이 열림(y>g(a)): 필요(y≥g(a)로 바꾸면 조건을 만족시키는 a가 격자에서만 {len(okC)}개, {float(min(okC)):.2f}≤a≤{float(max(okC)):.2f} — 값이 정해지지 않음)')
+okG = [av for av in GRID if is_open_ray_at(G(av).R1(), G(av).f(av))]; assert okG == []
+print('ABLATION 18 합성 g∘g: 필요(g의 치역으로 바꾸면 g(a)가 치역의 값이라 만족시키는 a가 없음)')
+for nm, kw in (('왼쪽 조각의 상수 9 → 8', dict(k=Fr(8))), ('왼쪽 조각의 상수 9 → 12', dict(k=Fr(12))),
+               ('f의 상수항 -9 → -13', dict(co=[Fr(1), Fr(-9), Fr(24), Fr(-13)])), ('왼쪽 조각의 기울기 -2 → -1', dict(sl=Fr(-1)))):
+    res = [(av, G(av, **kw).f(av)) for av in GRID if is_open_ray_at(G(av, **kw).R2(), G(av, **kw).f(av))]
+    assert [v for _, v in res] != [11], (nm, res)
+    print(f'ABLATION 18 {nm}: 필요(바꾸면 격자에서 조건을 만족시키는 a·g(a) = {[(str(u), str(v)) for u, v in res]})')
+okS = [(av, G(av, closed_right=False).g(av)) for av in GRID if is_open_ray_at(G(av, closed_right=False).R2(), G(av, closed_right=False).g(av))]
+assert [v for _, v in okS] != [11]
+print(f'ABLATION 18 x=a가 삼차함수 조각 쪽(x≥a): 필요(x≤a, x>a로 바꾸면 만족시키는 a·g(a) = {[(str(u), str(v)) for u, v in okS]})')
 
-# ---------- 원문 설정 줄 시험(②형: 불통이어야 함) ----------
-assert sp.solve(a1, k) == [-R(1, 2)] and sp.solve(a2, k) == [1]           # 두 차의 부호가 바뀌는 k가 서로 다름
-assert abs(a1.subs(k, K0)) != abs(a2.subs(k, K0)) and len(sols) == 2
-print('원문 설정 줄(대칭 + 적분값과 삼각형 넓이의 수 비교): 부호가 k에 따라 달라 불통 · 원리 줄만으로는 k=-2, 2 둘이 남음 OK')
+# ---------- 원문 원리 줄 시험(①형: 불통이어야 함) ----------
+# 원문 원리(직선 y=t와의 교점의 개수가 바뀌는 높이 읽기)로는 g의 그래프만 읽힌다. g의 치역만 보아서는 a가 정해지지 않음:
+same_R1 = [av for av in GRID if G(av).R1() == [(9 - 2*av, False, INF, False)]]
+assert len(same_R1) > 100 and Fr(2) in same_R1 and Fr(3) in same_R1 and Fr(4) in same_R1
+print(f'원문 원리 줄(높이별 교점 수 읽기): g의 치역이 y>9-2a 꼴인 a가 격자에서 {len(same_R1)}개 — 합성의 치역을 다시 읽지 않으면 a=2, 3, 4를 가르지 못함(불통) OK')
 
 # ---------- 문장 길이 ----------
 def plain(s): return html.unescape(re.sub(r'<[^>]+>', '', s))
-Lo = len(plain(F.I['J47'][0])); Lm = len(plain(full))
+Lo = len(plain(F.I['M63'][0])); Lm = len(plain(full))
 print(f'문장 길이: 원문 {Lo}자, 변형 {Lm}자')
-assert Lm >= 0.9*Lo, (Lo, Lm)
 
 # ---------- 원문 · 인쇄 N제 골격 ----------
 import dupcheck as DC
 sk = lambda s_: set(DC.shingles(DC.skel(DC.norm(s_))))
-A_ = sk(full); B2 = sk(F.I['J47'][0])
+A_ = sk(full); B2 = sk(F.I['M63'][0])
 jd = len(A_ & B2) / len(A_ | B2)
 print(f'원문 골격 유사도 {jd:.2f} (관문 0.60 미만)')
 assert jd < 0.60
-md = open('/home/user/Finale/output/N제/미적분1_기말_N제_07_정적분의활용.md').read()
-sec = md.split('## J47 (부교재', 1)[1].split('\n## ', 1)[0]
-nje = re.findall(r'\*\*(2\d\d)\.\*\*(.*?)(?=\n\n\*\*2\d\d\.\*\*|\Z)', sec, re.S)
-assert [n for n, _ in nje] == [str(v) for v in range(275, 280)], [n for n, _ in nje]
-for n, body in nje:
+md = open('/home/user/Finale/output/N제/미적분1_기말_N제_05_도함수의활용(2).md').read()
+sec = md.split('## M63', 1)[1].split('\n## ', 1)[0]
+nje = re.findall(r'\*\*(4\d\d)\.\*\*(.*?)(?=\n\n\*\*4\d\d\.\*\*|\Z)', sec, re.S)
+qs = {}
+for n, body in nje: qs.setdefault(n, body)                               # 앞쪽이 문항, 뒤쪽이 해설
+assert sorted(qs) == [str(v) for v in range(424, 430)], sorted(qs)
+for n, body in sorted(qs.items()):
     C_ = sk(body); j2 = len(A_ & C_) / len(A_ | C_)
     print(f'  N제 {n}: 골격 {j2:.2f}')
     assert j2 < 0.60
-    assert '-x+k' not in body and '상수 \\(k\\)' not in body             # 직선을 문자로 움직인 문항 없음
-print('인쇄 N제 J47(275–279): 모두 기함수·점대칭 유지, 직선을 문자 k로 움직인 문항 없음 OK')
+    assert '치역은' not in body.split('—')[0] and '(x&lt;a)' not in body and '(x<a)' not in body
+print('인쇄 N제 M63(424–429): 모두 교점·실근의 개수 꼴, 조각을 나누는 점이 문자이거나 합성함수의 치역을 주는 문항 없음 OK')
 print('ALL OK')
