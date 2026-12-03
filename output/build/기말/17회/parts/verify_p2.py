@@ -91,20 +91,25 @@ k_r = min(R(j, 10) for j in range(1, 400) if ok5(R(j, 10), g5, -1, 4)); print('A
 
 # ===== 6번 =====
 t = sp.Symbol('t')
+P6 = 3*x**4 + 4*x**3 - 12*x**2
 f6 = sum(cs_[i]*x**i for i in range(6))                                  # 5차 이하 일반형 전수
-eq6 = Poly(expand(x*f6 - integrate((f6.subs(x, t) + 6*t**3 - 24*t**2 + 18*t), (t, 1, x))), x).all_coeffs()
+eq6 = Poly(expand(x*f6 - integrate(f6.subs(x, t), (t, 0, x)) - P6), x).all_coeffs()
 s6 = solve(eq6, cs_, dict=True); assert len(s6) == 1
-F6 = expand(f6.subs(s6[0])); assert F6 == 2*x**3 - 12*x**2 + 18*x - 8, F6
-assert expand(diff(F6, x) - 6*(x - 3)*(x - 1)) == 0
-ans6 = F6.subs(x, 3); assert ans6 == -8 and F6.subs(x, 1) == 0          # 극솟값 f(3), 극댓값 f(1)=0
-w6 = (F6 + 8).subs(x, 3); assert w6 == 0                                 # 적분상수 누락
+F6g = expand(f6.subs(s6[0]))
+free6 = F6g.free_symbols - {x}; assert len(free6) == 1                    # 항등식만으로는 상수 하나가 남음(아래끝 0 대입 0=0)
+C6 = free6.pop(); assert expand(F6g - C6 - (4*x**3 + 6*x**2 - 24*x)) == 0
+assert expand(diff(F6g, x) - 12*(x + 2)*(x - 1)) == 0
+tan0 = (diff(F6g, x).subs(x, -1)*(0 + 1) + F6g.subs(x, -1))               # 접선의 x=0에서의 값
+sC = solve(tan0, C6); assert sC == [-2]
+F6 = F6g.subs(C6, -2)
+ans6 = F6.subs(x, 1); assert ans6 == -16 and F6.subs(x, -2) > ans6        # x=1 극소(유일한 극소)
+w6 = F6g.subs(C6, 0).subs(x, 1); assert w6 == -14                         # 원문 습관 C=0
 chk(6, ans6, [w6])
-f6b = sum(cs_[i]*x**i for i in range(6))
-eq6b = Poly(expand(x*f6b - integrate(f6b.subs(x, t), (t, 1, x))), x).all_coeffs()
-print('ABLATION 6 적분 안 다항식: 필요(빼면 f=0만 남아 극솟값이 없음)', solve(eq6b, cs_, dict=True))
-print('ABLATION 6 아래끝 1: 필요(아래끝 0이면 x=0 대입이 0=0이라 C가 정해지지 않음)')
-eq6c = Poly(expand(x*f6 - integrate((f6.subs(x, t) + 6*t**3 - 24*t**2 + 18*t), (t, 0, x))), x).all_coeffs()
-s6c = solve(eq6c, cs_, dict=True); assert len(s6c) == 1 and len(f6.subs(s6c[0]).free_symbols) > 1   # 자유 상수 남음
+print('ABLATION 6 접선 조건: 필요(빼면 상수', C6, '가 남아 극솟값이 정해지지 않음)')
+print('ABLATION 6 항등식: 필요(빼면 f의 꼴이 정해지지 않음)')
+for tt in (-2, 2):
+    cc = solve(diff(F6g, x).subs(x, tt)*(0 - tt) + F6g.subs(x, tt), C6)[0]
+    print(f'ABLATION 6 접점 x=-1: 필요(x={tt}이면 극솟값 {F6g.subs(C6, cc).subs(x, 1)})'); assert F6g.subs(C6, cc).subs(x, 1) != -16
 
 # ===== 7번 =====
 def solve_I32(lin_coef, left_coef, pt=1, ask=2):
