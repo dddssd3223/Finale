@@ -1,0 +1,31 @@
+{
+ "round": "19회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "19회-9": {
+   "hash": "921e3e568bfe",
+   "bunseok": false,
+   "key": "M33"
+  },
+  "19회-17": {
+   "hash": "1e325440e840",
+   "bunseok": false,
+   "key": "J37"
+  },
+  "19회-18": {
+   "hash": "90dec370fb54",
+   "bunseok": false,
+   "key": "I34"
+  }
+ }
+}
