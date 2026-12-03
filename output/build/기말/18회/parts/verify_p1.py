@@ -29,8 +29,8 @@ for no, it in IT.items():
     assert len(set(it['choices'])) == 5
 
 def num(s):
+    if r'\dfrac' not in s: return sp.Integer(s.strip())
     s = s.replace(r'\dfrac', '').replace(' ', '')
-    if re.fullmatch(r'-?\d+', s): return sp.Integer(s)
     m = re.fullmatch(r'(-?)(?:\{(\d+)\}|(\d))(?:\{(\d+)\}|(\d+))', s)
     return (-1 if m[1] else 1) * Rational(int(m[2] or m[3]), int(m[4] or m[5]))
 
