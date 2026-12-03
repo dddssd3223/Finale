@@ -6,7 +6,7 @@ from sympy import symbols, Rational as R, diff, integrate, solve, expand, nsimpl
 x, t, C, k, a, b = symbols('x t C k a b', real=True)
 ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py')).read(), ns)
 IT = ns['ITEMS']
-WANT = {5: 2, 6: 4, 7: 3, 8: 3}                                      # 분담표 정답 목표 그대로
+WANT = {5: 2, 6: 5, 7: 3, 8: 3}                                      # 분담표 정답 목표 그대로
 REF = {5: 'I12 후보_순위 3', 6: 'I3 조작_보강 1', 7: 'M25 결합 1', 8: 'J24 후보_순위 3'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 OPS = {f'OP{i:02d}' for i in range(1, 56)}
@@ -108,16 +108,18 @@ P6 = x**3 + a*x**2
 av6 = solve(P6.subs(x, 2), a); assert av6 == [-2]                        # F(2)=f(2) ⇔ P(2)=0
 fA = solve6(P6.subs(a, -2)); assert fA == 3*x**2 + 2*x + 2 and not (fA.free_symbols - {x})
 assert expand((fA + P6.subs(a, -2)).subs(x, 2) - fA.subs(x, 2)) == 0
-ans6 = fA.subs(x, 1)
-w6a = (3*x**2 + 2*x - 4).subs(x, 1); assert w6a == 1                     # 계수 연쇄 상수항 실수
+ans6 = fA.subs(x, 3)
+w6a = (3*x**2 + 2*x - 4).subs(x, 3); assert w6a == 29                     # 계수 연쇄 상수항 실수
 a_w = solve(diff(P6, x).subs(x, 2), a)[0]; assert a_w == -3
-w6b = solve6(P6.subs(a, a_w)).subs(x, 1); assert w6b == 3                 # 조건을 미분해 a=-3
+w6b = solve6(P6.subs(a, a_w)).subs(x, 3); assert w6b == 27                 # 조건을 미분해 a=-3
 chk(6, ans6, [w6a, w6b])
+nb6 = {nsimplify(v_) for v_ in re.findall(r'(?<![\w^{])\d+', IT[6]['body'])}
+assert not ({29, 27, 35} & nb6), nb6                                   # 정답·오답 값이 본문 수와 겹치지 않음
 assert '판별' not in IT[6]['body'] and '실근' not in IT[6]['body'] and '(x-1)f' not in IT[6]['body']   # 서2·15·16번과 장치 분리
 for pt in (1, 3):
-    aa = solve(P6.subs(x, pt), a)[0]; vv = solve6(P6.subs(a, aa)).subs(x, 1)
-    print(f'ABLATION 6 F(2)=f(2): 필요(F({pt})=f({pt})이면 a={aa}, f(1)={vv})'); assert vv != ans6
-print('ABLATION 6 F(2)=f(2) 전체: 필요(빼면 a가 남아 f(1)=', solve6(P6).subs(x, 1), ')')
+    aa = solve(P6.subs(x, pt), a)[0]; vv = solve6(P6.subs(a, aa)).subs(x, 3)
+    print(f'ABLATION 6 F(2)=f(2): 필요(F({pt})=f({pt})이면 a={aa}, f(3)={vv})'); assert vv != ans6
+print('ABLATION 6 F(2)=f(2) 전체: 필요(빼면 a가 남아 f(3)=', solve6(P6).subs(x, 3), ')')
 assert solve6(P6).free_symbols
 
 # ===== 7번 =====
@@ -160,7 +162,7 @@ for pt in ((2, 4), (2, 0)):
     print(f'ABLATION 8 점 (2,2): 필요(점 {pt}이면 a={av2}, 넓이 {sp.N(A2, 6)})'); assert A2 != 8
 print('ABLATION 8 g=2x-f: 필요(g 대신 y=x이면', w8, ')')
 
-assert [IT[n]['ans'] for n in (5, 6, 7, 8)] == [2, 4, 3, 3]
+assert [IT[n]['ans'] for n in (5, 6, 7, 8)] == [2, 5, 3, 3]
 print('공차 1 문항:', D1)
 assert len(D1) >= 1, D1                                                 # 회차 공차 1 개수는 조정 쪽에서 셈
 print('ALL OK')
