@@ -14,7 +14,7 @@ assert it['core']['axis'] == '②' and set(it['core']) == {'axis', 'setting', 'p
 assert it['level'] == '최상' and it['bunseok'] is False and '함정 추가' not in it['vtype']
 assert set(it['ops']) & {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}          # 분담표: 계수 ●
 assert [c[0] for c in it['cond']] == ['가', '나', '다'] and 'bogi' not in it and 'after' not in it
-assert it['body'].rstrip().endswith('값은?')
+assert it['body'].rstrip().endswith('값은?') and it['body'].startswith('도함수가 실수 전체의 집합에서 연속인 함수') and '사잇값 정리' in it['sol']
 full = it['body'] + ' ' + ' '.join(c[1] for c in it['cond'])
 for w_ in ('오직', '이러한', '이와 같은', '<img', '<br', '<div', '가능한 모든', '값의 합', '개수', '실근', '넓이'):
     assert w_ not in full, w_
@@ -89,9 +89,9 @@ print('ABLATION 18 f(a)=-8: 필요(빼면 2a+k=4만 남아 a가 정해지지 않
 c2 = candidates(B=-10); s2 = [c for c in c2 if hasmin(c)]
 assert s2 and all(val(c[0], 1, c[1], c[2]) != ansv for c in s2)
 print('ABLATION 18 f(a)의 값: 필요(-10으로 바꾸면', s2, ')')
-# 도함수 연속을 빼면 x=1에서 바뀌는 함수도 가능: x<=1에서 a/2(x-2)^2+K, x>=1에서 a/2+K (a>=1)
+# 'x=1에서 바뀌는' 함수(x<=1에서 a/2(x-2)^2+K, x>=1에서 a/2+K)는 f(0)=4, f(a)=-8에서 a=8이 나오지만 x=1에서 꺾여 미분가능하지 않다
 K = sp.symbols('K')
 s3 = sp.solve([2*a + K - 4, a/2 + K + 8], [a, K])
-assert s3[a] == 8 and s3[a]/2 + s3[K] == -8 and -8 != ansv
-print("ABLATION 18 도함수가 연속: 필요(빼면 x=1에서 바뀌는 a=8, f(1)=-8도 조건을 만족시킴)")
+assert s3[a] == 8 and sp.diff(a/2*(x - 2)**2, x).subs({a: 8, x: 1}) != 0          # 왼쪽 미분계수 -8, 오른쪽 0
+print("ABLATION 18 도함수가 연속: 필요(바뀌는 자리를 x=2로 묶는 근거. x=1에서 바뀌는 a=8 함수는 x=1에서 미분가능하지 않아 다른 답이 되지는 않음)")
 print('ALL OK')
