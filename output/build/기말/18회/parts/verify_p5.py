@@ -1,96 +1,69 @@
 # -*- coding: utf-8 -*-
-# 17번 후보 A17 (J45 2판: |f(4-x)|=|f(x)|, ∫_k^7 f=8, ∫_-3^2 f=1, f(0)f(6)>0, 실근 -3,k,5,7뿐, y≤0인 부분의 넓이) 검증
-import sympy as sp, os, itertools
+# 17번 후보 A17 (J40 1판: A(2k), B(k), v1=3t²-22t+24-k, v2=-4t+16,
+#  P가 처음으로 방향을 바꾸는 순간 = 두 번째로 만나는 순간, 그 순간 P의 위치) 검증 · author='claude'
+import sympy as sp, os
+t, k, s = sp.symbols('t k s', real=True)
 R = sp.Rational
 ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p5.py')).read(), ns)
 IT = ns['ITEMS'][17]
-M, N, AX = 8, 1, 2               # ∫_k^7 f, ∫_-3^2 f, 대칭축 x=2
-p, q = sp.symbols('p q', real=True)   # p=∫_2^5 f, q=∫_5^7 f
+v1 = 3*t**2 - 22*t + 24 - k; v2 = -4*t + 16
+x1 = 2*k + sp.integrate(v1, (t, 0, t)); x2 = k + sp.integrate(v2, (t, 0, t))
+D = sp.expand(x1 - x2)
+assert sp.expand(D - (t - 1)*(t**2 - 8*t - k)) == 0
+print('x1-x2 =', sp.factor(D))
 
-# k: 근의 집합 {-3,k,5,7}이 x→4-x에 대하여 닫혀야 한다(서로 다른 네 근)
-Ks = [c for c in range(-30, 31) if {-3, c, 5, 7} == {4 - t for t in {-3, c, 5, 7}}]
-assert Ks == [-1]; K = Ks[0]; print('k =', K, ', 2는 근이 아님:', AX not in {-3, K, 5, 7})
-
-def case(e1, e2, m=M, n=N):
-    """e1: 가운데 (-1,5), e2: 바깥 (5,7)에서 f(4-x)=e·f(x).
-    구간 정적분: (-3,-1)=e2·q, (-1,2)=e1·p, (2,5)=p, (5,7)=q"""
-    s = sp.solve([(1 + e1)*p + q - m, e2*q + e1*p - n], [p, q], dict=True)
-    return (s[0][p], s[0][q]) if s and len(s[0]) == 2 else None
-def below(P, Q, e1, e2):
-    return sum(-v for v in (e2*Q, e1*P, P, Q) if v < 0)
-def ok(P, Q, e1, e2, root2_allowed=False, signcond=True):
-    if P == 0 or Q == 0: return False                    # 근 사이에서 부호 일정 → 정적분 ≠ 0
-    if e1 == -1 and not root2_allowed: return False      # 가운데가 점 대칭이면 f(2)=0 → (다)의 실근에 어긋남
-    if signcond and not (e1*P)*Q > 0: return False       # f(0)은 (-1,2)의 부호 e1·p, f(6)은 q의 부호
+def turns(kv):      # P가 방향을 바꾸는 시각(양수, 부호가 바뀌는 근)을 작은 것부터
+    rs = sorted(r for r, m in sp.roots(v1.subs(k, kv), t).items() if r.is_real and r > 0 and m % 2 == 1)
+    return rs
+def meets(kv):      # 출발한 후 만나는 시각(양수, 서로 다른 것)을 작은 것부터
+    return sorted({r for r in sp.roots(D.subs(k, kv), t) if r.is_real and r > 0}, key=lambda z: float(z))
+def check(kv, sv, need_first=True, need_second=True):
+    tr, ms = turns(kv), meets(kv)
+    if sv not in tr or sv not in ms: return False
+    if need_first and tr[0] != sv: return False
+    if need_second and (len(ms) < 2 or ms[1] != sv): return False
     return True
-name = {(1, 1): '선·선', (1, -1): '선·점', (-1, 1): '점·선', (-1, -1): '점·점'}
-vals, good = {}, []
-for e in itertools.product((1, -1), repeat=2):
-    P, Q = case(*e); vals[e] = below(P, Q, *e)
-    g = ok(P, Q, *e); good += [e] if g else []
-    print(f'{name[e]}: p={P}, q={Q}, f(0)f(6) 부호={sp.sign(e[0]*P*Q)}, y≤0 넓이={vals[e]}, {"만족" if g else "탈락"}')
-assert good == [(1, -1)]
-ANS = vals[(1, -1)]; assert ANS == 2 and case(1, -1) == (3, 2)
+
+# 후보 전수: v1(s)=0 이고 x1(s)=x2(s), s>0
+cand = [(d[k], d[s]) for d in sp.solve([v1.subs(t, s), D.subs(t, s)], [k, s], dict=True) if d[s] > 0]
+cand = sorted(cand, key=lambda z: z[1]); print('후보 (k, s):', cand)
+assert cand == [(5, 1), (-15, 3), (-16, 4)]
+pos = {}
+for kv, sv in cand:
+    pos[sv] = x2.subs({k: kv, t: sv}); assert sp.simplify(x1.subs({k: kv, t: sv}) - pos[sv]) == 0
+    print(f'k={kv}, s={sv}: 방향 전환 {turns(kv)}, 만남 {meets(kv)}, 위치 {pos[sv]}, '
+          f'처음으로 {turns(kv)[0] == sv}, 두 번째로 {len(meets(kv)) > 1 and meets(kv)[1] == sv}')
+good = [(kv, sv) for kv, sv in cand if check(kv, sv)]
+assert good == [(-15, 3)]
+ANS = pos[3]; assert ANS == 15
+assert meets(-15) == [1, 3, 5] and turns(-15) == [3, R(13, 3)]
 ch = [sp.Integer(c) for c in IT['choices']]
 assert ch[IT['ans'] - 1] == ANS and IT['ans'] == 1
 assert len(set(ch)) == 5 and len({ch[i+1] - ch[i] for i in range(4)}) == 1 and ch[1] > ch[0]
 assert all(w in IT['choices'] for w in IT['wrongs'])
-assert all(sp.Integer(v) in ch for v in vals.values())
-assert vals[(-1, -1)] == 17 and vals[(1, 1)] == 12 and vals[(-1, 1)] == 7
-# 탈락 이유가 서로 다름: 점·점은 부호 조건 통과(실근에서만 탈락), 선·선은 실근 통과(부호에서만 탈락)
-assert ok(*case(-1, -1), -1, -1, root2_allowed=True) and ok(*case(1, 1), 1, 1, signcond=False)
-assert not ok(*case(1, 1), 1, 1) and not ok(*case(-1, 1), -1, 1, root2_allowed=True)
+assert pos[1] == 19 and pos[4] == 16 and all(p in ch for p in pos.values())
+# 탈락 이유가 서로 다름
+assert check(5, 1, need_second=False) and not check(5, 1, need_first=False)      # s=1: '두 번째로'에서만 탈락
+assert check(-16, 4, need_first=False) and not check(-16, 4, need_second=False)  # s=4: '처음으로'에서만 탈락
+# v1이 부호를 바꾸지 않는 근(완전제곱)인 k는 후보가 아님
+kd = sp.solve(sp.discriminant(v1, t), k)[0]; assert kd not in [c[0] for c in cand]
+# 답 갈래에서 판정이 판별식·횟수에 기대지 않음: 세 만남이 모두 서로 다른 근
+assert sp.factor(D.subs(k, -15)) == (t - 5)*(t - 3)*(t - 1)
 
-# 부호 접근(검토자 방식): 세 구간의 부호 s1,s2,s3과 넓이 A(바깥 한쪽), B(가운데 절반)>0
-Aa, Bb = sp.symbols('A B', real=True); feas = []
-for s1, s2, s3 in itertools.product((1, -1), repeat=3):
-    s = sp.solve([2*s2*Bb + s3*Aa - M, s1*Aa + s2*Bb - N], [Aa, Bb], dict=True)
-    if s and len(s[0]) == 2 and s[0][Aa] > 0 and s[0][Bb] > 0 and s2*s3 > 0:
-        feas.append(((s1, s2, s3), s[0][Aa], s[0][Bb]))
-assert feas == [((-1, 1, 1), 2, 3)]; print('부호 접근: 유일', feas)
+# 원문 J40: D=(t-1)(t²-4t+k), 한 번만 만나는 자연수 k의 최솟값 5
+Do = (t - 1)*(t**2 - 4*t + k)
+def nmeet(kv): return len({r for r in sp.roots(Do.subs(k, kv), t) if r.is_real and r > 0})
+assert [nmeet(j) for j in range(1, 8)] == [3, 3, 2, 2, 1, 1, 1]; print('원문 답 5 확인')
 
-# 실제 함수로 확인
-x = sp.symbols('x', real=True)
-def bump(l, r, area): return 6*area*(x - l)*(r - x)/(r - l)**3
-def build(P, Q, e1, e2):
-    pieces = [(x + 3, x < -3), (bump(-3, -1, e2*Q), x < -1)]
-    pieces += [(bump(-1, 5, 2*P), x < 5)] if e1 == 1 else [(bump(-1, 2, -P), x < 2), (bump(2, 5, P), x < 5)]
-    pieces += [(bump(5, 7, Q), x < 7), (x - 7, True)]
-    return sp.Piecewise(*pieces)
-f = build(3, 2, 1, -1)
-assert sp.integrate(f, (x, K, 7)) == M and sp.integrate(f, (x, -3, AX)) == N
-for t in [R(j, 4) for j in range(-40, 57)]:
-    assert abs(f.subs(x, 4 - t)) == abs(f.subs(x, t))
-    assert (f.subs(x, t) == 0) == (t in (-3, -1, 5, 7))
-assert f.subs(x, 0)*f.subs(x, 6) > 0
-neg = -sp.integrate(sp.Min(f, 0), (x, -3, 7)); assert neg == ANS
-print('예시 함수 확인: y≤0 넓이 =', neg, ', 전체 넓이 =', sp.integrate(sp.Abs(f), (x, -3, 7)))
-
-# 원문 J45: 기함수, ∫_-5^7 f=3, ∫_-7^0 f=5 → 22
-Po, Qo = case(-1, -1, 3, 5); assert (Po, Qo) == (-8, 3) and 2*(abs(Po) + abs(Qo)) == 22
-print('원문 답 22 확인')
-# 인쇄 N제 264(점 (1,0) 대칭, ∫_-4^8=3, ∫_-6^1=5, 근 6·8, 답 22)와 수치·조건 꼴이 다름
-assert (AX, M, N) != (1, 3, 5) and ANS != 22
-
-# 지름길 점검: (나) 첫째 식 + 가운데 선대칭 + 부호 같음만으로는 값이 정해지지 않음
-assert below(R(7, 2), 1, 1, -1) != below(R(5, 2), 3, 1, -1)
-
-print('ABLATION 17 (가): 필요(왼쪽 구간이 오른쪽과 묶이지 않아 p, q가 정해지지 않음)')
-assert len(sp.solve([2*p + q - M], [p, q], dict=True)[0]) == 1
-print('ABLATION 17 (나) 둘째 식: 필요(2p+q=8만 남아 정해지지 않음)')
-assert len(sp.solve([p - q - N], [p, q], dict=True)[0]) == 1
-print('ABLATION 17 (나) 첫째 식: 필요(p∓q=1만 남아 정해지지 않음)')
-g2 = [e for e in vals if ok(*case(*e), *e, root2_allowed=True)]
-assert sorted(vals[e] for e in g2) == [2, 17]
-print('ABLATION 17 (다) 실근 목록 → 2보다 큰 근만: 필요(2가 근일 수 있어 값 17인 경우도 남음)')
-g3 = [e for e in vals if ok(*case(*e), *e, signcond=False)]
-assert sorted(vals[e] for e in g3) == [2, 12]
-print('ABLATION 17 (다) f(0)f(6)>0: 필요(값 12인 경우도 남음)')
-for e in [(-1, -1), (1, 1), (-1, 1)]:
-    P, Q = case(*e); h = build(P, Q, *e)
-    assert sp.integrate(h, (x, K, 7)) == M and sp.integrate(h, (x, -3, AX)) == N
-    assert -sp.integrate(sp.Min(h, 0), (x, -3, 7)) == vals[e]
-    assert (h.subs(x, 2) == 0) == (e[0] == -1)
-    assert (h.subs(x, 0)*h.subs(x, 6) > 0) == ((e[0]*P)*Q > 0)
-print('오답 경로 7·12·17 확인(등식은 모두 성립, 탈락 이유는 실근·부호뿐)')
+# 조건 빼 보기
+a1 = sorted(pos[sv] for kv, sv in cand if check(kv, sv, need_first=False)); assert a1 == [15, 16]
+print("ABLATION 17 '처음으로': 필요(s=4, 위치 16도 남음)")
+a2 = sorted(pos[sv] for kv, sv in cand if check(kv, sv, need_second=False)); assert a2 == [15, 19]
+print("ABLATION 17 '두 번째로': 필요(s=1, 위치 19도 남음)")
+# '방향을 바꾸는 순간'을 빼면: 두 번째로 만나는 순간의 위치는 k에 따라 달라짐
+p0 = [x2.subs({k: kv, t: meets(kv)[1]}) for kv in (-15, -12, -7)]; assert len(set(p0)) == 3
+print("ABLATION 17 '방향을 바꾸는 순간': 필요(k가 정해지지 않음)")
+# 출발점의 k를 빼면(A(0), B(0)) 인수 t-1이 사라짐
+D0 = sp.expand(sp.integrate(v1 - v2, (t, 0, t))); assert sp.rem(D0, t - 1, t) != 0
+print('ABLATION 17 출발점 A(2k), B(k): 필요(인수 t-1이 사라져 후보가 달라짐)')
 print('ALL OK')
