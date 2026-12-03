@@ -12,7 +12,7 @@ IT = ns['ITEMS']
 WANT = {13: 1, 14: 2, 15: 2, 16: 3}          # 분담표 13①·14②·15②·16③ 그대로
 DBREF = {13: 'I66 v3_추가 1', 14: 'D28 후보_순위 2', 15: 'I64 결합 1', 16: 'M59 후보_순위 4'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
-NEED_COEF = {13: False, 14: False, 15: False, 16: True}   # 분담표 계수 13●·14●·15○·16● — 13(2판, 기준선 교체 뺌)·14는 계수 조작 없음(보고), 15는 OP28 실제 사용
+NEED_COEF = {13: False, 14: False, 15: False, 16: True}   # 분담표 계수 13●·14●·15○·16● — 13(3판)·14는 계수 조작 없음(보고), 15는 OP28 실제 사용
 BOX = {13: False, 14: False, 15: True, 16: True}        # 원문대로: I66·D28 상자 없음(D28은 보기 상자 → 값 하나), I64 (가)(나), M59 라벨 없는 상자
 LEVEL = {13: '중상', 14: '중상', 15: '상', 16: '상'}
 FIG = {13: False, 14: True, 15: False, 16: False}
@@ -95,7 +95,7 @@ def orig_ans(key):
     return c_ if c_.startswith('T:') else sp.nsimplify(choice_val(c_))
 
 
-# ================= 13번 (I66 v3_추가 1 뼈대, 2판: g=∫_x^{x+1}|f(t)|dt, x=1에서 극소·x=3에서 극대, f(4)) =================
+# ================= 13번 (I66 v3_추가 1 뼈대, 3판: 최고차 2, f(−1)=f(5), g=∫_x^{x+1}|f(t)|dt가 x=1에서 극소, f(0)) =================
 def gprime(H, X):
     return abs(H.subs(x, X + 1)) - abs(H.subs(x, X))
 
@@ -108,129 +108,109 @@ def is_max(H, X0, eps=R(1, 1000)):
     return gprime(H, X0 - eps) > 0 > gprime(H, X0 + eps) and gprime(H, X0) == 0
 
 
-def branches13(pts, lead=2):
-    """h=lead·x²+px+q에 대하여 각 점에서 |h(x)|=|h(x+1)|의 두 갈래(S 합 0 / E 같은 값)를 모두 세운 결과"""
+def branches(P, extra=(), lead=2):
+    """h=lead·x²+px+q, 점 P에서 |h(P)|=|h(P+1)|의 두 갈래(S 합 0 / E 같은 값)와 추가 조건 extra(h에 대한 식 목록)"""
     H = lead * x**2 + p * x + q
     out = []
-    for kinds in itertools.product(('S', 'E'), repeat=len(pts)):
-        eqs = [(H.subs(x, P) + H.subs(x, P + 1)) if kd == 'S' else (H.subs(x, P) - H.subs(x, P + 1)) for P, kd in zip(pts, kinds)]
-        sols = sp.solve(eqs, [p, q], dict=True)
-        if not sols:
-            out.append((''.join(kinds), None))
-        for s in sols:
-            if len(s) == 2:
-                out.append((''.join(kinds), sp.expand(H.subs(s))))
+    for kd in ('S', 'E'):
+        e0 = (H.subs(x, P) + H.subs(x, P + 1)) if kd == 'S' else (H.subs(x, P) - H.subs(x, P + 1))
+        sols = sp.solve([e0] + [ex(H) for ex in extra], [p, q], dict=True)
+        out.append((kd, [sp.expand(H.subs(s)) for s in sols if len(s) == 2]))
     return out
 
 
-B13 = branches13([1, 3])
-good13 = []
-for tag, Hs in B13:
-    if Hs is None:
-        print(f'   13 갈래 {tag}: 해 없음(축이 둘)')
-        continue
-    st = (is_min(Hs, 1), is_max(Hs, 3))
-    print(f'   13 갈래 {tag}: f={Hs}, x=1 극소={st[0]}, x=3 극대={st[1]}')
-    if all(st):
-        good13.append(Hs)
-check(13, good13 == [2 * x**2 - 14 * x + 16], f'전수(네 갈래): x=1 극소·x=3 극대인 f = {good13}')
+sym = lambda H: H.subs(x, -1) - H.subs(x, 5)
+B13 = branches(1, [sym])
+for kd, Hs in B13:
+    print(f'   13 갈래 {kd}: f = {Hs}, x=1 극소 = {[is_min(h_, 1) for h_ in Hs]}')
+good13 = [h_ for kd, Hs in B13 for h_ in Hs if is_min(h_, 1)]
+check(13, good13 == [2 * x**2 - 8 * x + 7], f'전수(두 갈래): 축 x=2이고 x=1에서 극소인 f = {good13} (같은 값 갈래는 축 x=3/2이라 해 없음)')
 f13 = good13[0]
-check(13, f13.subs(x, 3) == f13.subs(x, 4) == -8 and 1 <= sp.N((7 - sp.sqrt(17)) / 2) <= 2, 'f(3)=f(4)=−8<0, 작은 근 (7−√17)/2 ∈ [1,2]')
-ans13 = f13.subs(x, 4)
-check(13, ans13 == -8, f'f(4) = {ans13}')
+ans13 = f13.subs(x, 0)
+check(13, ans13 == 7 and 1 <= sp.N(2 - sp.sqrt(2) / 2) <= 2, f'f = {f13}, 작은 근 2−√2/2 ∈ [1,2], f(0) = {ans13}')
 ans_ok(13, ans13)
-kk = sp.solve(sp.Eq((2 * (x - 3)**2 + k).subs(x, 1) + (2 * (x - 3)**2 + k).subs(x, 2), 0), k)[0]
-w13a = (2 * (x - 3)**2 + kk).subs(x, 4)                      # 극대점 x=3을 축으로
-w13b = [Hs for tag, Hs in B13 if tag == 'SS'][0].subs(x, 4)   # 두 점 모두 합 0(원문 습관)
-check(13, sp.expand(2 * (x - 3)**2 + kk) == 2 * x**2 - 12 * x + 13, '극대점을 축으로 보면 원문 함수 2x²−12x+13')
-wrong_in(13, [w13a, w13b], '극대점을 축으로 −3 · 둘 다 합 0으로 2')
+w13a = (2 * (x - 2)**2 - 2).subs(x, 0)                 # f(1)=0으로 둠
+kk = sp.solve(sp.Eq((2 * (x - 2)**2 + k).subs(x, 0) + (2 * (x - 2)**2 + k).subs(x, 1), 0), k)[0]
+w13b = (2 * (x - 2)**2 + kk).subs(x, 0)                # g′=|f(x)|−|f(x−1)|로 f(0)+f(1)=0
+wrong_in(13, [w13a, w13b], 'f(1)=0으로 둠 6 · 미분 꼴 실수 3')
 # 빼 보기
 abl = []
 H = 2 * x**2 + p * x + q
-for kd in ('S', 'E'):
-    e = (H.subs(x, 1) + H.subs(x, 2)) if kd == 'S' else (H.subs(x, 1) - H.subs(x, 2))
-    sv_, fr_ = (q, p) if e.has(q) else (p, q)
-    es = sp.solve(e, sv_)[0]
-    for fv in range(-16, 16):
-        Hs = sp.expand(H.subs(sv_, es).subs(fr_, fv))
-        if is_min(Hs, 1):
-            abl.append(Hs.subs(x, 4))
-ablation(13, "'x=3에서 극대' 삭제", abl, ans13)
-abl = []
-for kv in range(-20, 0):
-    Hs = sp.expand(2 * (x - R(7, 2))**2 + kv)
-    if is_max(Hs, 3):
-        abl.append(Hs.subs(x, 4))
-ablation(13, "'x=1에서 극소' 삭제", abl, ans13, '축 x=7/2만 정해짐')
+for pv in range(-16, 8):
+    qs = sp.solve(H.subs(x, 1) + H.subs(x, 2), q)[0]
+    Hs = sp.expand(H.subs(q, qs).subs(p, pv))
+    if is_min(Hs, 1):
+        abl.append(Hs.subs(x, 0))
+ablation(13, 'f(−1)=f(5) 삭제', abl, ans13)
+abl = [(2 * (x - 2)**2 + kv).subs(x, 0) for kv in range(-12, 4)]
+ablation(13, "'x=1에서 극소' 삭제", abl, ans13, '축만 정해짐')
 # 원문 I66: 극소 1·4 → f(0)
-o13 = [Hs for tag, Hs in branches13([1, 4]) if Hs is not None and is_min(Hs, 1) and is_min(Hs, 4)]
+H = 2 * x**2 + p * x + q
+o13 = []
+for k1, k2 in itertools.product('SE', repeat=2):
+    eqs = [(H.subs(x, P) + H.subs(x, P + 1)) if kd == 'S' else (H.subs(x, P) - H.subs(x, P + 1)) for P, kd in ((1, k1), (4, k2))]
+    for s in sp.solve(eqs, [p, q], dict=True):
+        if len(s) == 2:
+            h_ = sp.expand(H.subs(s))
+            if is_min(h_, 1) and is_min(h_, 4):
+                o13.append(h_)
 check(13, len(o13) == 1 and o13[0].subs(x, 0) == orig_ans('I66'), f'원문 I66: f = {o13}, f(0) = {o13[0].subs(x, 0)} = 원문 답 {orig_ans("I66")}')
 
-# ================= 14번 (D28 후보_순위 2: f′ 조각, 두 점에서만 만남, f(−5)+f(5)=0, f(−3)) =================
-# 가운데 [−1,2]의 f′은 그림의 증감(−1<x<1 양, 1<x<2 음)만 주어짐 → 자유 변수 u=f(−1), D1=f(1)−f(−1)>0, D2=f(1)−f(2)>0
-I_L = lambda A, B: sp.integrate(-x - 1, (x, A, B))     # x≤−1 조각
-I_R = lambda A, B: sp.integrate(x - 3, (x, A, B))      # x≥2 조각
-check(14, I_L(-3, -1) == 2 and I_L(-5, -1) == 8 and I_R(3, 5) == 2 and I_R(2, 3) == R(-1, 2), '조각 적분: f(−1)−f(−3)=2, f(−1)−f(−5)=8, f(5)−f(3)=2, f(3)−f(2)=−1/2')
+# ================= 14번 (D28 후보_순위 2, 2판: f′ 꺾은선 식 전부 제시, 두 점에서만 만남, f(2)>0, f(−5)) =================
+Fp = sp.Piecewise((-x - 1, x <= -1), (2 * x + 2, x <= 0), (-2 * x + 2, x <= 1), (-x + 1, x < 2), (x - 3, True))
+pieces = [(-x - 1, -1), (2 * x + 2, -1), (2 * x + 2, 0), (-2 * x + 2, 0), (-2 * x + 2, 1), (-x + 1, 1), (-x + 1, 2), (x - 3, 2)]
+check(14, all(pieces[i][0].subs(x, pieces[i][1]) == pieces[i + 1][0].subs(x, pieces[i + 1][1]) for i in range(0, 8, 2)),
+      "f′는 x=−1, 0, 1, 2에서 이어짐(연속, 그림의 꺾은선)")
+F0 = sp.integrate(Fp, (x, 0, x))          # f(x) = F0(x) + C (f(0)=C)
+fv = lambda X, C: sp.nsimplify(F0.subs(x, X) + C)
+check(14, fv(1, 0) - fv(-1, 0) == 2 and fv(1, 0) - fv(2, 0) == R(1, 2) and fv(2, 0) - fv(3, 0) == R(1, 2) and fv(-1, 0) - fv(-5, 0) == 8,
+      'f(1)−f(−1)=2, f(1)−f(2)=1/2, f(2)−f(3)=1/2, f(−1)−f(−5)=8')
 
 
+def roots14(C):
+    """f=F0+C의 서로 다른 실근 개수: 조각마다 f를 다항식으로 세워 그 구간 안의 근만 셈(정확 계산)"""
+    segs = [(-sp.oo, -1, -x - 1), (-1, 0, 2 * x + 2), (0, 1, -2 * x + 2), (1, 2, -x + 1), (2, sp.oo, x - 3)]
+    rs = set()
+    for lo, hi, fp_ in segs:
+        a0 = hi if lo == -sp.oo else lo
+        poly = sp.integrate(fp_, (x, a0, x)) + F0.subs(x, a0) + C
+        for r_ in sp.solve(poly, x):
+            if r_.is_real and (lo == -sp.oo or r_ >= lo) and (hi == sp.oo or r_ <= hi):
+                rs.add(sp.nsimplify(r_))
+    return len(rs)
+
+
+C1 = sp.solve(sp.Eq(fv(1, k), 0), k)[0]; C3 = sp.solve(sp.Eq(fv(3, k), 0), k)[0]
+Ctests = sorted({C1, C3, C1 - 1, C1 + 1, (C1 + C3) / 2, C3 + 1, C3 - 1})
+two = [Cv for Cv in Ctests if roots14(Cv) == 2]
+check(14, sorted(two) == sorted([C1, C3]), f'교점 2개인 경우: f(1)=0 (C={C1}) 또는 f(3)=0 (C={C3}) 뿐(표본 {[(Cv, roots14(Cv)) for Cv in Ctests]})')
+ok14 = [Cv for Cv in two if fv(2, Cv) > 0]
+check(14, ok14 == [C3], f'f(2)>0인 것은 f(3)=0 쪽만: f(2) = {[fv(2, Cv) for Cv in two]}')
+ans14 = fv(-5, C3)
+check(14, ans14 == -9 and fv(-1, C3) == -1 and fv(1, C3) == 1, f'f(1)=1, f(−1)=−1, f(−5) = {ans14} (교점이 정류점 x=−1이 아님)')
+ans_ok(14, ans14)
+w14a = fv(-5, C1)                         # f(2)>0을 쓰지 않고 f(1)=0
+w14b = fv(1, C3) - 8                      # 가운데 넓이를 빠뜨려 f(−1)=f(1)
+wrong_in(14, [w14a, w14b], 'f(1)=0 갈래 −10 · 가운데 넓이 빠뜨림 −7')
+# 빼 보기
+ablation(14, "'x축과 서로 다른 두 점에서만' 삭제", [fv(-5, Cv) for Cv in (C3, C3 + 1, C3 + 2, C1 + R(3, 4))], ans14, 'f(2)>0만 남음')
+ablation(14, 'f(2)>0 삭제', [fv(-5, Cv) for Cv in two], ans14, 'f(1)=0과 f(3)=0 두 경우')
+# 원문 D28 (보기형, 가운데는 그림뿐): ㄱ f′가 실수 전체에서 존재 → 참, ㄴ x=1에서 f′ 부호 + → − → 참, ㄷ f(3)>0이면 한 점 → 참
 def count14(u, v, w):
-    """u=f(−1), v=f(1)(극대), w=f(3)(극소). 증가(−∞,1], 감소[1,3], 증가[3,∞), 양 끝 −∞·+∞ → x축 교점 개수"""
     n = 0
-    n += 1 if v >= 0 else 0            # (−∞, 1]: −∞에서 v까지 증가 → v≥0이면 한 점(v=0이면 x=1)
-    n += 1 if (w <= 0 < v) else 0      # (1, 3]: v에서 w까지 감소
-    n += 1 if w < 0 else 0             # (3, ∞): w에서 +∞까지 증가
+    n += 1 if v >= 0 else 0
+    n += 1 if (w <= 0 < v) else 0
+    n += 1 if w < 0 else 0
     return n
 
 
 grid = [R(i, 2) for i in range(-24, 25)]
-pos = [R(i, 2) for i in range(1, 25)]
-sols14, fm3 = set(), set()
-for u in grid:
-    for D1 in pos:
-        v = u + D1
-        for D2 in pos:
-            w = v - D2 - R(1, 2)          # f(3)=f(2)−1/2, f(2)=v−D2
-            if count14(u, v, w) == 2 and (u - 8) + (w + 2) == 0:
-                sols14.add((u, w)); fm3.add(u - 2)
-check(14, fm3 == {4} and {s[1] for s in sols14} == {0}, f'전수(u, D1, D2 격자 {len(grid)}×{len(pos)}×{len(pos)}): 두 점 + f(−5)+f(5)=0 → f(3) = {sorted({s[1] for s in sols14})}, f(−3) = {sorted(fm3)}')
-# f(1)=0 갈래가 버려짐: f(−1)<0, f(3)<0이면 f(−5)+f(5)=f(−1)+f(3)−6<0
-check(14, all((u - 8) + (w + 2) < 0 for u in grid for w in grid if u < 0 and w < 0), 'f(1)=0 갈래: f(−1)<0, f(3)<0이라 f(−5)+f(5)<0 (버려짐)')
-ans14 = list(fm3)[0]
-# 모양 확인용 가운데 −(x²−1)/3으로 한 번 직접: f(3)=0에서 거슬러 f(−1)=6이 되도록 상수 → 실근 개수 2
-Fp = sp.Piecewise((-x - 1, x <= -1), (-(x**2 - 1) / 3, x < 2), (x - 3, True))
-fR = lambda X: sp.integrate(x - 3, (x, 3, X))
-f2 = fR(2); f1 = f2 + sp.integrate((x**2 - 1) / 3, (x, 1, 2)); fm1 = f1 - sp.integrate(-(x**2 - 1) / 3, (x, -1, 1))
-check(14, f1 > 0 and fm1 > 0, f'가운데를 −(x²−1)/3으로 둔 모형: f(3)=0이면 f(1)={f1}, f(−1)={fm1} (모형에서는 f(−1)≠6이지만 증감·부호는 같음 — 값은 격자 전수가 확인)')
-ans_ok(14, ans14)
-w14a = (2 + 8) - 2           # f(5)=f(3)−2=−2 → f(−5)=2 → f(−1)=f(−5)+8=10 → f(−3)=8
-u_b = -2 - 8                 # f(−1)=f(−5)−8=−10 → f(−3)=f(−1)+2
-w14b = u_b + 2
-wrong_in(14, [w14a, w14b], '오른쪽 적분 부호 8 · 왼쪽 적분 부호 −8')
-# 빼 보기
-fa = set()
-for u in grid:
-    for D1 in pos:
-        v = u + D1
-        for D2 in pos:
-            w = v - D2 - R(1, 2)
-            if (u - 8) + (w + 2) == 0:
-                fa.add(u - 2)
-ablation(14, "'x축과 서로 다른 두 점에서만' 삭제", sorted(fa)[:3] + sorted(fa)[-3:], ans14)
-fb = set()
-for u in [R(i, 2) for i in range(-12, 13)]:
-    for D1 in pos[:8]:
-        v = u + D1
-        for D2 in pos[:8]:
-            w = v - D2 - R(1, 2)
-            if count14(u, v, w) == 2:
-                fb.add(u - 2)
-ablation(14, 'f(−5)+f(5)=0 삭제', sorted(fb), ans14, 'f(3)=0 또는 f(1)=0이기만 하면 됨')
-# 원문 D28 (보기형): ㄱ f′가 실수 전체에서 존재 → 참, ㄴ x=1 좌우 f′ 부호 + → − → 참, ㄷ f(3)>0이면 한 점 → 참
+pos = [R(i, 2) for i in range(1, 13)]
 gi = True
 ni = sp.N(Fp.subs(x, R(9, 10))) > 0 > sp.N(Fp.subs(x, R(11, 10)))
-di = all(count14(u, u + D1, u + D1 - D2 - R(1, 2)) == 1 for u in grid for D1 in pos[:6] for D2 in pos[:6] if u + D1 - D2 - R(1, 2) > 0)
+di = all(count14(u, u + D1, u + D1 - D2 - R(1, 2)) == 1 for u in grid for D1 in pos for D2 in pos if u + D1 - D2 - R(1, 2) > 0)
 oa14 = 'T:' + ', '.join(n_ for n_, b_ in zip('ㄱㄴㄷ', (gi, ni, di)) if b_)
-check(14, oa14 == orig_ans('D28'), f'원문 D28: ㄱ {gi} ㄴ {ni} ㄷ {di}(f(3)>0인 격자 전수) → {oa14} = 원문 답 {orig_ans("D28")}')
+check(14, oa14 == orig_ans('D28'), f'원문 D28: ㄱ {gi} ㄴ {ni} ㄷ {di}(가운데를 증감만 맞는 임의 값으로 격자 전수) → {oa14} = 원문 답 {orig_ans("D28")}')
 
 # ================= 15번 (I64 결합 1: (가) [0,1]에서 6x+c, (나) f(x+1)−xf(x)=ax+b, 미분가능, (다) ∫_0^2 f=16, a) =================
 def build15(P=6, need_diff=True, I=16, use_I=True):
