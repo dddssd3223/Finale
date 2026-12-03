@@ -2,7 +2,7 @@
 # p1.py (17회 1–4번) 검증: 원문·뼈대 풀이 · 계산 정답 = 지정 선지(정답 번호) · 유일성 · 선지 5개 서로 다름·등차 · wrongs가 선지에 있고 실제 경로로 나옴 · 조건 빼 보기
 import os, re
 import sympy as sp
-from sympy import symbols, Rational, diff, integrate, solve, expand, nsimplify, factor, limit, Piecewise
+from sympy import symbols, Rational, diff, integrate, solve, expand, nsimplify, factor
 x, t, a, k = symbols('x t a k', real=True)
 ns = {}
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), encoding='utf-8') as fh:
@@ -129,15 +129,26 @@ assert all(acc_list(sh, 27) == [18] for sh in (-2, -1, 0, 1, 2, 3))
 print('ABLATION 3 이동량 3: 값 자체는 -3<k<=3에서 18로 같음, 이동량은 속도의 근 하나를 출발 시각 t=0에 두어 바뀌는 시각을 하나로 정하는 자리(4면 두 번 바뀌어 답 미정, -4면 바뀌지 않음)')
 
 # ===== 4번 =====
-c4 = solve(sp.Eq(3 + a, 2*1 + 3), a); assert c4 == [2]
-f4 = Piecewise((3*x**2 + c4[0], x < 1), (2*x + 3, True))
-assert limit(3*x**2 + 2, x, 1, '-') == f4.subs(x, 1) == 5
-val4 = integrate(f4, (x, 0, 3)); assert val4 == 17
-assert integrate(3*x**2 + 2, (x, 0, 1)) == 3 and integrate(2*x + 3, (x, 1, 3)) == 14
-w4a = integrate(3*x**2, (x, 0, 1)) + 14; assert w4a == 15                                                              # a=0
-w4b = integrate(2*x + 3, (x, 0, 3)); assert w4b == 18                                                                 # 나누지 않음
+C = symbols('C')
+# 양변 미분: f = f + x f' - 6x^2 + 6x  →  f' = 6x - 6
+fprime = sp.cancel((6*x**2 - 6*x) / x); assert expand(fprime - (6*x - 6)) == 0
+fg = integrate(fprime, x) + C
+f1 = solve(sp.Eq(0, fg.subs(x, 1)*1 - 2 + 3), C); assert f1 == [2]
+f4 = fg.subs(C, 2)
+assert expand(integrate(f4.subs(x, t), (t, 1, x)) - (x*f4 - 2*x**3 + 3*x**2)) == 0                                  # 등식 성립
+# 유일성: 일반 이차 이하 다항식 대입 전수(삼차 이상은 최고차 비교로 불가)
+p0, p1_, p2, p3 = symbols('p0 p1 p2 p3')
+g = p3*x**3 + p2*x**2 + p1_*x + p0
+sol4 = solve(sp.Poly(expand(integrate(g.subs(x, t), (t, 1, x)) - (x*g - 2*x**3 + 3*x**2)), x).all_coeffs(), [p0, p1_, p2, p3], dict=True)
+assert sol4 == [{p0: 2, p1_: -6, p2: 3, p3: 0}]
+val4 = f4.subs(x, 3); assert val4 == 11
+w4a = fg.subs(C, 0).subs(x, 3); assert w4a == 9                                                                       # 적분상수 빠뜨림
+w4b = fg.subs(C, solve(sp.Eq(fg.subs(x, 1), 0), C)[0]).subs(x, 3); assert w4b == 12                                   # f(1)=0으로 봄
 chk(4, val4, [w4a, w4b])
-for av in [0, 1, 3, -1]:
-    assert integrate(Piecewise((3*x**2 + av, x < 1), (2*x + 3, True)), (x, 0, 3)) != 17
-print('ABLATION 4 연속 조건: 필요(빼면 a 미정, 적분값 15+a)')
+for cc in (-2, 0, 1, 5):                                                                                            # 아래끝 0이면 모든 C가 성립
+    gg = 3*x**2 - 6*x + cc
+    assert expand(integrate(gg.subs(x, t), (t, 0, x)) - (x*gg - 2*x**3 + 3*x**2)) == 0
+print('ABLATION 4 아래끝 1: 필요(아래끝을 0으로 두면 3x^2-6x+C가 모든 C에서 성립해 f(3) 미정)')
+assert (-2*x**3 + 3*x**2).subs(x, 1) != 0                                                                          # xf(x) 없으면 x=1 대입에서 0=1
+print('ABLATION 4 xf(x) 항: 필요(빼면 x=1 대입에서 0=1이 되어 조건을 만족하는 f가 없음)')
 print('ALL OK')
