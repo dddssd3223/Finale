@@ -12,7 +12,7 @@ IT = ns['ITEMS']
 WANT = {13: 1, 14: 2, 15: 2, 16: 3}          # 분담표 13①·14②·15②·16③ 그대로
 DBREF = {13: 'I66 v3_추가 1', 14: 'D28 후보_순위 2', 15: 'I64 결합 1', 16: 'M59 후보_순위 4'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
-NEED_COEF = {13: True, 14: False, 15: False, 16: True}   # 분담표 계수 13●·14●·15○·16● — 14는 억지 문자가 되어 ○로(보고), 15는 OP28 실제 사용
+NEED_COEF = {13: False, 14: False, 15: False, 16: True}   # 분담표 계수 13●·14●·15○·16● — 13(2판, 기준선 교체 뺌)·14는 계수 조작 없음(보고), 15는 OP28 실제 사용
 BOX = {13: False, 14: False, 15: True, 16: True}        # 원문대로: I66·D28 상자 없음(D28은 보기 상자 → 값 하나), I64 (가)(나), M59 라벨 없는 상자
 LEVEL = {13: '중상', 14: '중상', 15: '상', 16: '상'}
 FIG = {13: False, 14: True, 15: False, 16: False}
@@ -95,7 +95,7 @@ def orig_ans(key):
     return c_ if c_.startswith('T:') else sp.nsimplify(choice_val(c_))
 
 
-# ================= 13번 (I66 v3_추가 1: g=∫_x^{x+1}|f(t)−2t|dt, x=1·3에서 극소, f(−1)) =================
+# ================= 13번 (I66 v3_추가 1 뼈대, 2판: g=∫_x^{x+1}|f(t)|dt, x=1에서 극소·x=3에서 극대, f(4)) =================
 def gprime(H, X):
     return abs(H.subs(x, X + 1)) - abs(H.subs(x, X))
 
@@ -108,54 +108,62 @@ def is_max(H, X0, eps=R(1, 1000)):
     return gprime(H, X0 - eps) > 0 > gprime(H, X0 + eps) and gprime(H, X0) == 0
 
 
-def solve13(pts, lead=2):
-    """h=lead·x²+px+q에 대하여 각 극소 후보점에서 |h(x)|=|h(x+1)|의 두 갈래(합 0 / 같은 값)를 모두 세우고, 둘 다 극소인 h만 남김"""
+def branches13(pts, lead=2):
+    """h=lead·x²+px+q에 대하여 각 점에서 |h(x)|=|h(x+1)|의 두 갈래(S 합 0 / E 같은 값)를 모두 세운 결과"""
     H = lead * x**2 + p * x + q
     out = []
     for kinds in itertools.product(('S', 'E'), repeat=len(pts)):
         eqs = [(H.subs(x, P) + H.subs(x, P + 1)) if kd == 'S' else (H.subs(x, P) - H.subs(x, P + 1)) for P, kd in zip(pts, kinds)]
-        for s in sp.solve(eqs, [p, q], dict=True):
-            if len(s) < 2:
-                continue
-            Hs = sp.expand(H.subs(s))
-            tag = ''.join(kinds)
-            out.append((tag, Hs, all(is_min(Hs, P) for P in pts), [is_max(Hs, P) for P in pts]))
+        sols = sp.solve(eqs, [p, q], dict=True)
+        if not sols:
+            out.append((''.join(kinds), None))
+        for s in sols:
+            if len(s) == 2:
+                out.append((''.join(kinds), sp.expand(H.subs(s))))
     return out
 
 
-cands13 = solve13([1, 3])
-for tag, Hs, mins, maxs in cands13:
-    print(f'   13 갈래 {tag}: h={Hs}, 둘 다 극소={mins}, 극대 여부={maxs}')
-good13 = [Hs for tag, Hs, mins, _ in cands13 if mins]
-check(13, len(good13) == 1 and good13[0] == 2 * x**2 - 10 * x + 10, f'전수(네 갈래): 두 점에서 모두 극소인 h = {good13} (같은 값 갈래는 h(1)=h(2)=−8 또는 h(3)=h(4)=−8로 극대)')
-h13 = good13[0]
-check(13, all(1 <= sp.N(r_) <= 2 or 3 <= sp.N(r_) <= 4 for r_ in sp.solve(h13, x)), f'h의 두 근 {sp.solve(h13, x)}가 [1,2], [3,4]에 하나씩')
-f13 = h13 + 2 * x
-ans13 = f13.subs(x, -1)
-check(13, ans13 == 20, f'f = {f13}, f(−1) = {ans13}')
+B13 = branches13([1, 3])
+good13 = []
+for tag, Hs in B13:
+    if Hs is None:
+        print(f'   13 갈래 {tag}: 해 없음(축이 둘)')
+        continue
+    st = (is_min(Hs, 1), is_max(Hs, 3))
+    print(f'   13 갈래 {tag}: f={Hs}, x=1 극소={st[0]}, x=3 극대={st[1]}')
+    if all(st):
+        good13.append(Hs)
+check(13, good13 == [2 * x**2 - 14 * x + 16], f'전수(네 갈래): x=1 극소·x=3 극대인 f = {good13}')
+f13 = good13[0]
+check(13, f13.subs(x, 3) == f13.subs(x, 4) == -8 and 1 <= sp.N((7 - sp.sqrt(17)) / 2) <= 2, 'f(3)=f(4)=−8<0, 작은 근 (7−√17)/2 ∈ [1,2]')
+ans13 = f13.subs(x, 4)
+check(13, ans13 == -8, f'f(4) = {ans13}')
 ans_ok(13, ans13)
-w13a = h13.subs(x, -1)                       # 직선을 빼지 않음(원문처럼 f(1)+f(2)=0)
-w13b = (h13 - 2 * x).subs(x, -1)             # f=h−2x로 되돌림(부호)
-wrong_in(13, [w13a, w13b], '직선 빼먹음 22 · 되돌림 부호 24')
+kk = sp.solve(sp.Eq((2 * (x - 3)**2 + k).subs(x, 1) + (2 * (x - 3)**2 + k).subs(x, 2), 0), k)[0]
+w13a = (2 * (x - 3)**2 + kk).subs(x, 4)                      # 극대점 x=3을 축으로
+w13b = [Hs for tag, Hs in B13 if tag == 'SS'][0].subs(x, 4)   # 두 점 모두 합 0(원문 습관)
+check(13, sp.expand(2 * (x - 3)**2 + kk) == 2 * x**2 - 12 * x + 13, '극대점을 축으로 보면 원문 함수 2x²−12x+13')
+wrong_in(13, [w13a, w13b], '극대점을 축으로 −3 · 둘 다 합 0으로 2')
 # 빼 보기
 abl = []
-for P in ([1], [3]):
-    # 극소점 하나만: 갈래 S/E에 남는 미지수 하나 → 표본 몇 개에서 극소인 h들의 f(−1)
-    H = 2 * x**2 + p * x + q
-    for kd in ('S', 'E'):
-        e = (H.subs(x, P[0]) + H.subs(x, P[0] + 1)) if kd == 'S' else (H.subs(x, P[0]) - H.subs(x, P[0] + 1))
-        sv_, fr_ = (q, p) if e.has(q) else (p, q)       # 같은 값 갈래는 q가 지워져 p가 정해지고 q가 자유
-        es = sp.solve(e, sv_)[0]
-        for fv in range(-14, 14):
-            Hs = sp.expand(H.subs(sv_, es).subs(fr_, fv))
-            if is_min(Hs, P[0]):
-                abl.append((Hs + 2 * x).subs(x, -1))
-    ablation(13, f"'x={3 if P == [1] else 1}에서 극소' 삭제", abl, ans13)
-    abl = []
-c13 = [Hs for tag, Hs, mins, _ in solve13([1, 3]) if mins]
-ablation(13, "기준선 2t 삭제(|f(t)|)", [(c13[0]).subs(x, -1)], ans13, '원문 꼴 f=2x²−10x+10')
+H = 2 * x**2 + p * x + q
+for kd in ('S', 'E'):
+    e = (H.subs(x, 1) + H.subs(x, 2)) if kd == 'S' else (H.subs(x, 1) - H.subs(x, 2))
+    sv_, fr_ = (q, p) if e.has(q) else (p, q)
+    es = sp.solve(e, sv_)[0]
+    for fv in range(-16, 16):
+        Hs = sp.expand(H.subs(sv_, es).subs(fr_, fv))
+        if is_min(Hs, 1):
+            abl.append(Hs.subs(x, 4))
+ablation(13, "'x=3에서 극대' 삭제", abl, ans13)
+abl = []
+for kv in range(-20, 0):
+    Hs = sp.expand(2 * (x - R(7, 2))**2 + kv)
+    if is_max(Hs, 3):
+        abl.append(Hs.subs(x, 4))
+ablation(13, "'x=1에서 극소' 삭제", abl, ans13, '축 x=7/2만 정해짐')
 # 원문 I66: 극소 1·4 → f(0)
-o13 = [Hs for tag, Hs, mins, _ in solve13([1, 4]) if mins]
+o13 = [Hs for tag, Hs in branches13([1, 4]) if Hs is not None and is_min(Hs, 1) and is_min(Hs, 4)]
 check(13, len(o13) == 1 and o13[0].subs(x, 0) == orig_ans('I66'), f'원문 I66: f = {o13}, f(0) = {o13[0].subs(x, 0)} = 원문 답 {orig_ans("I66")}')
 
 # ================= 14번 (D28 후보_순위 2: f′ 조각, 두 점에서만 만남, f(−5)+f(5)=0, f(−3)) =================
