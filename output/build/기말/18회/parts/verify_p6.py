@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# A18 1판 (18회 18번 후보, 원문 M30, db_ref 'M30 킬러 설계A') 검증
+# A18 2판 (18회 18번 후보, 원문 M30, db_ref 'M30 킬러 설계A') 검증
 # 원문 풀이 · (가)(나)의 자연수 끝값을 임계점으로 전수 계산 · 정답 유일 · 선지 등차 · 갈래별 값 · 오답 경로 재현 · 조건 빼 보기 · 형식
 import os, re, sys
 import sympy as sp
@@ -16,8 +16,9 @@ assert set(it['ops']) & {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}          # 분�
 assert [c[0] for c in it['cond']] == ['가', '나'] and 'bogi' not in it and 'after' not in it
 assert it['body'].rstrip().endswith('값은?')
 full = it['body'] + ' ' + ' '.join(c[1] for c in it['cond'])
-for w_ in ('오직', '이러한', '이와 같은', '<img', '<br', '<div', '가능한 모든', '값의 합', '의 합은', '개수', '실근', '넓이', '\\int', '\\log'):
+for w_ in ('오직', '이러한', '이와 같은', '<img', '<br', '<div', '가능한 모든', '값의 합', '의 합은', '개수', '실근', '넓이', '\\log'):
     assert w_ not in full, w_
+assert full.count('\\int') == 1 and r'\int_a^{a+2}f(x)\,dx\)의 값은?' in it['body']
 assert '\\[' not in full and not any(ln.startswith((' ', '\t')) for ln in full.split('\n'))
 for kk in ('sol', 'fast', 'wrong', 'note', 'var', 'body'):
     assert '<' not in it[kk].replace('<br>', ''), kk
@@ -91,15 +92,25 @@ assert [okB(a, fq(a)) for a in solA] == [True, False, False]
 sol = [a for a in solA if okB(a, fq(a))]
 assert sol == [2]
 CH = [Fr(v) for v in it['choices']]
-assert CH[it['ans'] - 1] == sol[0] and it['ans'] == 2
+J = lambda a0: sp.integrate(f, (x, a0, a0 + 2))                          # 묻는 값
+JV = {a0: J(a0) for a0 in (1, 2, 3, 4, 5)}
+assert JV == {1: 14, 2: 12, 3: 10, 4: -4, 5: -42}, JV
+assert CH[it['ans'] - 1] == JV[2] and it['ans'] == 2 and it['choices'] == ['10', '12', '14', '16', '18']
+assert sp.integrate(-x**3 + x + 6, (x, -1, 1)) == 12                     # sol의 치환 계산
 d = [CH[i + 1] - CH[i] for i in range(4)]; assert len(set(CH)) == 5 and len(set(d)) == 1 and d[0] > 0
 assert all(w in it['choices'] for w in it['wrongs']) and it['choices'][it['ans'] - 1] not in it['wrongs']
-print('정답 유일: a =', sol[0], '→ 선지', it['ans'])
-tab = {int(a): (nmin(float(a), fq(a)), fq(a), okA(a, fq(a)), mmax(float(a), fq(a)), okB(a, fq(a))) for a in CH}
+print('정답 유일: a =', sol[0], '→ 정적분', JV[2], '→ 선지', it['ans'])
+tab = {int(a): (nmin(float(a), fq(a)), fq(a), okA(a, fq(a)), mmax(float(a), fq(a)), okB(a, fq(a))) for a in map(Fr, (1, 2, 3, 4, 5))}
 for a, v in tab.items(): print(f'  a={a}: f(a)={v[1]}, n 최솟값 {v[0]} (가){"O" if v[2] else "X"}, m 최댓값 {v[3]} (나){"O" if v[4] else "X"}')
 assert [(tab[a][2], tab[a][4]) for a in (1, 2, 3, 4, 5)] == [(False, True), (True, True), (True, False), (False, False), (True, False)]
 assert tab[1][0] == 12 and tab[1][3] == 12 and tab[4][0] == 6 and tab[3][3] == 5 and tab[5][0] == 1 and tab[5][3] is None
-assert [a for a in tab if tab[a][2]] == [2, 3, 5] and [a for a in tab if tab[a][4]] == [1, 2]   # 조건 하나로 남는 선지
+assert [a for a in tab if tab[a][2]] == [2, 3, 5] and [a for a in tab if tab[a][4]] == [1, 2]
+# 오답 경로 값이 선지에 남는지: (가)만 확인 → a=3의 값 ①, (나)만 확인 → a=1의 값 ③. a=4·5의 값은 선지 밖
+assert str(JV[3]) == it['choices'][0] and str(JV[1]) == it['choices'][2] and set(it['wrongs']) == {str(JV[3]), str(JV[1])}
+assert all(str(JV[k]) not in it['choices'] for k in (4, 5))
+# 정답 12는 본문의 수와 다름, 정수 a 가운데 선지 값을 주는 것은 1, 2, 3뿐(0..8)
+assert {k: J(k) for k in range(-3, 9) if str(J(k)) in it['choices']} == {1: 14, 2: 12, 3: 10}
+print('오답 경로: (가)만 → a=3 →', JV[3], '(①) / (나)만 → a=1 →', JV[1], '(③) / a=4, 5 →', JV[4], JV[5], '(선지 밖)')
 # 습관 풀이(늘 한 칸): (가) n=7 → f(a)=6 → 2,3,4 / (나) m=5 → f(a)=5는 유리근 없음
 assert sorted(roots_of(6)) == [2, 3, 4] and all(isinstance(r, float) for r in roots_of(5))
 print('습관 풀이: (가) a=2,3,4가 모두 남고 (나) f(a)=5는 선지에 없음 → 정답으로 가지 않음')
@@ -113,7 +124,9 @@ s2 = [r for k in range(1, 60) for r in roots_of(k) if nmin(float(r), k) == k and
 assert len(s2) > 3
 print(f'ABLATION 18 (가)의 f(a)+1 → f(a): 필요(a가 {len(s2)}개 이상 — 정해지지 않음)')
 assert [a for a in solA if mmax(float(a), fq(a)) == fq(a) - 1] == [3]
-print('ABLATION 18 (나)의 f(a) → f(a)-1: 필요(a=3으로 바뀜)')
+print('ABLATION 18 (나)의 f(a) → f(a)-1: 필요(a=3, 값 10으로 바뀜)')
+assert J(2) != J(sp.Rational(5, 2)) and sp.integrate(f, (x, 2, 3)) != 12
+print('ABLATION 18 적분 구간의 길이 2: 필요(길이를 바꾸면 값이 달라짐)')
 solZ = sorted({r for k in range(-200, 3000) for r in roots_of(k) if okA(r, k, False)})
 assert solZ == [2, 3] and [a for a in solZ if okB(a, fq(a), False)] == [2] and okB(5, 0, False) and not okA(5, 0, False)
 print('ABLATION 18 자연수 → 정수: 답은 그대로 2. a=5가 (가)에서 빠지고 (나)에는 들어감(원문의 말이라 그대로 둠)')
