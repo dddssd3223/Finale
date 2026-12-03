@@ -152,6 +152,7 @@ def round_(d):
     bun = [n for n, it in its.items() if it.get('bunseok') and int(n) <= 16]
     desc = [n for n, it in its.items() if (lambda v: None not in v and v == sorted(v, reverse=True))([val(c) for c in it.get('choices') or []])]
     figs = [n for n, it in its.items() if 'class="fig"' in it['body'] + (it.get('after') or '')]
+    figs += [n for n, it in S.items() if 'class="fig"' in (it.get('body') or '')]   # 2026-12-03 서답형 그림도 센다(19회 S2)
     ans = collections.Counter(it['ans'] for it in its.values())
     hard12 = sum(c for (b, e), c in eff.items() if b in ('1–4', '5–8', '9–12') and e == '어려워짐')
     hard16 = eff.get(('13–16', '어려워짐'), 0)
@@ -207,7 +208,7 @@ def round_(d):
         out.append(('이웃·같은 쪽 소재 겹침 0', not _bad, _bad or '없음'))
     except Exception as e: out.append(('이웃·같은 쪽 소재', False, f'검사 실패 {e}'))
     flo = 1 if db else 2
-    out.append((f'그림 {flo}–3개, 모두 9번 이후', flo <= len(figs) <= 3 and all(int(n) >= 9 for n in figs), figs))
+    out.append((f'그림 {flo}–3개, 모두 9번 이후', flo <= len(figs) <= 3 and all(not str(n).isdigit() or int(n) >= 9 for n in figs), figs))
     out.append(('정답 ①–⑤ 각 3–4', all(3 <= ans.get(k, 0) <= 4 for k in range(1, 6)), dict(sorted(ans.items()))))
     print(f"== 회차 분포 ({rt}{', DB' if db else ''})")
     for name, ok, v in out: print(f"{'✓' if ok else '✗'} {name}: {v}")
