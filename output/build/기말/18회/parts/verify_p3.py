@@ -179,17 +179,17 @@ b = symbols('b', real=True)
 f11 = -x**3 + a * x**2 + b * x
 ok(expand(f11.subs(x, -1) + f11.subs(x, 1) - 2 * a) == 0, '11번 f(−1)+f(1)=2a (b·홀수차 상쇄)')
 def feasible(av, bv, tv):
-    """(가)(나) 정확 판정: (−t,0)에서 f'≥0이고 f'=0인 점이 고립, (0,∞)에서 f'≤0 (f' 이차식)"""
-    fp = expand(diff(f11.subs({a: av, b: bv}), x))
-    crit = [r for r in sp.real_roots(Poly(fp, x))]
-    test_l = [-tv + (tv) * Rational(i, 40) for i in range(1, 40)] + [r for r in crit if -tv < r < 0]
-    test_r = [Rational(i, 20) for i in range(1, 200)] + [r for r in crit if r > 0]
-    # f'가 이차식이라 부호는 근 사이 구간에서 일정: 근 사이 중점도 넣음
-    pts = sorted(set([float(r) for r in crit]))
-    mids = [Rational(sp.nsimplify((pts[i] + pts[i + 1]) / 2)) for i in range(len(pts) - 1)] if len(pts) > 1 else []
-    L = all(fp.subs(x, q) >= 0 for q in test_l + [m for m in mids if -tv < m < 0])
-    R = all(fp.subs(x, q) <= 0 for q in test_r + [m for m in mids if m > 0]) and all(fp.subs(x, q) <= 0 for q in [10**3, 10**6])
+    """(가)(나) 정확 판정. f'=−3x²+2ax+b는 위로 볼록한 이차함수(항등적으로 0이 아님)이므로
+    (가) ⇔ 닫힌구간 [−t,0]의 양 끝에서 f'≥0, (나) ⇔ [0,∞)에서 f'의 최댓값 ≤0 (꼭짓점 a/3이 양수면 꼭짓점 값, 아니면 f'(0))"""
+    fp = lambda q: -3 * q**2 + 2 * av * q + bv
+    L = fp(-tv) >= 0 and fp(0) >= 0
+    R = (fp(Rational(av, 1) / 3) <= 0) if av > 0 else (fp(0) <= 0)
     return L and R
+def feasible_sample(av, bv, tv):
+    """격자 직접 판정(검산용): (−t,0)·(0,40)의 점에서 f' 부호"""
+    fp = lambda q: -3 * q**2 + 2 * av * q + bv
+    return all(fp(-tv + tv * Rational(i, 60)) >= 0 for i in range(1, 60)) and all(fp(Rational(i, 10)) <= 0 for i in range(1, 400))
+ok(all(feasible(av, bv, tv) == feasible_sample(av, bv, tv) for av in range(-14, 4) for bv in range(-3, 4) for tv in (1, 2, 4)), '11번 정확 판정 = 격자 직접 판정 (a −14..3, b −3..3, t 1·2·4)')
 # t=4에서 (a, b) 격자 전수: 가능한 (a,b)는 b=0, a≤−6
 T = 4
 feas = [(av, bv) for av in [Rational(i, 2) for i in range(-24, 9)] for bv in [Rational(j, 2) for j in range(-6, 7)] if feasible(av, bv, T)]
