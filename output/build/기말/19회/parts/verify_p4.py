@@ -160,7 +160,7 @@ fd = lambda u: -u / 2 - R(5, 2)
 expr = fd(x) * (x + 2)
 crit = [r_ for r_ in sp.solve(sp.diff(expr, x), x) if -1 <= r_ < 1]
 inner = min([expr.subs(x, -1)] + [expr.subs(x, r_) for r_ in crit])
-di = not (sp.limit(expr, x, 1, '-') > inner)     # 하한이 끝에서만 → 최솟값 없음이면 di False
+di = bool(sp.limit(expr, x, 1, '-') >= inner)   # 열린 끝 하한 3f(1)이 얻어지는 값보다 작으면 최솟값 없음(ㄷ 거짓)
 check(13, gi and not ni and not di and orig_ans('D69') == 'T:ㄱ', f'원문 D69: ㄱ {gi} ㄴ {ni}(반례 f=0) ㄷ {di}(하한 3f(1) 미도달) → 원문 답 {orig_ans("D69")}')
 
 # ================= 14번 (D24 후보_순위 3: f=x³+6x²+12x+a|x|+6, 곱 135, 극값을 가질 때, 모든 극값의 합) =================
