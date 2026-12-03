@@ -67,11 +67,11 @@ for c in (-10 ** 4, -R(131, 10)):  # 격자 밖 표본
     assert N(f, inner, rhs, c) == (0 if c < -13 else 2)
 assert N(f, inner, rhs, 10 ** 4) == 2 and N(f, inner, rhs, R(141, 10)) == 2 and N(f, inner, rhs, R(139, 10)) == 4
 assert N(f, inner, rhs, R(29, 10)) == 2 and N(f, inner, rhs, R(31, 10)) == 4
-A2 = sum(P[3]); A3 = P[1][0]
+A2 = len(P[3]); A3 = P[1][0]
 assert roots(f, inner, rhs, 3)[0] == 0 and roots(f, inner, rhs, 14) == [-R(11, 6), 1, R(11, 2)] and roots(f, inner, rhs, -13) == [4]
 got = [parse(s) for s in S2['ans']]
 assert got == [A1, A2, A3], (got, A1, A2, A3)
-assert (A1, A2, A3) == (-1, 17, -13)
+assert (A1, A2, A3) == (-1, 2, -13)
 print('S2 답', A1, A2, A3)
 # 답이 본문·소문항에 나온 수와 다르고 서로 다름
 assert len({A1, A2, A3}) == 3 and not ({A1, A2, A3} & {3, 14, 5, 9, R(15, 2)})
@@ -90,11 +90,11 @@ for s, _ in S2['subs']: assert not re.search(r'[<>]', s)
 # ---- wrong에 적은 값
 W = S2['wrong']
 assert sp.solve(-x - 5 * x - 9, x) == [-R(3, 2)] and sp.solve(-x - 3 - 5 * x - 9, x) == [-2]
-assert 14 + (-13) == 1 and 3 + 14 - 13 == 4
+assert len([c for c in P[3] if c != 3]) == 1 and len(P[3] + P[1]) == 3   # 경계 높이 놓침 1, 극소 접함 포함 3
 f0 = f - 3; P0 = profile(f0, x, rhs); assert P0[3] == [0, 11] and sum(P0[3]) == 11   # 상수 3이 없으면 이어 붙는 높이 0
-for wv in (r'\(-\dfrac32\)', r'\(-2\)', r'\(14\)', r'\(14+(-13)=1\)', r'\(3+14-13=4\)', r'\(0+11=11\)', r'\(3\)'):
+for wv in (r'\(-\dfrac32\)', r'\(-2\)', r'\(14\)', r'\(1\)', r'\(3\)'):
     assert wv in W, wv
-assert A1 not in (-R(3, 2), -2) and A2 not in (14, 1, 4, 11) and A3 not in (14, 3)
+assert A1 not in (-R(3, 2), -2) and A2 not in (1, 3) and A3 not in (14, 3)
 
 # ---- 원문 M56 직접 풀이: 4개인 정수 k = 1..6, 합 21
 fo = R(1, 2) * x ** 3 - R(9, 2) * x ** 2 + 10 * x
@@ -106,12 +106,12 @@ print('원문 M56 답 21 확인')
 
 # ---- 조건 빼 보기
 def abl(name, msg): print(f'ABLATION S2 {name}: {msg}')
-abl('f의 상수항 3과 절댓값 안의 -3(한 세트)', '필요((2): 둘 다 빼면 이어 붙는 높이가 0이라 합 11, (1) -3/2, (3) -16)')
+abl('f의 상수항 3과 절댓값 안의 -3(한 세트)', '필요((1): 둘 다 빼면 -3/2, (3) -16. (2)의 개수는 그대로이고 세 실근을 갖는 k가 0, 11로 바뀜)')
 assert roots(f0, x, rhs, 9)[0] == -R(3, 2) and P0[1] == [-16]
 # 절댓값 안의 -3만 빼면 부호 경계가 x=0이 아님
 f1r = roots(f, x, rhs, 9)
 P1 = profile(f, x, rhs, den=2)
-assert (sum(P1.get(3, [])), P1.get(1)) != (17, [-13])
+assert P1.get(1) != [-13] and P1.get(3) != [3, 14]
 abl('절댓값 안의 -3만', f'필요(빼면 절댓값 안이 x로 묶이지 않아 개수 분포가 바뀜: 3개인 k(격자) {P1.get(3)}, 1개인 k {P1.get(1)})')
 # 우변 5x
 P2 = profile(f, inner, 6 * x)
