@@ -56,8 +56,8 @@ def chk(n_, v0, dset=(1,)):
     txt = IT[n_]['body'] + ''.join(c for _, c in IT[n_].get('cond', [])) + IT[n_].get('after', '')
     txt = re.sub(r'<div class="fig">.*?</div>', ' ', txt)
     plain = re.sub(r'\\[a-zA-Z]+', ' ', re.sub(r'<[^>]+>', ' ', txt))
-    body_nums = {Rational(s_) for s_ in re.findall(r'-?\d+', re.sub(r'\^\{?\d+\}?', ' ', plain))}
-    ok(v0 not in body_nums and -v0 not in body_nums, f'{n_}번 정답 {v0}이 본문에 나온 수(지수 제외)와 다름')
+    body_nums = {Rational(s_) for s_ in re.findall(r'-?\d+', re.sub(r'[\^_]\{?\d+\}?', ' ', plain))}
+    ok(v0 not in body_nums and -v0 not in body_nums, f'{n_}번 정답 {v0}이 본문에 나온 수(지수·첨자 제외)와 다름')
     return v
 
 # =====================================================================
@@ -207,12 +207,14 @@ ok(ans11 == 4, f'11번 −3t=−12 → t={ans11}')
 chk(11, ans11)
 ok(solve(sp.Eq(-6 * t, -12), t)[0] == 2 and solve(sp.Eq(-2 * t, -12), t)[0] == 6, '11번 오답 2(다른 근 a/3 → 2a≤−6t), 6(다른 근 a → 2a≤−2t)')
 # 빼 보기
-noB = [(av, bv) for av in range(-12, 1) for bv in range(0, 30) if all(diff(f11, x).subs({a: av, b: bv, x: q}) >= 0 for q in [Rational(-4) + Rational(i, 10) for i in range(1, 40)])]
-ok(max(2 * av for av, bv in noB) == 0, '11번 (나)를 빼면 b>0이 허용되어 2a가 0까지 커짐(최댓값 −3t 성립 안 함)')
-print('ABLATION 11 (나): 필요(없으면 b=0이 강제되지 않아 최댓값이 바뀜)')
+onlyA = lambda av, bv, tv: (-3 * tv**2 - 2 * av * tv + bv) >= 0 and bv >= 0
+ok(all(onlyA(av, 8 * av + 48 + 1, 4) for av in (0, 10, 100, 1000)), '11번 (나)를 빼면 (가)만으로 a=0, 10, 100, 1000(b=8a+49)도 가능 → 2a의 최댓값이 없음')
+print('ABLATION 11 (나): 필요(없으면 b=0이 강제되지 않아 최댓값이 없음)')
 ok(all(max(av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, tv)) != max(av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, tv + 1)) for tv in (1, 2, 3)), '11번 최댓값 조건이 없으면 t마다 최댓값이 달라 t가 정해지지 않음')
 print('ABLATION 11 최댓값 −12: 필요(없으면 t가 정해지지 않음)')
-print('ABLATION 11 (가): 필요(없으면 t가 식에 들어오지 않아 최댓값이 0)')
+onlyB = lambda av, bv: (bv <= 0) and ((av / 3)**2 * 3 + bv <= 0 if av > 0 else True)
+ok(all(onlyB(av, -av**2) for av in (1, 10, 100)), '11번 (가)를 빼면 (나)만으로 a=1, 10, 100(b=−a²)도 가능 → t가 식에 없고 최댓값도 없음')
+print('ABLATION 11 (가): 필요(없으면 t가 식에 들어오지 않고 2a의 최댓값도 없음)')
 # 원문 D10: −10
 ok(max(8 + 4 * av for av in [Rational(i, 2) for i in range(-30, 9)] if feasible(av, 0, 3)) == -10, '11번 원문 D10 정답 −10')
 
