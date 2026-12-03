@@ -42,8 +42,8 @@ for n_, it in IT.items():
     for f_ in ('var', 'sol', 'fast', 'wrong', 'note', 'src'):
         assert it[f_], (n_, f_)
 ok([c[0] for c in IT[10]['cond']] == ['가', '나', '다'] and [c[0] for c in IT[12]['cond']] == ['가', '나'] and all('cond' not in IT[n_] for n_ in (9, 11)), '10번 (가)(나)(다), 12번 원문대로 (가)(나) 상자, 9·11번 상자 없음')
-ok(all(COEF & set(IT[n_]['ops']) for n_ in (9, 10, 11)), '9·10·11번(계수 ●) ops에 계수·매개변수 자리 조작 있음')
-ok(sum(1 for n_ in IT if IT[n_]['effect'] == '어려워짐') == 1, '9–12번 어려워짐 1개(9번)')
+ok(all(COEF & set(IT[n_]['ops']) for n_ in (9, 10)), '9·10번(계수 ●, 11번은 note에 이유) ops에 계수·매개변수 자리 조작 있음')
+ok(sum(1 for n_ in IT if IT[n_]['effect'] == '어려워짐') == 0, '9–12번 어려워짐 0개(측정 뒤 9번 가볍게)')
 ok([IT[n_]['ans'] for n_ in (9, 10, 11, 12)] == [1, 5, 3, 3], '9–12번 정답 ①⑤③③ (분담표와 같음)')
 
 def chk(n_, v0, dset=(1,)):
@@ -58,7 +58,7 @@ def chk(n_, v0, dset=(1,)):
     return v
 
 # =====================================================================
-# 9번 (D29): f(x)=(x-t)^3-3(x-t)^2+8, |f(x)-f(a)|가 x=a에서만 미분불가능한 양수 a의 최솟값이 존재하는 정수 t의 개수
+# 9번 (D29): f(x)=(x-t)^3-3(x-t)^2+8, |f(x)-f(a)|가 x=a에서만 미분불가능한 양수 a의 최솟값이 2 → f(1)
 # =====================================================================
 def kinks(F, av):
     """y=|F(x)-F(a)|가 미분가능하지 않은 점: F(x)-F(a)의 홀수 중복 실근 (정확 계산)"""
@@ -80,30 +80,31 @@ grid = [Rational(i, 4) for i in range(-24, 33)]
 allowed = [g for g in grid if good(g)]
 ok(all((g <= -1 or g >= 3) for g in allowed) and all(good(g) for g in grid if g <= -1 or g >= 3), '9번 s=a−t 격자 −6..8(1/4 간격) 전수: 조건 ⇔ s≤−1 또는 s≥3')
 ok(good(Rational(-1)) and good(Rational(3)) and not good(Rational(0)) and not good(Rational(2)) and not good(Rational(1)), '9번 경계 s=−1·3 포함, 극점 s=0·2 제외, s=1(꺾인 점 3개) 제외')
-def has_min(tv):
-    # 양수 a의 집합 = {a>0: a<=t-1} ∪ {a>0: a>=t+3}
-    if tv - 1 > 0: return False            # (0, t-1]이 있어 하한 0이 달성되지 않음
-    if tv + 3 <= 0: return False           # 모든 양수 a → 최솟값 없음
-    return True
-ts = [tv for tv in range(-20, 21) if has_min(tv)]
-ok(ts == [-2, -1, 0, 1], f'9번 정수 t −20..20 전수: 최솟값이 존재하는 t = {ts}')
-# 수치로 직접 확인: t별로 작은 양수 a를 훑어 조건 만족 a의 하한 근처를 본다
-for tv in (-4, -3, -2, 1, 2, 3):
-    F = (x - tv)**3 - 3 * (x - tv)**2 + 8
-    eps = [Rational(1, 100), Rational(1, 10)]
-    small_ok = [good_ for good_ in (kinks(F, e) == [e] for e in eps)]
-    if tv in (-2, 1):
-        ok(not any(small_ok) and kinks(F, Rational(tv + 3)) == [tv + 3], f'9번 t={tv}: 작은 양수 a는 안 되고 a=t+3={tv + 3}에서 최솟값')
-    else:
-        ok(all(small_ok), f'9번 t={tv}: a=0.01, 0.1이 모두 조건 만족 → 양수 a의 최솟값 없음')
-ans9 = len(ts)
-ok(ans9 == 4, '9번 정수 t의 개수 4')
+def min_a(tv):
+    """양수 a의 집합 {a>0: a<=t-1} ∪ {a>0: a>=t+3}의 최솟값(없으면 None)"""
+    if tv - 1 > 0: return None             # (0, t-1]이 있어 하한 0이 달성되지 않음
+    if tv + 3 <= 0: return None            # 모든 양수 a → 최솟값 없음
+    return tv + 3
+# 실수 t 전수(1/8 간격 −20..20): 최솟값이 2인 t
+T9 = [Rational(i, 8) for i in range(-160, 161)]
+t_sol = [tv for tv in T9 if min_a(tv) == 2]
+ok(t_sol == [-1], f'9번 t 격자 전수: 양수 a의 최솟값이 2인 t = {t_sol}')
+ok(all(min_a(tv) is None for tv in T9 if tv > 1) and all(min_a(tv) is None for tv in T9 if tv <= -3), '9번 t>1 또는 t≤−3이면 양수 a의 최솟값 없음')
+# 직접 확인: t=−1에서 a=2는 조건 만족, 0<a<2는 모두 불만족(격자)
+F9 = (x + 1)**3 - 3 * (x + 1)**2 + 8
+ok(kinks(F9, Rational(2)) == [2] and not any(kinks(F9, Rational(i, 20)) == [Rational(i, 20)] for i in range(1, 40)), '9번 t=−1: a=2 만족, 0<a<2(1/20 간격) 모두 불만족 → 최솟값 2')
+F9w = (x - 1)**3 - 3 * (x - 1)**2 + 8
+ok(min_a(1) == 4 and kinks(F9w, Rational(2)) != [2], '9번 오답 t=1이면 a=2가 조건을 만족시키지 않고 최솟값은 4')
+ans9 = F9.subs(x, 1)
+ok(ans9 == 4, f'9번 f(1)={ans9}')
 chk(9, ans9)
-ok(len(ts + [-3]) == 5 and len(ts + [-3, 2]) == 6, '9번 오답 5(t=−3 또는 t=2를 셈), 6(둘 다 셈)')
-# 빼 보기: '양수'를 빼면 a≤t−1이 아래로 열려 어떤 t에서도 최솟값 없음
+ok(F9w.subs(x, 1) == 8, '9번 오답 8: a−t≥3을 a≥3−t로 옮겨 t=1, f(1)=8')
+# 빼 보기
+ok(len({min_a(tv) for tv in (-2, -1, 0, 1)}) == 4, '9번 최솟값 2를 빼면 t∈[−3,1]마다 최솟값이 달라 t가 정해지지 않음')
+print('ABLATION 9 최솟값 2: 필요(없으면 t가 정해지지 않음)')
 F0 = (x - 0)**3 - 3 * x**2 + 8
-ok(all(kinks(F0, Rational(-n_)) == [-n_] for n_ in range(1, 30, 7)), '9번 양수 단서를 빼면 a≤t−1이 −∞까지 열려(t=0에서 a=−1, −8, −15, …) 최솟값 없음')
-print('ABLATION 9 양수 a: 필요(없으면 모든 t에서 a의 최솟값이 없어 답 0)')
+ok(all(kinks(F0, Rational(-n_)) == [-n_] for n_ in range(1, 30, 7)), '9번 양수 단서를 빼면 a≤t−1이 −∞까지 열려 최솟값 없음')
+print('ABLATION 9 양수 a: 필요(없으면 a의 최솟값이 없어 t가 정해지지 않음)')
 # 'x=a에서만' 대신 '미분가능하지 않은 점이 1개'이면 s=0, 2도 들어감
 one_pt = [g for g in grid if len(kinks(Gx, g)) == 1]
 ok(Rational(0) in one_pt and Rational(2) in one_pt, '9번 "x=a에서만"을 "한 점"으로 바꾸면 s=0, 2도 포함(조건이 달라짐)')
@@ -154,10 +155,10 @@ fo = (x - 1)**3 - 16 * (x - 1)
 ok(fo.subs(x, 6) == 45, '10번 원문 J35 정답 45')
 
 # =====================================================================
-# 11번 (D47): x=1에서 극솟값 −1, [2t−3, t+2]에서 f′ 최솟값 g(t), t∈[−1,1]에서 상수 k, k 최소일 때 f(0)
+# 11번 (D47): x=1에서 극솟값 −1, [t−2, t+2]에서 f′ 최솟값 g(t), t∈[−1,1]에서 상수 k, k 최소일 때 f(0)
 # =====================================================================
 def gfun(fp, tv):
-    lo, hi = 2 * tv - 3, tv + 2
+    lo, hi = tv - 2, tv + 2
     pts = [lo, hi] + [r for r in solve(diff(fp, x), x) if lo <= r <= hi]
     return min(fp.subs(x, q) for q in pts)
 p = symbols('p', real=True)
@@ -193,7 +194,7 @@ print('ABLATION 11 x=1에서 극솟값 −1: 필요(없으면 f′·적분상수
 # 원래 구간 [t−1, t+1]이었다면 공통점 하나 → 이 수치에선 k 최소 조건이 군더더기: 구간 바꾸기가 일함
 def common(lo_f, hi_f):
     return max(lo_f(tv) for tv in (-1, 1)), min(hi_f(tv) for tv in (-1, 1))
-ok(common(lambda q: 2 * q - 3, lambda q: q + 2) == (-1, 1) and common(lambda q: q - 1, lambda q: q + 1) == (0, 0), '11번 공통부분: [2t−3, t+2]는 [−1,1], 원문형 [t−1, t+1]은 한 점 0')
+ok(common(lambda q: q - 2, lambda q: q + 2) == (-1, 1) and common(lambda q: q - 1, lambda q: q + 1) == (0, 0), '11번 공통부분: [t−2, t+2]는 [−1,1], 원문 길이 [t−1, t+1]이면 한 점 0(길이 늘리기가 일함)')
 # 원문 D47: 19
 fo = x**3 + 6 * x**2 + 9 * x + 6
 ok(diff(fo, x) == 3 * (x + 1) * (x + 3) or expand(diff(fo, x) - 3 * (x + 1) * (x + 3)) == 0, '11번 원문 f′=3(x+1)(x+3)')
