@@ -47,82 +47,74 @@ assert sp.simplify(al - (3 - sp.sqrt(3)/3)) == 0 and sp.simplify(be - (3 + sp.sq
 fa, fb = sp.simplify(f.subs(x, al)), sp.simplify(f.subs(x, be))
 assert sp.simplify(fa - (6 - 2*sp.sqrt(3)/9)) == 0 and sp.simplify(fb - (6 + 2*sp.sqrt(3)/9)) == 0
 assert 5 < fa < 6 < fb < 7
-gt = lambda u, v: sp.N(u - v, 60) > 0
-eq = lambda u, v: sp.simplify(u - v) == 0
-def nmin(a, nat=True):
-    """x>a에서 f(x)<n이 항상 성립하는 자연수(정수) n의 최솟값. f는 x→∞에서 -∞."""
-    va = f.subs(x, a)
-    cr = [f.subs(x, c) for c in (al, be) if gt(c, a)]                      # 구간 안의 극값(실제로 갖는 값)
-    top = max(cr, key=lambda v: sp.N(v, 60)) if cr else None
-    if top is not None and (gt(top, va) or eq(top, va)):                  # 최댓값을 실제로 가짐 → n>top
-        r = sp.floor(top) + 1
-    else:                                                                 # f(a)에 가까워지기만 함 → n≥f(a)
-        r = sp.ceiling(va)
+from fractions import Fraction as Fr
+import numpy as np
+AL, BE, FA, FB = float(al), float(be), float(fa), float(fb)             # 극값은 정수가 아니므로 정수 부분은 실수 계산으로 충분
+fq = lambda a: -a**3 + 9*a**2 - 26*a + 30
+def roots_of(k):
+    """f(a)=k의 실근. 유리근은 Fraction으로, 나머지는 float로."""
+    out = []
+    for r in np.roots([-1, 9, -26, 30 - k]):
+        if abs(r.imag) > 1e-9: continue
+        r = float(r.real); q = Fr(round(r*6), 6)
+        out.append(q if fq(q) == k else r)
+    return out
+def nmin(a, va, nat=True):
+    """x>a에서 f(x)<n이 항상 성립하는 자연수(정수) n의 최솟값. va=f(a)(정확한 값). f는 x→∞에서 -∞."""
+    cr = [v for c, v in ((AL, FA), (BE, FB)) if c > a]                    # 범위 안의 극값(실제로 갖는 값)
+    top = max(cr) if cr else None
+    if top is not None and top >= va: r = math.floor(top) + 1             # 최댓값을 실제로 가짐 → n>top
+    else: r = math.ceil(va)                                               # f(a)에 가까워지기만 함 → n≥f(a)
     return max(r, 1) if nat else r
-def mmax(a, nat=True):
+def mmax(a, va, nat=True):
     """x<a에서 f(x)>m이 항상 성립하는 자연수(정수) m의 최댓값(없으면 None). f는 x→-∞에서 +∞."""
-    va = f.subs(x, a)
-    cr = [f.subs(x, c) for c in (al, be) if gt(a, c)]
-    bot = min(cr, key=lambda v: sp.N(v, 60)) if cr else None
-    if bot is not None and (gt(va, bot) or eq(va, bot)):                  # 최솟값을 실제로 가짐 → m<bot
-        r = sp.ceiling(bot) - 1
-    else:                                                                 # f(a)에 가까워지기만 함 → m≤f(a)
-        r = sp.floor(va)
+    cr = [v for c, v in ((AL, FA), (BE, FB)) if c < a]
+    bot = min(cr) if cr else None
+    if bot is not None and va >= bot: r = math.ceil(bot) - 1              # 최솟값을 실제로 가짐 → m<bot
+    else: r = math.floor(va)                                              # f(a)에 가까워지기만 함 → m≤f(a)
     return None if (nat and r < 1) else r
-# 수치 격자로 nmin·mmax 자체를 따로 확인
 import math
+# 수치 격자로 nmin·mmax 자체를 따로 확인(정수가 아닌 함숫값에서)
 fn = sp.lambdify(x, f, 'math')
-def brute(a):
-    xs = [a + 10**-9 + k*0.0005 for k in range(40000)]; S = max(fn(v) for v in xs)
-    ys = [a - 10**-9 - k*0.0005 for k in range(40000)]; I = min(fn(v) for v in ys)
-    return S, I
-for a0 in (sp.Rational(1, 2), sp.Rational(3, 2), sp.Rational(5, 2), sp.Rational(7, 2), sp.Rational(9, 2), sp.Rational(11, 2)):
-    S, I = brute(float(a0))
-    n_, m_ = nmin(a0), mmax(a0)
-    assert n_ > S - 1e-6 and (n_ == 1 or n_ - 1 <= S + 1e-3), (a0, n_, S)
-    assert m_ is None and I < 1 + 1e-3 or (m_ is not None and m_ < I + 1e-6 and m_ + 1 >= I - 1e-3), (a0, m_, I)
-okA = lambda a, nat=True: eq(nmin(a, nat), f.subs(x, a) + 1)
-okB = lambda a, nat=True: (mmax(a, nat) is not None) and eq(mmax(a, nat), f.subs(x, a))
-# (가): f(a)+1이 자연수이므로 f(a)=k는 0 이상의 정수. k를 넓게 훑어 f(a)=k의 실근을 모두 검사
-solA = []
-for k in range(-20, 400):
-    for r in sp.real_roots(sp.Poly(f - k, x)):
-        if okA(r) and r not in solA: solA.append(r)
-assert sorted(solA) == [2, 3, 5], solA
-print('(가)를 만족시키는 a:', sorted(solA))
-assert [okB(a) for a in (2, 3, 5)] == [True, False, False]
-sol = [a for a in solA if okB(a)]
+for a0 in (0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 1.9, 2.45, 3.6, 4.2):
+    S = max(fn(a0 + 1e-9 + k*0.0005) for k in range(40000)); I = min(fn(a0 - 1e-9 - k*0.0005) for k in range(40000))
+    n_, m_ = nmin(a0, fn(a0)), mmax(a0, fn(a0))
+    assert n_ == max(1, math.floor(S) + 1), (a0, n_, S)                   # 상한이 정수가 아니면 도달 여부와 무관하게 floor+1
+    assert (m_ is None and I < 1) or m_ == math.ceil(I) - 1, (a0, m_, I)
+okA = lambda a, k, nat=True: nmin(float(a), k, nat) == k + 1
+okB = lambda a, k, nat=True: mmax(float(a), k, nat) == k
+# (가): f(a)+1이 자연수이므로 f(a)=k는 정수. k를 넓게 훑어 f(a)=k의 실근을 모두 검사
+solA = sorted({r for k in range(-50, 3000) for r in roots_of(k) if okA(r, k)})
+assert solA == [2, 3, 5], solA
+print('(가)를 만족시키는 a:', [int(v) for v in solA])
+assert [okB(a, fq(a)) for a in solA] == [True, False, False]
+sol = [a for a in solA if okB(a, fq(a))]
 assert sol == [2]
-CH = [sp.Integer(v) for v in it['choices']]
+CH = [Fr(v) for v in it['choices']]
 assert CH[it['ans'] - 1] == sol[0] and it['ans'] == 2
 d = [CH[i + 1] - CH[i] for i in range(4)]; assert len(set(CH)) == 5 and len(set(d)) == 1 and d[0] > 0
 assert all(w in it['choices'] for w in it['wrongs']) and it['choices'][it['ans'] - 1] not in it['wrongs']
 print('정답 유일: a =', sol[0], '→ 선지', it['ans'])
-# 갈래 표: 선지 다섯 값
-tab = {int(a): (nmin(a), f.subs(x, a), okA(a), mmax(a), okB(a)) for a in CH}
+tab = {int(a): (nmin(float(a), fq(a)), fq(a), okA(a, fq(a)), mmax(float(a), fq(a)), okB(a, fq(a))) for a in CH}
 for a, v in tab.items(): print(f'  a={a}: f(a)={v[1]}, n 최솟값 {v[0]} (가){"O" if v[2] else "X"}, m 최댓값 {v[3]} (나){"O" if v[4] else "X"}')
 assert [(tab[a][2], tab[a][4]) for a in (1, 2, 3, 4, 5)] == [(False, True), (True, True), (True, False), (False, False), (True, False)]
 assert tab[1][0] == 12 and tab[1][3] == 12 and tab[4][0] == 6 and tab[3][3] == 5 and tab[5][0] == 1 and tab[5][3] is None
-# 조건 하나로 남는 선지 수
-assert [int(a) for a in CH if okA(a)] == [2, 3, 5] and [int(a) for a in CH if okB(a)] == [1, 2]
-# 습관 풀이(늘 한 칸): (가) n=floor(극댓값)+1=7 → f(a)=6 → 2,3,4 / (나) m=5 → f(a)=5는 유리근 없음
-assert sp.real_roots(sp.Poly(f - 6, x)) == [2, 3, 4]
-assert all(not r.is_rational for r in sp.real_roots(sp.Poly(f - 5, x)))
+assert [a for a in tab if tab[a][2]] == [2, 3, 5] and [a for a in tab if tab[a][4]] == [1, 2]   # 조건 하나로 남는 선지
+# 습관 풀이(늘 한 칸): (가) n=7 → f(a)=6 → 2,3,4 / (나) m=5 → f(a)=5는 유리근 없음
+assert sorted(roots_of(6)) == [2, 3, 4] and all(isinstance(r, float) for r in roots_of(5))
 print('습관 풀이: (가) a=2,3,4가 모두 남고 (나) f(a)=5는 선지에 없음 → 정답으로 가지 않음')
 
 # ---------- 조건 빼 보기 ----------
-cntB = sum(1 for k in range(6, 60) for r in sp.real_roots(sp.Poly(f - k, x)) if okB(r))
+cntB = sum(1 for k in range(1, 60) for r in roots_of(k) if okB(r, k))
 assert cntB > 10
-print(f'ABLATION 18 (가): 필요(빼면 (나)를 만족시키는 a가 f(a)=6..59에서만 {cntB}개 — 정해지지 않음)')
+print(f'ABLATION 18 (가): 필요(빼면 (나)를 만족시키는 a가 f(a)=1..59에서만 {cntB}개 — 정해지지 않음)')
 print('ABLATION 18 (나): 필요(빼면 a=2, 3, 5)')
-okA2 = lambda a: eq(nmin(a), f.subs(x, a))
-s2 = [r for k in range(1, 60) for r in sp.real_roots(sp.Poly(f - k, x)) if okA2(r) and okB(r)]
+s2 = [r for k in range(1, 60) for r in roots_of(k) if nmin(float(r), k) == k and okB(r, k)]
 assert len(s2) > 3
 print(f'ABLATION 18 (가)의 f(a)+1 → f(a): 필요(a가 {len(s2)}개 이상 — 정해지지 않음)')
-okB2 = lambda a: (mmax(a) is not None) and eq(mmax(a), f.subs(x, a) - 1)
-assert [a for a in solA if okB2(a)] == [3]
+assert [a for a in solA if mmax(float(a), fq(a)) == fq(a) - 1] == [3]
 print('ABLATION 18 (나)의 f(a) → f(a)-1: 필요(a=3으로 바뀜)')
-solZ = [r for k in range(-20, 200) for r in sp.real_roots(sp.Poly(f - k, x)) if okA(r, False)]
-assert sorted(set(solZ)) == [2, 3] and [a for a in sorted(set(solZ)) if okB(a, False)] == [2] and okB(5, False) and not okA(5, False)
+solZ = sorted({r for k in range(-200, 3000) for r in roots_of(k) if okA(r, k, False)})
+assert solZ == [2, 3] and [a for a in solZ if okB(a, fq(a), False)] == [2] and okB(5, 0, False) and not okA(5, 0, False)
 print('ABLATION 18 자연수 → 정수: 답은 그대로 2. a=5가 (가)에서 빠지고 (나)에는 들어감(원문의 말이라 그대로 둠)')
 print('ALL OK')

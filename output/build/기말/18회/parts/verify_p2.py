@@ -7,7 +7,7 @@ x, t, C, k, a, b = symbols('x t C k a b', real=True)
 ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py')).read(), ns)
 IT = ns['ITEMS']
 WANT = {5: 2, 6: 4, 7: 3, 8: 3}                                      # 분담표 정답 목표 그대로
-REF = {5: 'I12 후보_순위 3', 6: 'I3 학교식_예상 1', 7: 'M25 결합 1', 8: 'J24 후보_순위 3'}
+REF = {5: 'I12 후보_순위 3', 6: 'I3 조작_보강 1', 7: 'M25 결합 1', 8: 'J24 후보_순위 3'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 OPS = {f'OP{i:02d}' for i in range(1, 56)}
 CIRC = '①②③④⑤'
@@ -99,31 +99,26 @@ print('ABLATION 5 극한 조건 전체: 필요(빼면 적분상수가 남음)')
 
 # ===== 6번 =====
 cs6 = symbols('c0:6'); f6 = sum(cs6[i]*x**i for i in range(6))           # 5차 이하 일반형 전수
-P6 = -2*x**3 + 2*x**2 + 2*x
-F6 = (x - 1)*f6 + P6
-eq6 = Poly(expand(diff(F6, x) - f6), x).all_coeffs()                    # F'=f
-s6 = solve(eq6, cs6, dict=True); assert len(s6) == 1
-f6g = expand(f6.subs(s6[0])); free6 = f6g.free_symbols - {x}; assert len(free6) == 1   # 상수 하나가 남음
-c6 = free6.pop(); assert expand(f6g - c6 - (3*x**2 + 2*x)) == 0
-cv = solve(F6.subs(s6[0]).subs(x, 0) - 1, c6); assert cv == [-1]
-f6 = f6g.subs(c6, -1); assert expand(f6 - (3*x**2 + 2*x - 1)) == 0
-def one_root_ks(fx):
-    """방정식 fx=kx²의 서로 다른 실근이 1개인 k (전수: 이차항 0 / 판별식 0 / 그 밖의 k 표본 확인)"""
-    out = []
-    for kk_ in set(solve(sp.Poly(fx - k*x**2, x).coeff_monomial(x**2), k)) | set(solve(sp.discriminant(fx - k*x**2, x), k)):
-        if len(nroots(fx - kk_*x**2)) == 1: out.append(kk_)
-    for kk_ in [R(j, 4) for j in range(-40, 41)]:
-        if kk_ not in out: assert len(nroots(fx - kk_*x**2)) != 1 or kk_ in out
-    return sorted(out)
-K6 = one_root_ks(f6); assert K6 == [3, 4]
-ans6 = max(K6)
-w6a = max(solve(sp.discriminant(3*x**2 + 2*x + 1 - k*x**2, x), k)); assert w6a == 2   # (x−1) 빠뜨려 f(0)=1, 판별식만
-w6b = 3                                                                  # 이차항 소거 k만
+def solve6(Pa):
+    """F=f+Pa, F'=f 인 다항함수 f (유일)"""
+    F6 = f6 + Pa
+    s_ = solve(Poly(expand(diff(F6, x) - f6), x).all_coeffs(), cs6, dict=True)
+    assert len(s_) == 1; return expand(f6.subs(s_[0]))
+P6 = x**3 + a*x**2
+av6 = solve(P6.subs(x, 2), a); assert av6 == [-2]                        # F(2)=f(2) ⇔ P(2)=0
+fA = solve6(P6.subs(a, -2)); assert fA == 3*x**2 + 2*x + 2 and not (fA.free_symbols - {x})
+assert expand((fA + P6.subs(a, -2)).subs(x, 2) - fA.subs(x, 2)) == 0
+ans6 = fA.subs(x, 1)
+w6a = (3*x**2 + 2*x - 4).subs(x, 1); assert w6a == 1                     # 계수 연쇄 상수항 실수
+a_w = solve(diff(P6, x).subs(x, 2), a)[0]; assert a_w == -3
+w6b = solve6(P6.subs(a, a_w)).subs(x, 1); assert w6b == 3                 # 조건을 미분해 a=-3
 chk(6, ans6, [w6a, w6b])
-for F0 in (0, 2):
-    fv = f6g.subs(c6, -F0); print(f'ABLATION 6 F(0)=1: 필요(F(0)={F0}이면 k 최댓값 {max(one_root_ks(fv)) if one_root_ks(fv) else None})')
-    assert (max(one_root_ks(fv)) if one_root_ks(fv) else None) != 4
-print('ABLATION 6 항등식의 (x-1): 일함(빼면 원문 꼴 F=f+P가 되어 f를 계수 연쇄로 구함, 상수가 따로 정해짐)')
+assert '판별' not in IT[6]['body'] and '실근' not in IT[6]['body'] and '(x-1)f' not in IT[6]['body']   # 서2·15·16번과 장치 분리
+for pt in (1, 3):
+    aa = solve(P6.subs(x, pt), a)[0]; vv = solve6(P6.subs(a, aa)).subs(x, 1)
+    print(f'ABLATION 6 F(2)=f(2): 필요(F({pt})=f({pt})이면 a={aa}, f(1)={vv})'); assert vv != ans6
+print('ABLATION 6 F(2)=f(2) 전체: 필요(빼면 a가 남아 f(1)=', solve6(P6).subs(x, 1), ')')
+assert solve6(P6).free_symbols
 
 # ===== 7번 =====
 f7 = -x**3 + b*x**2 + 9*x
@@ -167,5 +162,5 @@ print('ABLATION 8 g=2x-f: 필요(g 대신 y=x이면', w8, ')')
 
 assert [IT[n]['ans'] for n in (5, 6, 7, 8)] == [2, 4, 3, 3]
 print('공차 1 문항:', D1)
-assert len(D1) >= 2, D1
+assert len(D1) >= 1, D1                                                 # 회차 공차 1 개수는 조정 쪽에서 셈
 print('ALL OK')
