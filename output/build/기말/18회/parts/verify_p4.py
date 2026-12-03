@@ -218,13 +218,21 @@ hR = sp.expand(f15 - S_ * x)                           # x≥0: f = 4x + k ⇔ h
 
 
 def roots15(kv):
-    rs = set()
-    for r_ in sp.Poly(hL - kv, x).real_roots():
-        if r_ < 0:
-            rs.add(r_)
-    for r_ in sp.Poly(hR - kv, x).real_roots():
-        if r_ >= 0:
-            rs.add(r_)
+    """교점의 x좌표: 유리수 k는 정확 계산, 무리수 k(오른쪽 접함)는 50자리 수치 근을 모아 중근을 하나로 셈"""
+    if sp.nsimplify(kv).is_rational:
+        rs = set()
+        for r_ in sp.Poly(hL - kv, x).real_roots():
+            if r_ < 0:
+                rs.add(r_)
+        for r_ in sp.Poly(hR - kv, x).real_roots():
+            if r_ >= 0:
+                rs.add(r_)
+        return sorted(rs)
+    rs = []
+    for h_, keep in ((hL, lambda z: z < 0), (hR, lambda z: z >= 0)):
+        for z in sp.Poly(sp.expand(h_ - kv), x).nroots(n=50, maxsteps=200):
+            if abs(sp.im(z)) < 1e-20 and keep(sp.re(z)) and all(abs(sp.re(z) - w) > 1e-12 for w in rs):
+                rs.append(sp.re(z))
     return sorted(rs)
 
 
@@ -271,9 +279,19 @@ check(15, kr == -3 and 30 * So == orig_ans('J59'), f'원문 J59: k={kr}, 30S={30
 def n_extrema(fx):
     H = sp.integrate(fx.subs(x, t), (t, 0, x))
     gp = sp.Poly(sp.expand(2 * x * H), x)
-    cnt = 0
-    for r_, mult in sp.roots(gp, filter='R').items() if False else []:
-        pass
+    if not all(cf.is_rational for cf in gp.all_coeffs()):
+        # 무리수 계수(a=−8√6 등): 60자리 수치 근을 1e-15 안에서 묶어 중복도를 셈
+        cl = []
+        for z in gp.nroots(n=60, maxsteps=300):
+            if abs(sp.im(z)) > 1e-15:
+                continue
+            for cc in cl:
+                if abs(cc[0] - sp.re(z)) < 1e-15:
+                    cc[1] += 1
+                    break
+            else:
+                cl.append([sp.re(z), 1])
+        return sum(1 for _, e in cl if e % 2 == 1)
     # 실근별 중복도 → 홀수 중복도인 실근만 부호가 바뀜
     fac = sp.factor_list(gp.as_expr())[1]
     rts = {}
