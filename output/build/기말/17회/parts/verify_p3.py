@@ -64,8 +64,6 @@ def kinks(F, av):
     """y=|F(x)-F(a)|가 미분가능하지 않은 점: F(x)-F(a)의 홀수 중복 실근 (정확 계산)"""
     P = Poly(expand(F - F.subs(x, av)), x)
     out = []
-    for r, m in sp.roots(P, filter=None, multiple=False).items() if False else []:
-        pass
     for fac, m in sp.factor_list(P.as_expr())[1]:
         if m % 2 == 1:
             for r in sp.real_roots(Poly(fac, x)):
@@ -103,7 +101,8 @@ ok(ans9 == 4, '9번 정수 t의 개수 4')
 chk(9, ans9)
 ok(len(ts + [-3]) == 5 and len(ts + [-3, 2]) == 6, '9번 오답 5(t=−3 또는 t=2를 셈), 6(둘 다 셈)')
 # 빼 보기: '양수'를 빼면 a≤t−1이 아래로 열려 어떤 t에서도 최솟값 없음
-ok(all(True for _ in [0]), '9번 양수 단서를 빼면 a≤t−1이 −∞까지 열림')
+F0 = (x - 0)**3 - 3 * x**2 + 8
+ok(all(kinks(F0, Rational(-n_)) == [-n_] for n_ in range(1, 30, 7)), '9번 양수 단서를 빼면 a≤t−1이 −∞까지 열려(t=0에서 a=−1, −8, −15, …) 최솟값 없음')
 print('ABLATION 9 양수 a: 필요(없으면 모든 t에서 a의 최솟값이 없어 답 0)')
 # 'x=a에서만' 대신 '미분가능하지 않은 점이 1개'이면 s=0, 2도 들어감
 one_pt = [g for g in grid if len(kinks(Gx, g)) == 1]
@@ -225,8 +224,8 @@ for r in rest:
     for qv in solve(sp.Eq(-Pq**2 / 4, -9), q):
         Fq = expand(Fr.subs(q, qv))
         crit = solve(diff(Fq, x), x)
-        mx = [cc for cc in crit if diff(Fq, x, 2).subs(x, cc) < 0]
-        mins = sorted({Fq.subs(x, cc) for cc in crit if diff(Fq, x, 2).subs(x, cc) > 0})
+        mx = [cc for cc in crit if sp.simplify(diff(Fq, x, 2).subs(x, cc)) < 0]
+        mins = sorted({sp.simplify(Fq.subs(x, cc)) for cc in crit if sp.simplify(diff(Fq, x, 2).subs(x, cc)) > 0})
         if mx == [3] and mins == [-9]: sols12.append(Fq)
 ok(len(sols12) == 1 and expand(sols12[0] - ((x - 3)**4 - 6 * (x - 3)**2)) == 0, f'12번 전수: 조건을 만족시키는 f는 (x−3)⁴−6(x−3)² 하나')
 ok(expand(((x - 3)**4 + 6 * (x - 3)**2)).subs(x, 3) == 0 and diff((x - 3)**4 + 6 * (x - 3)**2, x, 2).subs(x, 3) > 0, '12번 P=+6이면 x=3에서 극소라 (가) 위반(제외 확인)')

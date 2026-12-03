@@ -40,43 +40,41 @@ def parse(sv):
     return (-1 if m2[1] else 1) * R(int(m2[2]), int(m2[3])) if m2 else sp.Integer(m)
 
 
-f = x ** 3 - R(15, 2) * x ** 2 + 14 * x + 3
-inner = x - 3; rhs = 5 * x
-# 본문 식과 같은지
-assert r"x^3-\dfrac{15}{2}x^2+14x+3" in S2['body'] and r"f(x)+|f(x)+x-3|=5x+k" in S2['body']
-# 절댓값 안 = x(x^2-15/2 x+15), 이차식은 항상 양수
+f = x ** 3 - R(15, 2) * x ** 2 + 14 * x
+inner = x; rhs = 5 * x
+assert r"x^3-\dfrac{15}{2}x^2+14x\)" in S2['body'] and r"f(x)+|f(x)+x|=5x+k" in S2['body']
 q = sp.cancel((f + inner) / x); assert sp.expand(q) == x ** 2 - R(15, 2) * x + 15 and sp.discriminant(q, x) < 0
 assert sp.expand(q - ((x - R(15, 4)) ** 2 + R(15, 16))) == 0
-# 조각: x<0 → -6x+3, x≥0 → 2x^3-15x^2+24x+3
 gL = sp.expand(f - (f + inner) - rhs); gR = sp.expand(f + (f + inner) - rhs)
-assert gL == -6 * x + 3 and gR == 2 * x ** 3 - 15 * x ** 2 + 24 * x + 3
+assert gL == -6 * x and gR == 2 * x ** 3 - 15 * x ** 2 + 24 * x
 assert sp.expand(sp.diff(gR, x) - 6 * (x - 1) * (x - 4)) == 0
-assert (gR.subs(x, 0), gR.subs(x, 1), gR.subs(x, 4)) == (3, 14, -13)
-assert sp.expand(gR + 13 - (x - 4) ** 2 * (2 * x + 1)) == 0 and sp.expand(gR - 14 - (x - 1) ** 2 * (2 * x - 11)) == 0
+assert (gR.subs(x, 0), gR.subs(x, 1), gR.subs(x, 4)) == (0, 11, -16)
+assert sp.expand(gR + 16 - (x - 4) ** 2 * (2 * x + 1)) == 0 and sp.expand(gR - 11 - (x - 1) ** 2 * (2 * x - 11)) == 0
 # ---- (1)
-r1 = roots(f, inner, rhs, 9); neg = [r for r in r1 if r < 0]
+r1 = roots(f, inner, rhs, 6); neg = [r for r in r1 if r < 0]
 assert neg == [-1] and len(r1) == 4
 A1 = neg[0]
-# ---- 개수 전수(격자 1/4 간격, -40..40) + 구간 논리: 개수는 k=-13, 3, 14에서만 바뀜
+# ---- 개수 전수(격자 1/4 간격, -40..40) + 표본: 개수는 k=-16, 0, 11에서만 바뀜
 P = profile(f, inner, rhs)
 assert set(P) == {0, 1, 2, 3, 4}
-assert P[3] == [3, 14] and P[1] == [-13]
-assert P[4] == [c for c in P[4] if 3 < c < 14] and min(P[4]) == R(13, 4) and max(P[4]) == R(55, 4)
-assert all(c < -13 for c in P[0]) and all((-13 < c < 3) or c > 14 for c in P[2])
-for c in (-10 ** 4, -R(131, 10)):  # 격자 밖 표본
-    assert N(f, inner, rhs, c) == (0 if c < -13 else 2)
-assert N(f, inner, rhs, 10 ** 4) == 2 and N(f, inner, rhs, R(141, 10)) == 2 and N(f, inner, rhs, R(139, 10)) == 4
-assert N(f, inner, rhs, R(29, 10)) == 2 and N(f, inner, rhs, R(31, 10)) == 4
-A2 = len(P[3]); A3 = P[1][0]
-assert roots(f, inner, rhs, 3)[0] == 0 and roots(f, inner, rhs, 14) == [-R(11, 6), 1, R(11, 2)] and roots(f, inner, rhs, -13) == [4]
+assert P[3] == [0, 11] and P[1] == [-16]
+assert all(0 < c < 11 for c in P[4]) and min(P[4]) == R(1, 4) and max(P[4]) == R(43, 4)
+assert all(c < -16 for c in P[0]) and all((-16 < c < 0) or c > 11 for c in P[2])
+assert N(f, inner, rhs, -10 ** 4) == 0 and N(f, inner, rhs, -R(161, 10)) == 0 and N(f, inner, rhs, -R(159, 10)) == 2
+assert N(f, inner, rhs, 10 ** 4) == 2 and N(f, inner, rhs, R(111, 10)) == 2 and N(f, inner, rhs, R(109, 10)) == 4
+assert N(f, inner, rhs, -R(1, 10)) == 2 and N(f, inner, rhs, R(1, 10)) == 4
+A2 = min(P[3]); A3 = P[1][0]
+r0 = roots(f, inner, rhs, 0); assert r0[0] == 0 and len(r0) == 3 and all(r > 0 for r in r0[1:])
+assert roots(f, inner, rhs, 11) == [-R(11, 6), 1, R(11, 2)] and roots(f, inner, rhs, -16) == [4]
 got = [parse(s) for s in S2['ans']]
 assert got == [A1, A2, A3], (got, A1, A2, A3)
-assert (A1, A2, A3) == (-1, 2, -13)
+assert (A1, A2, A3) == (-1, 0, -16)
 print('S2 답', A1, A2, A3)
-# 답이 본문·소문항에 나온 수와 다르고 서로 다름
-assert len({A1, A2, A3}) == 3 and not ({A1, A2, A3} & {3, 14, 5, 9, R(15, 2)})
+# 답이 본문·소문항에 나온 수(15/2, 14, 5, 6, 3, 1)와 다르고 서로 다름
+assert len({A1, A2, A3}) == 3 and not ({A1, A2, A3} & {R(15, 2), 15, 2, 14, 5, 6, 3, 1})
 pts = [int(re.match(r'(\d+)점', w).group(1)) for _, w in S2['subs']]
 assert sum(pts) == 10 and pts == [3, 4, 3] and all('답만' in w for _, w in S2['subs'])
+assert '최솟값' in S2['subs'][1][0] and '합' not in S2['subs'][1][0] and '오직' not in ''.join(s for s, _ in S2['subs'])
 # 본문 점검
 txt = S2['body'] + ''.join(w for _, w in S2.get('cond', []) or []) + S2.get('after', '') + ''.join(s for s, _ in S2['subs'])
 assert txt.count('다음') <= 1 and '이러한' not in txt and '이와 같은' not in txt
@@ -87,14 +85,31 @@ for fld in ('rubric', 'sol'):
     for w in S2[fld]: assert not re.search(r'\\\((?:(?!\\\)).)*?[<>]', w), fld
 for s, _ in S2['subs']: assert not re.search(r'[<>]', s)
 
-# ---- wrong에 적은 값
+
+# ---- wrong에 적은 값: 세 경로가 (2)에서 모두 다른 답
+def union_count(k0):
+    """범위(x<0, x≥0)를 버리고 두 식의 근을 합쳐 센 개수"""
+    return len(set(sp.real_roots(sp.Poly(gR - k0, x))) | set(sp.solve(gL - k0, x)))
+
+
+def miss0_count(k0):
+    """x=0을 버리고 센 개수"""
+    return len([r for r in roots(f, inner, rhs, k0) if r != 0])
+
+
 W = S2['wrong']
-assert sp.solve(-x - 5 * x - 9, x) == [-R(3, 2)] and sp.solve(-x - 3 - 5 * x - 9, x) == [-2]
-assert len([c for c in P[3] if c != 3]) == 1 and len(P[3] + P[1]) == 3   # 경계 높이 놓침 1, 극소 접함 포함 3
-f0 = f - 3; P0 = profile(f0, x, rhs); assert P0[3] == [0, 11] and sum(P0[3]) == 11   # 상수 3이 없으면 이어 붙는 높이 0
-for wv in (r'\(-\dfrac32\)', r'\(-2\)', r'\(14\)', r'\(1\)', r'\(3\)'):
+assert sp.solve(x - 5 * x - 6, x) == [-R(3, 2)]
+GR = [R(i, 4) for i in range(-160, 161)]
+u3 = [c for c in GR if union_count(c) == 3]; assert u3 == [-16, 0, 11] and min(u3) == -16
+assert sorted(set(sp.real_roots(sp.Poly(gR + 16, x))) | set(sp.solve(gL + 16, x))) == [-R(1, 2), R(8, 3), 4]
+assert all(union_count(c) == 2 for c in GR if c < -16)
+m3 = [c for c in GR if miss0_count(c) == 3]; assert m3 == [11]
+assert len({A2, min(u3), min(m3)}) == 3                      # 정석 · 범위 버림 · 이어 붙는 점 놓침
+assert all(union_count(c) != 1 for c in GR)                  # 범위를 버리면 (3)에서 개수 1인 k가 없음
+assert max(P[3]) == max(u3)                                  # 최댓값으로 물으면 범위를 버려도 맞힘 → 쓰지 않음
+for wv in (r'\(-\dfrac32\)', r'\(-16\)', r'\(11\)', r'\(x=\dfrac83\)'):
     assert wv in W, wv
-assert A1 not in (-R(3, 2), -2) and A2 not in (1, 3) and A3 not in (14, 3)
+assert A1 != -R(3, 2) and A2 not in (-16, 11) and A3 != 11
 
 # ---- 원문 M56 직접 풀이: 4개인 정수 k = 1..6, 합 21
 fo = R(1, 2) * x ** 3 - R(9, 2) * x ** 2 + 10 * x
@@ -106,27 +121,25 @@ print('원문 M56 답 21 확인')
 
 # ---- 조건 빼 보기
 def abl(name, msg): print(f'ABLATION S2 {name}: {msg}')
-abl('f의 상수항 3과 절댓값 안의 -3(한 세트)', '필요((1): 둘 다 빼면 -3/2, (3) -16. (2)의 개수는 그대로이고 세 실근을 갖는 k가 0, 11로 바뀜)')
-assert roots(f0, x, rhs, 9)[0] == -R(3, 2) and P0[1] == [-16]
-# 절댓값 안의 -3만 빼면 부호 경계가 x=0이 아님
-f1r = roots(f, x, rhs, 9)
-P1 = profile(f, x, rhs, den=2)
-assert P1.get(1) != [-13] and P1.get(3) != [3, 14]
-abl('절댓값 안의 -3만', f'필요(빼면 절댓값 안이 x로 묶이지 않아 개수 분포가 바뀜: 3개인 k(격자) {P1.get(3)}, 1개인 k {P1.get(1)})')
 # 우변 5x
 P2 = profile(f, inner, 6 * x)
-assert P2[3] != [3, 14]
-abl('우변의 5x', f'필요(6x이면 3개인 k(격자) {P2.get(3)})')
+assert roots(f, inner, 6 * x, 6)[0] == -R(6, 7) and P2.get(1) != [-16]
+abl('우변의 5x', f'필요(6x이면 (1) -6/7, (3)의 k(격자) {P2.get(1)}. (2)는 이어 붙는 높이라 그대로)')
 # 일차항 14
-P3 = profile(f + x, inner - x, rhs)   # 일차항 15, 절댓값 안은 그대로 묶이게
-assert P3.get(3) != [3, 14]
-abl('f의 일차항 14', f'필요(15이면 3개인 k(격자) {P3.get(3)})')
-# 개수 3, 개수 1
-assert len(P[4]) > 2 and len(P[2]) > 2
-abl('(2)의 개수 3', '필요(4이면 3<k<14로 값이 끝없이 많고, 2도 마찬가지)')
+P3 = profile(f + x, inner - x, rhs)   # 일차항 15, 절댓값 안은 그대로 x로 묶이게 |f(x)|
+assert P3.get(1) != [-16]
+abl('f의 일차항 14', f'필요(15이면 (3)의 k(격자) {P3.get(1)})')
+# 절댓값 안의 +x
+P4 = profile(f, sp.Integer(0) * x, rhs, den=2)
+assert (P4.get(3), P4.get(1)) != ([0, 11], [-16])
+abl('절댓값 안의 +x', f'필요(빼면 절댓값 안이 f(x)라 개수 분포가 바뀜: 3개인 k(격자) {P4.get(3)}, 1개인 k {P4.get(1)})')
+# 개수 3·최솟값, 개수 1
+assert len(P[4]) > 2 and len(P[2]) > 2 and max(P[3]) == 11
+abl('(2)의 개수 3', '필요(4이면 0<k<11이라 최솟값이 없고, 2이면 -16<k<0이라 최솟값이 없음)')
+abl('(2)의 최솟값', '필요(최댓값이면 11)')
 abl('(3)의 개수 1', '필요(0·2·4이면 값이 하나로 정해지지 않고, 3이면 두 값)')
-# (1)의 k=9, '음의'
-assert [r for r in roots(f, inner, rhs, 15) if r < 0] == [-2] and len(r1) == 4
-abl('(1)의 k=9', '필요(15이면 -2)')
-abl("(1)의 '음수'", '필요(k=9일 때 실근은 4개이고 음수인 것은 하나)')
+# (1)의 k=6, '음수'
+assert [r for r in roots(f, inner, rhs, 12) if r < 0] == [-2]
+abl('(1)의 k=6', '필요(12이면 -2)')
+abl("(1)의 '음수'", '필요(k=6일 때 실근은 4개이고 음수인 것은 하나)')
 print('ALL OK')
