@@ -132,7 +132,7 @@ check(13, all(f13.subs(x, R(i, 100)) > 0 for i in range(1, 300)), '0<t<3에서 f
 grid = [R(i, 4) for i in range(1, 121)]      # k ∈ (0, 30], 간격 1/4
 inc = [kv for kv in grid if increasing13(kv)]
 check(13, min(inc) == 12 and all(kv in inc for kv in grid if kv >= 12) and not any(kv < 12 for kv in inc), f'k 격자 전수(간격 1/4): 증가하는 k의 최솟값 = {min(inc)}')
-check(13, sp.factor(12 + sp.diff(f13, x)) == 2 * (x - 3) * (x - 5), 'k=12: 12+f′(t)=2(t−3)(t−5) > 0 (0<t<3)')
+check(13, sp.expand(12 + sp.diff(f13, x) - 2 * (x - 3) * (x - 5)) == 0, 'k=12: 12+f′(t)=2(t−3)(t−5) > 0 (0<t<3)')
 check(13, sp.solve(sp.diff(f13, x, 2), x) == [4], "f′의 꼭짓점 t=4 (구간 (0,3) 밖)")
 ans13 = min(inc)
 ans_ok(13, ans13)
@@ -208,40 +208,36 @@ def no_extremum(kv, pv, m=3):
     return True
 
 
-def cond_N(kv, pv, which=(1, 2), m=3, X=None):
-    """(나)의 두 적분 부등식: 누적 적분 Φ(x)의 최솟값 ≥ 0. Φ는 가중치·g의 곱의 적분이라 조각마다 정확 적분"""
+def Phi(which, xx, kv, fx, m=3):
+    """(나)의 누적 적분 Φ1(x)=∫_0^x g·w1, Φ2(x)=∫_3^x g·w2 를 조각마다 정확 적분"""
+    base = 0 if which == 1 else 3
+    lo, hi, sgn = (base, xx, 1) if xx >= base else (xx, base, -1)
+    cuts = (0, 1) if which == 1 else (-2, 1)
+    pts = sorted(set([lo, hi] + [z for z in cuts + (kv,) if lo < z < hi]))
+    val = 0
+    for a_, b_ in zip(pts[:-1], pts[1:]):
+        mid = (a_ + b_) / 2
+        gexpr = (m * t - kv) if mid <= kv else fx.subs(x, t)
+        if which == 1:
+            wexpr = 0 if 0 <= mid <= 1 else 2 * t * (t - 1)
+        else:
+            wexpr = -2 * (t - 1) * (t + 2) if -2 < mid < 1 else 0
+        val += sp.integrate(sp.expand(gexpr * wexpr), (t, a_, b_))
+    return sgn * val
+
+
+def cond_N(kv, pv, which=(1, 2), m=3):
+    """Φ의 최솟값 ≥ 0: Φ′ = g·w 이므로 극값 후보는 g의 영점과 w의 지지 경계(−2, 0, 1), 이음점 k, 그리고 멀리(±60)"""
     gg, fx = make_g(kv, pv, m)
-    res = True
-    if 1 in which:
-        # Φ1(x) = ∫_0^x g w1: w1=0 on [0,1]. Φ1 ≥ 0 ⇔ 모든 x>1: ∫_1^x 2t(t−1)g ≥0, 모든 x<0: −∫_x^0 2t(t−1)g ≥0
-        for xx in [R(i, 8) for i in range(-40, 0)] + [R(i, 8) for i in range(9, 81)]:
-            lo, hi = (0, xx) if xx > 0 else (xx, 0)
-            pts = sorted(set([lo, hi] + [z for z in (0, 1, kv) if lo < z < hi]))
-            val = 0
-            for a_, b_ in zip(pts[:-1], pts[1:]):
-                mid = (a_ + b_) / 2
-                gexpr = (m * t - kv) if mid <= kv else fx.subs(x, t)
-                wexpr = 0 if 0 <= mid <= 1 else 2 * t * (t - 1)
-                val += sp.integrate(sp.expand(gexpr * wexpr), (t, a_, b_))
-            if xx < 0:
-                val = -val
-            if val < 0:
-                res = False; break
-    if res and 2 in which:
-        for xx in [R(i, 8) for i in range(-40, 24)]:
-            lo, hi = (xx, 3) if xx < 3 else (3, xx)
-            pts = sorted(set([lo, hi] + [z for z in (-2, 1, kv) if lo < z < hi]))
-            val = 0
-            for a_, b_ in zip(pts[:-1], pts[1:]):
-                mid = (a_ + b_) / 2
-                gexpr = (m * t - kv) if mid <= kv else fx.subs(x, t)
-                wexpr = -2 * (t - 1) * (t + 2) if -2 < mid < 1 else 0
-                val += sp.integrate(sp.expand(gexpr * wexpr), (t, a_, b_))
-            if xx < 3:
-                val = -val
-            if val < 0:
-                res = False; break
-    return res
+    zs = [sp.Rational(kv, m)] if sp.Rational(kv, m) <= kv else []
+    zs += [r_ for r_ in sp.Poly(sp.expand(fx), x).real_roots() if r_ > kv]
+    cand = set([-60, -2, 0, 1, 3, 60, kv] + [sp.nsimplify(z) if z.is_rational else z for z in zs])
+    for w in which:
+        for c_ in cand:
+            v = Phi(w, c_, kv, fx, m)
+            if sp.N(v, 30) < -sp.Rational(1, 10**20):
+                return False
+    return True
 
 
 def g4(kv, pv, m=3):
@@ -296,16 +292,16 @@ c2 = count15([(kv, -3) for kv in kk2])
 ablation(15, '(나) 둘째 식 삭제', [c2], ans15, f'k 후보 {kk2[:5]}…')
 # '극값을 갖지 않는다' 삭제(미분가능만): k=3이어도 p 제한 없음 → g(4)=10+p 모든 값
 ablation(15, "(가) '극값을 갖지 않는다' 삭제", [15], ans15, 'k=3에서 p 제한이 없어 1–15 모두')
-# 'k≥0' 삭제: k<0이면 g(k)=2k<0이라 g(1)=f(1)=0인 경우가 생김 — k=−1/2, −1에서 (가)(나)를 만족시키는 p를 찾아 g(4)
-extra = []
-for kv in (R(-1, 2), -1, -2):
-    # f(1)=0: (1−k)³+p(1−k)²+3(1−k)+2k=0 → p
-    pv = sp.solve(sp.Eq((1 - kv)**3 + sp.Symbol('P') * (1 - kv)**2 + 3 * (1 - kv) + 2 * kv, 0), sp.Symbol('P'))[0]
+# 원문 단서 (k≥0)은 뺐다: k<0이면 g(1)=f(1)=0인 g가 생기지만 g(4) ≥ 27 (풀이 (ii)) — 표본 전수로 확인
+Pk = sp.Symbol('P')
+neg = []
+for kv in [-R(i, 20) for i in range(1, 61)]:        # k ∈ [−3, −1/20]
+    pv = sp.solve(sp.Eq((1 - kv)**3 + Pk * (1 - kv)**2 + 3 * (1 - kv) + 2 * kv, 0), Pk)[0]
     if no_extremum(kv, pv) and cond_N(kv, pv):
-        extra.append((kv, pv, g4(kv, pv)))
-print('   15 k<0 해(k, p, g(4)):', extra)
-cK = len(set(vals15) | {int(v) for _, _, v in extra if v.is_integer and 1 <= v <= 15})
-ablation(15, "'k≥0' 삭제", [cK] if extra else [ans15], ans15, f'k<0인 해 {[(e[0], e[2]) for e in extra]}')
+        neg.append((kv, pv, g4(kv, pv)))
+check(15, len(neg) > 0 and all(v >= 27 for _, _, v in neg), f'k<0인 해 {len(neg)}개(k ∈ [{min(n[0] for n in neg)}, {max(n[0] for n in neg)}]), g(4)의 최솟값 {min(n[2] for n in neg)} ≥ 27 → 15 이하에 들어오지 않음')
+check(15, all(not (no_extremum(kv, 0) and cond_N(kv, 0)) for kv in [R(i, 8) for i in range(0, 8)]), '0≤k<1: g(1)=f(1)=0, g(k)=2k≥0이라 조건을 만족시키는 경우 없음(p=0 표본)')
+check(15, sp.expand(3 * (x - k)**2 - 6 * (x - k) + 3 - 3 * (x - k - 1)**2) == 0 and sp.integrate(3 * (x - 1)**2, (x, 1, 4)) == 27, "풀이 (ii): f′ ≥ 3(x−k−1)² ≥ 3(x−1)², ∫₁⁴3(x−1)²dx = 27")
 # 원문 I73: 2x−k, g(1)=0 → k=2, p ≥ −√6, g(3) 최솟값 5−√6
 okk_o = [kv for kv in kgrid if no_extremum(kv, 0, m=2) and cond_N(kv, 0, m=2)]
 pmin = sp.solve(sp.Eq(p**2, 6), p)
