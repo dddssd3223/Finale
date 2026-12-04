@@ -240,70 +240,43 @@ def cond_N(kv, pv, which=(1, 2), m=3):
     return True
 
 
-def g4(kv, pv, m=3):
-    return (m * 4 - kv) if 4 <= kv else ((4 - kv)**3 + pv * (4 - kv)**2 + m * (4 - kv) + (m - 1) * kv)
+def gk1(kv, pv):
+    """g(k+1) = f(k+1) = 1 + p + 3 + 2k"""
+    return 1 + pv + 3 + 2 * kv
 
 
-# (나) → g(1)=0: k 격자 전수 (p=0으로 f를 고정해도 판정은 k에서 갈림)
+# (나) 둘째 식만 → g(1) ≤ 0, k≥0·증가 → k ≥ 3 : k 격자 전수 (p=−3, 0)
 kgrid = [R(i, 4) for i in range(0, 41)]       # k ∈ [0, 10]
-okk = [kv for kv in kgrid if no_extremum(kv, 0) and cond_N(kv, 0)]
-check(15, okk == [3], f'k 격자 전수([0,10], 간격 1/4, p=0): (가)(나)를 만족시키는 k = {okk}')
-# k=3에서 p의 범위: no_extremum ⇔ p ≥ −3
-pgrid = [R(i, 4) for i in range(-40, 41)]     # p ∈ [−10, 10]
+for pv0 in (-3, 0):
+    okk = [kv for kv in kgrid if no_extremum(kv, pv0) and cond_N(kv, pv0, which=(2,))]
+    check(15, okk == [kv for kv in kgrid if kv >= 3], f'p={pv0}: k 격자 전수([0,10], 간격 1/4)에서 조건을 만족시키는 k = [3, ∞) (최소 {min(okk)})')
+pgrid = [R(i, 4) for i in range(-40, 41)]
 okp = [pv for pv in pgrid if no_extremum(3, pv)]
-check(15, min(okp) == -3 and okp == [pv for pv in pgrid if pv >= -3], f'k=3: 극값이 없는 p = [−3, ∞) (격자 최솟값 {min(okp)}, 위쪽 제한 없음)')
-check(15, all(cond_N(3, pv) for pv in (-3, 0, 5)), 'k=3, p=−3·0·5에서 (나) 성립')
+check(15, okp == [pv for pv in pgrid if pv >= -3], '극값이 없는 p = [−3, ∞) (k와 무관)')
 check(15, sp.factor(3 * u**2 - 6 * u + 3) == 3 * (u - 1)**2, 'p=−3: f′=3(u−1)² ≥ 0 (극값 없음, 포함)')
-vals15 = sorted(set(int(g4(3, pv)) for pv in range(-3, 40) if 1 <= g4(3, pv) <= 15))
-check(15, vals15 == list(range(7, 16)), f'g(4)=10+p, p≥−3 → 15 이하 자연수 {vals15}')
-ans15 = len(vals15)
+cands = [gk1(kv, pv) for kv in kgrid if kv >= 3 for pv in pgrid if pv >= -3]
+ans15 = min(cands)
+check(15, ans15 == 7 and gk1(3, -3) == 7 and cond_N(3, -3, which=(2,)), f'g(k+1)=4+p+2k의 최솟값 = {ans15} (k=3, p=−3)')
 ans_ok(15, ans15)
-w15a = len([v for v in range(1, 16) if v >= 10])                 # p ≥ 0만
-w15b = len([v for v in range(1, 16) if 7 <= v <= 13])            # 판별식 −3 ≤ p ≤ 3
-w15c = len([v for v in range(1, 16) if v > 7])                   # p > −3
-wrong_in(15, [w15a, w15b, w15c], 'p≥0만 6 · 판별식 양쪽 7 · 경계 제외 8')
-
-
-def count15(pairs):
-    """(k, p) 표본에서 g(4)가 될 수 있는 15 이하 자연수 — g(4)는 p에 대해 연속이라 p 구간의 끝값으로 범위를 셈"""
-    S = set()
-    for kv, plo in pairs:
-        lo = g4(kv, plo)
-        if 4 <= kv:
-            vs = [lo]
-        else:
-            vs = [lo + j for j in range(0, 60)]   # p를 올리면 g(4)=f(4)가 (4−k)²p만큼 증가(연속) — 정수 단위 표본
-            vs = [sp.nsimplify(lo) + sp.Rational(j, 1) for j in range(0, 60)]
-        for v in vs:
-            if v.is_integer and 1 <= v <= 15:
-                S.add(int(v))
-        # 연속 범위 [lo, ∞)의 자연수
-        if kv < 4:
-            S |= set(range(max(1, int(sp.ceiling(lo))), 16))
-    return len(S)
-
-
-# 빼 보기: (나) 첫째 식 삭제 → 영점 z ≥ 1, k = 3z ≥ 3 (k=4 이상이면 g(4)=12−k)
-kk1 = [kv for kv in [R(i, 2) for i in range(0, 25)] if no_extremum(kv, -3) and cond_N(kv, -3, which=(2,))]
-c1 = count15([(kv, -3) for kv in kk1])
-ablation(15, '(나) 첫째 식 삭제', [c1], ans15, f'k 후보 {kk1[:4]}…')
-kk2 = [kv for kv in [R(i, 4) for i in range(0, 17)] if no_extremum(kv, -3) and cond_N(kv, -3, which=(1,))]
-c2 = count15([(kv, -3) for kv in kk2])
-ablation(15, '(나) 둘째 식 삭제', [c2], ans15, f'k 후보 {kk2[:5]}…')
-# '극값을 갖지 않는다' 삭제(미분가능만): k=3이어도 p 제한 없음 → g(4)=10+p 모든 값
-ablation(15, "(가) '극값을 갖지 않는다' 삭제", [15], ans15, 'k=3에서 p 제한이 없어 1–15 모두')
-# 원문 단서 (k≥0)은 뺐다: k<0이면 g(1)=f(1)=0인 g가 생기지만 g(4) ≥ 27 (풀이 (ii)) — 표본 전수로 확인
+w15a = 1 + (-3) + 3 + 3          # g(k)=k 습관: f = u³+pu²+3u+k
+w15b = gk1(2, -3)                # 영점 k/2 습관: k ≥ 2
+wrong_in(15, [w15a, w15b], 'g(k)=k 습관 4 · 영점 k/2 습관 5')
+# 빼 보기
+okk0 = [kv for kv in kgrid if no_extremum(kv, -3)]
+ablation(15, '(나) 삭제', [min(gk1(kv, -3) for kv in okk0)], ans15, 'k=0까지 허용')
+ablation(15, "(가) '극값을 갖지 않는다' 삭제", None, ans15, undef='p의 아래 제한이 없어 g(k+1)=4+p+2k의 최솟값이 없음')
 Pk = sp.Symbol('P')
 neg = []
-for kv in [-R(i, 20) for i in range(1, 61)]:        # k ∈ [−3, −1/20]
-    pv = sp.solve(sp.Eq((1 - kv)**3 + Pk * (1 - kv)**2 + 3 * (1 - kv) + 2 * kv, 0), Pk)[0]
-    if no_extremum(kv, pv) and cond_N(kv, pv):
-        neg.append((kv, pv, g4(kv, pv)))
-check(15, len(neg) > 0 and all(v >= 27 for _, _, v in neg), f'k<0인 해 {len(neg)}개(k ∈ [{min(n[0] for n in neg)}, {max(n[0] for n in neg)}]), g(4)의 최솟값 {min(n[2] for n in neg)} ≥ 27 → 15 이하에 들어오지 않음')
-check(15, all(not (no_extremum(kv, 0) and cond_N(kv, 0)) for kv in [R(i, 8) for i in range(0, 8)]), '0≤k<1: g(1)=f(1)=0, g(k)=2k≥0이라 조건을 만족시키는 경우 없음(p=0 표본)')
-check(15, sp.expand(3 * (x - k)**2 - 6 * (x - k) + 3 - 3 * (x - k - 1)**2) == 0 and sp.integrate(3 * (x - 1)**2, (x, 1, 4)) == 27, "풀이 (ii): f′ ≥ 3(x−k−1)² ≥ 3(x−1)², ∫₁⁴3(x−1)²dx = 27")
+for kv in [-R(i, 20) for i in range(1, 41)]:
+    for pv in (-3, R(-29, 10), R(-5, 2), -2, 0):
+        if no_extremum(kv, pv) and cond_N(kv, pv, which=(2,)):
+            neg.append((kv, pv, gk1(kv, pv)))
+print('   15 k<0 해 표본 수:', len(neg), ' g(k+1) 최솟값:', min(v for *_, v in neg) if neg else None)
+check(15, no_extremum(-1, -3) and cond_N(-1, -3, which=(2,)) and gk1(-1, -3) == -1, "(k≥0) 삭제 시 k=−1, f=x³−1(p=−3)이 조건을 만족, g(k+1)=g(0)=−1")
+ablation(15, "'(k≥0)' 삭제", [min(v for *_, v in neg)], ans15, 'k<0 경우')
+check(15, IT[15]['effect'] == '쉬워짐' and '2판(20회 1판 측정 9.0)' in IT[15]['note'], "2판 표기·effect 쉬워짐")
 # 원문 I73: 2x−k, g(1)=0 → k=2, p ≥ −√6, g(3) 최솟값 5−√6
-okk_o = [kv for kv in kgrid if no_extremum(kv, 0, m=2) and cond_N(kv, 0, m=2)]
+okk_o = [kv for kv in [R(i, 4) for i in range(0, 41)] if no_extremum(kv, 0, m=2) and cond_N(kv, 0, m=2)]
 pmin = sp.solve(sp.Eq(p**2, 6), p)
 check(15, okk_o == [2] and min(pmin) == -sp.sqrt(6) and orig_ans('I73') == '5-\\sqrt6', f'원문 I73: k = {okk_o}, p ≥ −√6, g(3)=5+p 최솟값 5−√6 = 원문 답 {orig_ans("I73")}')
 
