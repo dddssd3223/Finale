@@ -134,9 +134,10 @@ abl('(2)의 최댓값', f'필요(빼면 a의 값이 {good} 둘)')
 # 함수 f의 일차항 72 → 45 (원문 계수): f'의 근이 3, 5로 바뀌어 세 답이 모두 바뀜
 f45 = x ** 3 - 15 * x ** 2 + 45 * x
 gq = sp.expand(sp.diff(gfun(fx=f45), x))
-okq = [av for av in grid if not any(k == '극대' for _, k in extrema(gq.subs(a, av)))]
-t45 = (gq.subs({a: 0, x: 2}), max(okq) if okq else None)
-assert t45[0] != A1 and t45[1] != A2
+rq = sp.solve(sp.diff(f45, x), x)                              # 5±√10
+assert sp.expand(gq - sp.diff(f45, x) * (x ** 3 - a ** 3) / 3) == 0   # 같은 논법으로 a는 f'의 두 근
+t45 = (gq.subs({a: 0, x: 2}), max(rq, key=lambda v: float(v)))
+assert t45[0] != A1 and t45[1] != A2 and not t45[1].is_rational
 abl('f의 계수 72', f'필요(45이면 (1)(2)가 {t45})')
 # 이차항 계수 -15 → -12
 f12 = x ** 3 - 12 * x ** 2 + 72 * x
