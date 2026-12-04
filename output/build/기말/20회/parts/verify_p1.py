@@ -58,25 +58,19 @@ assert sum(-hG.subs(x, c) / 2 for c in solve(diff(hG, x), x)) == 11             
 aa = [r_ for r_ in solve(integrate(3*x**2 + 2*x, (x, -a, a)) - Rational(1, 4), a) if r_.is_real]; assert aa == [Rational(1, 2)]
 print('원문·뼈대 풀이 OK (M21=1, 학교식1=0, D12=5, M44=3, GEN090=11, I56 a=1/2 → 25)')
 
-# ===== 1번 =====
-x1 = t**3 - t**2 + 3*t; x2 = t**2 + t
-D = expand(x1 - x2); assert D == t**3 - 2*t**2 + 2*t
-for tv in [Rational(i, 20) for i in range(0, 200)]:
-    assert D.subs(t, tv) >= 0                                                                         # t≥0에서 P가 항상 앞(−8 경우 없음)
-times = sorted({r_ for r_ in solve(D - 4, t) + solve(D + 4, t) if r_.is_real and r_ >= 0}); assert times == [2]
-assert expand(D - 4 - (t - 2)*(t**2 + 2)) == 0
+# ===== 1번 (2판: 다시 만나는 시각) =====
+x1 = t**3 - t**2 + t; x2 = t**2 + t
+D = expand(x1 - x2); assert D == t**2*(t - 2) or expand(D - t**2*(t - 2)) == 0
+times = sorted({r_ for r_ in solve(D, t) if r_.is_real and r_ > 0}); assert times == [2]
 v1 = diff(x1, t); v2 = diff(x2, t)
-assert v1.subs(t, 2) == 11 and v2.subs(t, 2) == 5 and v1.subs(t, 2) > 0 and v2.subs(t, 2) > 0          # 둘 다 양수: '차'가 모호하지 않음
-val1 = v1.subs(t, 2) - v2.subs(t, 2); assert val1 == 6
+assert v1.subs(t, 2) == 9 and v2.subs(t, 2) == 5
+val1 = v1.subs(t, 2) - v2.subs(t, 2); assert val1 == 4
 w1a = v2.subs(t, 2); assert w1a == 5                                                                  # Q의 속도만
-w1b = diff(D, t, 2).subs(t, 2); assert w1b == 8                                                       # 가속도의 차
-chk(1, val1, [w1a, w1b])
-assert sorted({r_ for r_ in solve(D - 3, t) if r_.is_real and r_ >= 0}) != times
-print('ABLATION 1 거리 4: 필요(바꾸면 시각이 바뀜)')
+chk(1, val1, [w1a])
+print('ABLATION 1 출발한 후: 필요(빼면 t=0도 만나는 시각, 그때 차 0)')
+assert diff(D, t).subs(t, 0) == 0
 assert diff((t**3 - 4*t**2 + 5*t) - x2, t).subs(t, 2) != val1
 print('ABLATION 1 x1 식: 필요')
-print('ABLATION 1 t≥0: 필요(빼면 D=−4의 음의 실근 t를 따져야 함)')
-neg = [r_ for r_ in solve(D + 4, t) if r_.is_real]; assert neg and all(r_ < 0 for r_ in neg)
 
 # ===== 2번 =====
 f2 = 2*x**3 - 3*x**2 - 36*x + 7
