@@ -91,8 +91,9 @@ def orig_ans(key):
     return o[1]['①②③④⑤'.index(o[2])]
 
 
-# ================= 13번 (D36: (k,∞)에서 증가, f′(a)의 최솟값 0 → k) =================
-fp13 = x * (x**2 - 6 * x + 2 * a)          # b=0 ((가)에서 f′(0)=b=0)
+# ================= 13번 (D36: f=x⁴/4−8x³/3+ax²+bx, (k,∞)에서 증가, f′(a)의 최솟값 0 → k) =================
+f13 = R(1, 4) * x**4 - R(8, 3) * x**3 + a * x**2          # b=0 ((가)에서 f′(0)=b=0)
+fp13 = sp.diff(f13, x)
 
 
 def nonneg_after(qx, kv):
@@ -116,7 +117,7 @@ def allowed13(kv, av):
 
 
 def lower13(kv):
-    return R(9, 2) if kv <= 3 else (6 * kv - kv**2) / 2
+    return sp.Integer(8) if kv <= 4 else (8 * kv - kv**2) / 2
 
 
 # 하한 공식 확인(표본 k·a 전수)
@@ -126,40 +127,43 @@ for kv in samp_k:
     for av in [lower13(kv) + d for d in (-R(1, 7), 0, R(1, 7))]:
         if av != 0 and allowed13(kv, av) != (av >= lower13(kv)):
             bad.append((kv, av))
-check(13, not bad, f'(나)의 a 범위: k≤3이면 a≥9/2, k>3이면 a≥(6k−k²)/2 (표본 k=0..8 간격 1/2 정확 판정, 어긋남 {bad})')
-h13 = a**2 * (a - 4)
-check(13, sp.expand(fp13.subs(x, a) - h13) == 0, "f′(a) = a²(a−4)")
+check(13, not bad, f'(나)의 a 범위: k≤4이면 a≥8, k>4이면 a≥(8k−k²)/2 (표본 k=0..8 간격 1/2 정확 판정, 어긋남 {bad})')
+h13 = a**2 * (a - 6)
+check(13, sp.expand(fp13.subs(x, a) - h13) == 0 and sp.expand(fp13 - x * (x**2 - 8 * x + 2 * a)) == 0, "f′(x)=x(x²−8x+2a), f′(a) = a²(a−6)")
 
 
 def minfa(kv):
     """허용 a 집합 [L,∞)\\{0}에서 a²(a−4)의 최솟값(없으면 None)"""
     L = lower13(kv)
     cand = [h13.subs(a, L)] if L != 0 else []
-    if L < R(8, 3):
-        cand.append(h13.subs(a, R(8, 3)))
+    if L < 4:
+        cand.append(h13.subs(a, 4))
     if L == 0:
-        cand = [h13.subs(a, R(8, 3))]
+        cand = [h13.subs(a, 4)]
     return min(cand)
 
 
 grid13 = [R(i, 8) for i in range(0, 121)]          # k ∈ [0, 15], 간격 1/8
 sol13 = [kv for kv in grid13 if minfa(kv) == 0]
-check(13, sol13 == [4], f'k 격자 전수(0≤k≤15, 간격 1/8): f′(a)의 최솟값이 0인 k = {sol13}')
+check(13, sol13 == [6], f'k 격자 전수(0≤k≤15, 간격 1/8): f′(a)의 최솟값이 0인 k = {sol13}')
 # k의 이차방정식 쪽 정확 확인
-check(13, set(sp.solve(sp.Eq((6 * k - k**2) / 2, 4), k)) == {2, 4} and lower13(sp.Integer(2)) == R(9, 2), 'L(k)=4 ⇔ k=2, 4 이고 k=2는 k≤3이라 L=9/2')
-check(13, minfa(sp.Integer(2)) == R(81, 8) and minfa(sp.Integer(6)) == -R(256, 27), 'k=2 → 최솟값 81/8, k=6 → 하한 0(a>0)이라 a=8/3에서 −256/27')
+check(13, set(sp.solve(sp.Eq((8 * k - k**2) / 2, 6), k)) == {2, 6} and lower13(sp.Integer(2)) == 8, 'L(k)=6 ⇔ k=2, 6 이고 k=2는 k≤4라 L=8')
+check(13, minfa(sp.Integer(2)) == 128 and minfa(sp.Integer(8)) == -32, 'k=2 → 최솟값 128, k=8 → 하한 0(a>0)이라 a=4에서 −32')
 check(13, not any(allowed13(R(-i, 4), av) for i in range(1, 9) for av in (-3, 1, 5, 20)), 'k<0: 0을 품은 구간에서 증가하면 (가)와 모순(허용 a 없음)')
-ans13 = sp.Integer(4)
+ans13 = sp.Integer(6)
+check(13, ans13 != sp.Rational(orig_ans('D36')), f'정답 {ans13} ≠ 원문 답 {orig_ans("D36")}')
 ans_ok(13, ans13)
-w13a = min(sp.solve(sp.Eq((6 * k - k**2) / 2, 4), k))   # 꼭짓점 위치 확인 생략: k=2
-w13b = [kv for kv in sp.solve(sp.Eq((6 * k - k**2) / 2, 0), k) if kv > 3][0]   # 하한 대입만: L=0
-wrong_in(13, [w13a, w13b], 'k=2(꼭짓점 위치 미확인) · k=6(하한 0을 대입만)')
+w13a = min(sp.solve(sp.Eq((8 * k - k**2) / 2, 6), k))   # 꼭짓점 위치 확인 생략: k=2
+w13b = [kv for kv in sp.solve(sp.Eq((8 * k - k**2) / 2, 0), k) if kv > 4][0]   # 하한 대입만: L=0
+wrong_in(13, [w13a, w13b], 'k=2(꼭짓점 위치 미확인) · k=8(하한 0을 대입만)')
 check(13, IT[13]['effect'] == '어려워짐' and [IT[n]['effect'] for n in (14, 15, 16)].count('어려워짐') == 0, "effect '어려워짐'은 13–16 중 13번 하나")
 # 빼 보기
-ablation(13, '(가) 삭제', None, ans13, undef='b가 남아 f′(a)=a²(a−4)+b의 최솟값이 정해지지 않음')
+ablation(13, '(가) 삭제', None, ans13, undef='b가 남아 f′(a)=a²(a−6)+b의 최솟값이 정해지지 않음')
 ablation(13, '(나) 삭제', None, ans13, undef='a가 제한되지 않아 f′(a)의 최솟값이 없음(a→−∞)')
 # 원문 D36: (0,∞) → a≥9/2, f′(1)=2a−5 → 4
-check(13, (2 * R(9, 2) - 5) == orig_ans('D36') == 4 and allowed13(0, R(9, 2)) and not allowed13(0, R(9, 2) - R(1, 100)), f'원문 D36: f′(1)의 최솟값 4 = 원문 답 {orig_ans("D36")}')
+fo36 = x * (x**2 - 6 * x + 2 * a)
+chk = [av for av in [R(9, 2) + R(i, 20) for i in range(-10, 11)] if nonneg_after(fo36.subs(a, av), 0)]
+check(13, min(chk) == R(9, 2) and 2 * R(9, 2) - 5 == sp.Rational(orig_ans('D36')) == 4, f'원문 D36: a≥9/2, f′(1)의 최솟값 4 = 원문 답 {orig_ans("D36")}')
 
 # ================= 14번 (M54 v3_추가 1: 4f′(x)+24x−21 = f′(2x+1), [−1,1], k의 최댓값) =================
 h0 = x**3 - 3 * x**2 + 6 * x
@@ -204,14 +208,15 @@ w14a = B1[1]                                         # 대칭 갈래 누락
 w14b = rng((1 - 2 * x) - h0, -1, 1)[1]               # f(x)=1−2x로 혼동
 wrong_in(14, [w14a, w14b], 'g=2x+1만 9 · f(x)=1−2x로 혼동 13')
 # 빼 보기: 구간 [−1,1] → [0,1]
-ablation(14, '구간 [−1,1] → [0,1] (구간 끝이 일하는지)', [max(rng(x - h0.subs(x, 2 * x + 1), 0, 1)[1], rng(x - h0.subs(x, 1 - 2 * x), 0, 1)[1])], ans14)
+ablation(14, '구간 [−1,1] 삭제', None, ans14, undef='모든 실수 x에서 근을 찾으면 k=x−h(1−2x)가 모든 실수값을 가져 최댓값 없음')
+print('  (참고) 왼쪽 끝 −1: 습관 갈래 최댓값', B1[1], '/ [0,1]이면', rng(x - h0.subs(x, 2 * x + 1), 0, 1)[1], '— 정답은 오른쪽 끝 x=1에서 나옴')
 ablation(14, '역함수 방정식 삭제', None, ans14, undef='k를 정하는 조건이 없음')
 # 원문 M54: g=2x, 2−2x, [0,1] → m=−8, M=1, 65
 o1 = rng(x - h0.subs(x, 2 * x), 0, 1); o2 = rng(x - h0.subs(x, 2 - 2 * x), 0, 1)
 mo, Mo = min(o1[0], o2[0]), max(o1[1], o2[1])
 check(14, mo**2 + Mo**2 == orig_ans('M54') == 65, f'원문 M54: m={mo}, M={Mo}, m²+M²={mo**2 + Mo**2} = 원문 답 {orig_ans("M54")}')
 
-# ================= 15번 (J70 예상밖 1: x=at(t−c)(t−4), ∫₀⁴|v|=24, |x|의 최댓값 M의 최솟값) =================
+# ================= 15번 (J70 예상밖 1: x=at(t−c)(t−4), ∫₀⁴|v|=12, |x|의 최댓값 M의 최솟값) =================
 
 
 def heights(cv):
@@ -234,26 +239,25 @@ Ms = []
 for i in range(1, 80):
     cv = R(i, 20)
     h1, h2 = heights(cv)
-    av = 24 / (2 * (h1 + h2))                     # a>0, 거리 24가 되도록
+    av = 12 / (2 * (h1 + h2))                     # a>0, 거리 12가 되도록
     d_ = dist(av, cv)
     Ms.append((float(av * max(h1, h2)), cv, float(d_)))
-check(15, all(abs(m_[2] - 24) < 1e-9 for m_ in Ms), '모든 표본 c에서 a를 정하면 ∫|v|=2(h₁+h₂)=24 (부호 구간 적분으로 확인)')
+check(15, all(abs(m_[2] - 12) < 1e-9 for m_ in Ms), '모든 표본 c에서 a를 정하면 ∫|v|=2(h₁+h₂)=12 (부호 구간 적분으로 확인)')
 mn = min(Ms)
-check(15, abs(mn[0] - 6) < 1e-9 and mn[1] == 2 and all(m_[0] > 6 + 1e-9 for m_ in Ms if m_[1] != 2), f'c 격자 전수(간격 1/20): M의 최솟값 {mn[0]:.6f} (c={mn[1]})에서만')
-check(15, sp.expand((t * (t - 2) * (t - 4)).subs(t, 4 - t) + t * (t - 2) * (t - 4)) == 0, 'c=2: x(4−t) = −x(t) (점 (2,0)에 대하여 대칭) → h₁=h₂=6')
-check(15, max(m_[0] for m_ in Ms) < 12, f'c가 끝에 가까울수록 M → 12 (표본 최대 {max(m_[0] for m_ in Ms):.4f} < 12)')
-ans15 = sp.Integer(6)
+check(15, abs(mn[0] - 3) < 1e-9 and mn[1] == 2 and all(m_[0] > 3 + 1e-9 for m_ in Ms if m_[1] != 2), f'c 격자 전수(간격 1/20): M의 최솟값 {mn[0]:.6f} (c={mn[1]})에서만')
+check(15, sp.expand((t * (t - 2) * (t - 4)).subs(t, 4 - t) + t * (t - 2) * (t - 4)) == 0, 'c=2: x(4−t) = −x(t) (점 (2,0)에 대하여 대칭) → h₁=h₂=3')
+check(15, max(m_[0] for m_ in Ms) < 6, f'c가 끝에 가까울수록 M → 6 (표본 최대 {max(m_[0] for m_ in Ms):.4f} < 6)')
+ans15 = sp.Integer(3)
 ans_ok(15, ans15)
-wrong_in(15, [R(24, 2), R(24, 3)], '거리=2×최댓값 습관 12 · 세 운동 거리를 같게 8')
+wrong_in(15, [R(12, 2), R(12, 3)], '거리=2×최댓값 습관 6 · 세 운동 거리를 같게 4')
 # 빼 보기
-ablation(15, '∫|v|=24 삭제', None, ans15, undef='a가 정해지지 않아 M이 0에 한없이 가까워짐(최솟값 없음)')
+ablation(15, '∫|v|=12 삭제', None, ans15, undef='a가 정해지지 않아 M이 0에 한없이 가까워짐(최솟값 없음)')
 # 0<c<4 삭제: c가 구간 밖이면 봉우리 하나 → M = 12
 cv = 5
 base = t * (t - cv) * (t - 4)
 cr = [r_ for r_ in sp.Poly(sp.diff(base, t), t).nroots() if 0 < r_ < 4]
-Mout = 24 / 2
 check(15, len(cr) == 1, 'c=5(구간 밖): (0,4)에서 방향 전환 1번 → 거리 = 2M')
-ablation(15, "'0<c<4' 삭제(c=0 허용 포함)", [ans15, sp.Integer(12)], ans15, 'c가 0·4 이하·이상이면 M=12; c=0이면 x=at²(t−4)')
+ablation(15, "'0<c<4' 삭제(c=0 허용 포함)", [ans15, sp.Integer(6)], ans15, 'c가 0 이하·4 이상이면 봉우리 하나라 M=6; c=0이면 x=at²(t−4)')
 # 원문 J70: ㄱ 참, ㄴ 거짓(|x|≤1), ㄷ 참 → ③
 okJ = True
 for bv in [R(-1, 2), R(-1, 3), 0, 1, -3]:
