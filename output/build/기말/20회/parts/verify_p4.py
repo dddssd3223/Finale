@@ -10,7 +10,7 @@ ns = {}
 exec(open(os.path.join(HERE, 'p4.py'), encoding='utf-8').read(), ns)
 IT = ns['ITEMS']
 WANT = {13: 2, 14: 4, 15: 5, 16: 1}          # 분담표 13②·14④·15⑤·16① 그대로
-DBREF = {13: 'J1 후보_순위 5', 14: 'D45 학교식_예상 1', 15: 'I73 예상밖 2', 16: 'M58 후보_순위 2'}   # 15: 분담표 결합 1에서 바꿈(3판: 예상밖 2)
+DBREF = {13: 'J1 후보_순위 5', 14: 'D45 학교식_예상 1', 15: 'I73 예상밖 2', 16: 'M58 후보_순위 2'}   # 15: 분담표 결합 1에서 바꿈(예상밖 2)
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 NEED_COEF = {13: True, 14: True, 15: False, 16: True}
 BOX = {13: False, 14: True, 15: True, 16: True}
@@ -186,7 +186,7 @@ ablation(14, '(가) 삭제', None, ans14, undef=f'점대칭 삼차함수 (x−1)
 fo14 = (x + 2)**2 * (x - 7) + 2
 check(14, sp.diff(fo14, x).subs(x, 4) == 0 and fo14.subs(x, 8) == orig_ans('D45'), f'원문 D45: f(8) = {fo14.subs(x, 8)} = 원문 답 {orig_ans("D45")}')
 
-# ================= 15번 (I73 예상밖 2(3판): 3x−k, 증가·미분가능, (나) 둘째 적분식만, g(k+1)의 최솟값) =================
+# ================= 15번 (I73 예상밖 2(4판): 3x−k, 증가·미분가능, (나) g(x)=0의 실근 ≥ 1, g(k+1)의 최솟값) =================
 w1 = lambda tt: abs(tt * (tt - 1)) + tt * (tt - 1)
 w2 = lambda tt: abs((tt - 1) * (tt + 2)) - (tt - 1) * (tt + 2)
 
@@ -245,18 +245,32 @@ def gk1(kv, pv):
     return 1 + pv + 3 + 2 * kv
 
 
-# (나) 둘째 식만 → g(1) ≤ 0, k≥0·증가 → k ≥ 3 : k 격자 전수 (p=−3, 0)
+def cond_root(kv, pv, m=3):
+    """(나) 방정식 g(x)=0의 실근은 모두 1 이상: 직선 쪽 영점(x≤k에 있을 때)과 f의 근(x>k) 정확 계산"""
+    gg, fx = make_g(kv, pv, m)
+    zs = [sp.Rational(kv, m)] if sp.Rational(kv, m) <= kv else []
+    zs += [r_ for r_ in sp.Poly(sp.expand(fx), x).real_roots() if r_ > kv]
+    return len(zs) > 0 and all(z >= 1 for z in zs)
+
+
+def gk1(kv, pv):
+    """g(k+1) = f(k+1) = 1 + p + 3 + 2k"""
+    return 1 + pv + 3 + 2 * kv
+
+
+# (나) 영점 ≥ 1, k≥0·증가 → k ≥ 3 : k 격자 전수 (p=−3, 0)
 kgrid = [R(i, 4) for i in range(0, 41)]       # k ∈ [0, 10]
 for pv0 in (-3, 0):
-    okk = [kv for kv in kgrid if no_extremum(kv, pv0) and cond_N(kv, pv0, which=(2,))]
+    okk = [kv for kv in kgrid if no_extremum(kv, pv0) and cond_root(kv, pv0)]
     check(15, okk == [kv for kv in kgrid if kv >= 3], f'p={pv0}: k 격자 전수([0,10], 간격 1/4)에서 조건을 만족시키는 k = [3, ∞) (최소 {min(okk)})')
 pgrid = [R(i, 4) for i in range(-40, 41)]
 okp = [pv for pv in pgrid if no_extremum(3, pv)]
-check(15, okp == [pv for pv in pgrid if pv >= -3], '극값이 없는 p = [−3, ∞) (k와 무관)')
-check(15, sp.factor(3 * u**2 - 6 * u + 3) == 3 * (u - 1)**2, 'p=−3: f′=3(u−1)² ≥ 0 (극값 없음, 포함)')
-cands = [gk1(kv, pv) for kv in kgrid if kv >= 3 for pv in pgrid if pv >= -3]
-ans15 = min(cands)
-check(15, ans15 == 7 and gk1(3, -3) == 7 and cond_N(3, -3, which=(2,)), f'g(k+1)=4+p+2k의 최솟값 = {ans15} (k=3, p=−3)')
+check(15, okp == [pv for pv in pgrid if pv >= -3], 'x>k에서 증가하는 p = [−3, ∞) (k와 무관)')
+check(15, sp.expand(3 * u**2 - 6 * u + 3 - 3 * (u - 1)**2) == 0, 'p=−3: f′=3(u−1)² ≥ 0 (증가, 포함)')
+okkp = [(kv, pv) for kv in kgrid for pv in pgrid if no_extremum(kv, pv) and cond_root(kv, pv)]
+check(15, all(kv >= 3 and pv >= -3 for kv, pv in okkp), '(k,p) 격자 전수: 조건 ⇔ k≥3, p≥−3')
+ans15 = min(gk1(kv, pv) for kv, pv in okkp)
+check(15, ans15 == 7 and gk1(3, -3) == 7 and cond_root(3, -3), f'g(k+1)=4+p+2k의 최솟값 = {ans15} (k=3, p=−3)')
 ans_ok(15, ans15)
 w15a = 1 + (-3) + 3 + 3          # g(k)=k 습관: f = u³+pu²+3u+k
 w15b = gk1(2, -3)                # 영점 k/2 습관: k ≥ 2
@@ -264,17 +278,17 @@ wrong_in(15, [w15a, w15b], 'g(k)=k 습관 4 · 영점 k/2 습관 5')
 # 빼 보기
 okk0 = [kv for kv in kgrid if no_extremum(kv, -3)]
 ablation(15, '(나) 삭제', [min(gk1(kv, -3) for kv in okk0)], ans15, 'k=0까지 허용')
+check(15, all(cond_root(3, pv) for pv in (-4, -10, -100)), "'증가하고' 삭제 시 k=3에서 p=−4, −10, −100도 (나)를 만족(근이 모두 x>3)")
 ablation(15, "(가) '증가하고' 삭제", None, ans15, undef='p의 아래 제한이 없어 g(k+1)=4+p+2k의 최솟값이 없음')
-Pk = sp.Symbol('P')
 neg = []
 for kv in [-R(i, 20) for i in range(1, 41)]:
     for pv in (-3, R(-29, 10), R(-5, 2), -2, 0):
-        if no_extremum(kv, pv) and cond_N(kv, pv, which=(2,)):
+        if no_extremum(kv, pv) and cond_root(kv, pv):
             neg.append((kv, pv, gk1(kv, pv)))
 print('   15 k<0 해 표본 수:', len(neg), ' g(k+1) 최솟값:', min(v for *_, v in neg) if neg else None)
-check(15, no_extremum(-1, -3) and cond_N(-1, -3, which=(2,)) and gk1(-1, -3) == -1, "(k≥0) 삭제 시 k=−1, f=x³−1(p=−3)이 조건을 만족, g(k+1)=g(0)=−1")
-ablation(15, "'(k≥0)' 삭제", [min(v for *_, v in neg)], ans15, 'k<0 경우')
-check(15, IT[15]['effect'] == '쉬워짐' and '3판(2판 측정 8.1)' in IT[15]['note'], "2판 표기·effect 쉬워짐")
+check(15, no_extremum(-1, -3) and cond_root(-1, -3) and gk1(-1, -3) == -1, "'음이 아닌' 삭제 시 k=−1, f=x³−1(p=−3)이 조건을 만족, g(k+1)=g(0)=−1")
+ablation(15, "'음이 아닌' 삭제", [min(v for *_, v in neg)], ans15, 'k<0 경우')
+check(15, IT[15]['effect'] == '쉬워짐' and '4판(3판 측정 8.2)' in IT[15]['note'] and 'int' not in IT[15]['cond'][1][1], "4판 표기·effect 쉬워짐·(나)에 적분 없음")
 # 원문 I73: 2x−k, g(1)=0 → k=2, p ≥ −√6, g(3) 최솟값 5−√6
 okk_o = [kv for kv in [R(i, 4) for i in range(0, 41)] if no_extremum(kv, 0, m=2) and cond_N(kv, 0, m=2)]
 pmin = sp.solve(sp.Eq(p**2, 6), p)
