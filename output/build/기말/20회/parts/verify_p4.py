@@ -10,7 +10,7 @@ ns = {}
 exec(open(os.path.join(HERE, 'p4.py'), encoding='utf-8').read(), ns)
 IT = ns['ITEMS']
 WANT = {13: 2, 14: 4, 15: 5, 16: 1}          # 분담표 13②·14④·15⑤·16① 그대로
-DBREF = {13: 'J1 후보_순위 5', 14: 'D45 학교식_예상 1', 15: 'I73 예상밖 1', 16: 'M58 후보_순위 2'}   # 15: 분담표 결합 1에서 바꿈(보고)
+DBREF = {13: 'J1 후보_순위 5', 14: 'D45 학교식_예상 1', 15: 'I73 예상밖 2', 16: 'M58 후보_순위 2'}   # 15: 분담표 결합 1에서 바꿈(3판: 예상밖 2)
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 NEED_COEF = {13: True, 14: True, 15: False, 16: True}
 BOX = {13: False, 14: True, 15: True, 16: True}
@@ -186,7 +186,7 @@ ablation(14, '(가) 삭제', None, ans14, undef=f'점대칭 삼차함수 (x−1)
 fo14 = (x + 2)**2 * (x - 7) + 2
 check(14, sp.diff(fo14, x).subs(x, 4) == 0 and fo14.subs(x, 8) == orig_ans('D45'), f'원문 D45: f(8) = {fo14.subs(x, 8)} = 원문 답 {orig_ans("D45")}')
 
-# ================= 15번 (I73 예상밖 1: 3x−k, 극값을 갖지 않음, 원문 (나), g(4)의 값이 될 수 있는 15 이하 자연수의 개수) =================
+# ================= 15번 (I73 예상밖 2(3판): 3x−k, 증가·미분가능, (나) 둘째 적분식만, g(k+1)의 최솟값) =================
 w1 = lambda tt: abs(tt * (tt - 1)) + tt * (tt - 1)
 w2 = lambda tt: abs((tt - 1) * (tt + 2)) - (tt - 1) * (tt + 2)
 
@@ -264,7 +264,7 @@ wrong_in(15, [w15a, w15b], 'g(k)=k 습관 4 · 영점 k/2 습관 5')
 # 빼 보기
 okk0 = [kv for kv in kgrid if no_extremum(kv, -3)]
 ablation(15, '(나) 삭제', [min(gk1(kv, -3) for kv in okk0)], ans15, 'k=0까지 허용')
-ablation(15, "(가) '극값을 갖지 않는다' 삭제", None, ans15, undef='p의 아래 제한이 없어 g(k+1)=4+p+2k의 최솟값이 없음')
+ablation(15, "(가) '증가하고' 삭제", None, ans15, undef='p의 아래 제한이 없어 g(k+1)=4+p+2k의 최솟값이 없음')
 Pk = sp.Symbol('P')
 neg = []
 for kv in [-R(i, 20) for i in range(1, 41)]:
@@ -274,7 +274,7 @@ for kv in [-R(i, 20) for i in range(1, 41)]:
 print('   15 k<0 해 표본 수:', len(neg), ' g(k+1) 최솟값:', min(v for *_, v in neg) if neg else None)
 check(15, no_extremum(-1, -3) and cond_N(-1, -3, which=(2,)) and gk1(-1, -3) == -1, "(k≥0) 삭제 시 k=−1, f=x³−1(p=−3)이 조건을 만족, g(k+1)=g(0)=−1")
 ablation(15, "'(k≥0)' 삭제", [min(v for *_, v in neg)], ans15, 'k<0 경우')
-check(15, IT[15]['effect'] == '쉬워짐' and '2판(20회 1판 측정 9.0)' in IT[15]['note'], "2판 표기·effect 쉬워짐")
+check(15, IT[15]['effect'] == '쉬워짐' and '3판(2판 측정 8.1)' in IT[15]['note'], "2판 표기·effect 쉬워짐")
 # 원문 I73: 2x−k, g(1)=0 → k=2, p ≥ −√6, g(3) 최솟값 5−√6
 okk_o = [kv for kv in [R(i, 4) for i in range(0, 41)] if no_extremum(kv, 0, m=2) and cond_N(kv, 0, m=2)]
 pmin = sp.solve(sp.Eq(p**2, 6), p)
