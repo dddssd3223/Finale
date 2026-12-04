@@ -1,0 +1,26 @@
+{
+ "round": "20회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "20회-15": {
+   "hash": "1c11f80d806e",
+   "bunseok": false,
+   "key": "I73"
+  },
+  "20회-17": {
+   "hash": "0dab059ddeb6",
+   "bunseok": false,
+   "key": "J39"
+  }
+ }
+}
