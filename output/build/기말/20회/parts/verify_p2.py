@@ -35,8 +35,9 @@ for n, it in IT.items():
 assert [n for n in IT if '넓이' in IT[n]['body']] == [5] and [n for n in IT if '접' in IT[n]['body']] == [6]
 assert [n for n in IT if '실근' in IT[n]['body']] == [7]
 assert not any('수직선' in IT[n]['body'] or '속도' in IT[n]['body'] for n in IT)
-# 계수를 정하는 장치가 번호마다 다름: 5 지나는 점, 6 접선 기울기, 7 극소 위치, 8 정적분(함숫값 차)
-assert '지날 때' in IT[5]['body'] and '기울기가 \\(-1\\)' in IT[6]['body'] and '극소일 때' in IT[7]['body'] and 'f(1)-f(-1)' in IT[8]['body']
+# 계수 장치가 번호마다 다름: 5 기준선 교체(문자 없음), 6 접하는 직선의 기울기, 7 지나는 점, 8 정적분(함숫값 차)
+assert '상수' not in IT[5]['body'] and '기울기가 \\(-4\\)' in IT[6]['body'] and '지날 때' in IT[7]['body'] and 'f(1)-f(-1)' in IT[8]['body']
+assert not any('극소' in IT[n]['body'] or '극값' in IT[n]['body'] for n in (5, 6, 7))   # 10번의 '극값 위치로 계수'와 겹치지 않음
 
 def num(s_):
     s_ = re.sub(r'\\[dt]?frac\{?(\d+)\}?\{?(\d+)\}?', r'(\1)/(\2)', s_)
@@ -78,79 +79,75 @@ fI = Piecewise((x**4/4 - 2*x**2 + 3, x < -1), (x**2 + 2*x + R(9, 4), x <= 1), (x
 assert fI.subs(x, -2) + fI.subs(x, 2) == 2 and fI.subs(x, 1) == R(21, 4)
 
 # ===== 5번 =====
-f5 = x**3 - 3*x**2 + a*x - 2
-av = solve(f5.subs(x, 2) - 2, a); assert av == [4]
-F5 = f5.subs(a, 4)
+F5 = x**3 - 3*x**2 + 4*x - 2
 assert sp.factor(F5) == (x - 1)*(x**2 - 2*x + 2) and sp.factor(F5 - x) == (x - 2)*(x**2 - x + 1)
 assert nroots(F5) == [1] and nroots(F5 - x) == [2] and sp.discriminant(diff(F5, x), x) < 0   # 증가, 교점 하나씩
-# 둘러싸인 부분: 꼭짓점 (0,0),(1,0),(2,2) — 넓이를 격자 적분과 같은 정의(위 경계 − 아래 경계)로 확인
-top = x; bot = Piecewise((0, x <= 1), (F5, True))
+assert expand(F5 - ((x - 1)**3 + (x - 1))) == 0
 ans5 = integrate(x, (x, 0, 1)) + integrate(x - F5, (x, 1, 2)); assert ans5 == R(5, 4)
 # 다른 닫힌 부분이 없음: x<0에서 F5<x<0, x>2에서 F5>x>0
 assert all(F5.subs(x, v) < v < 0 for v in (-3, -1, R(-1, 10))) and all(F5.subs(x, v) > v > 0 for v in (R(21, 10), 3, 5))
 # 수치 검산(격자): 0≤x≤2에서 max(0, F5) ≤ y ≤ x 인 넓이
-xs = [R(2*i + 1, 4000) for i in range(4000)]
-approx = sum(max(0, min(v, v) - max(0, F5.subs(x, v))) for v in xs[:: 50]) * R(2, 4000) * 50
-assert abs(float(approx) - 1.25) < 0.01
+N = 4000
+approx = sum(max(0, float(v) - max(0.0, float(F5.subs(x, v)))) for v in (R(2*i + 1, N) for i in range(N))) * 2 / N
+assert abs(approx - 1.25) < 1e-3, approx
 w5a = integrate(2*x, (x, 0, 1)) + integrate(x - F5, (x, 1, 2)); assert w5a == R(7, 4)       # 원문 폭 2x 습관
 w5b = integrate(x - F5, (x, 0, 2)); assert w5b == 2                                          # x축 경계 무시
 chk(5, ans5, [w5a, w5b])
-for pt in ((2, 3), (2, 1)):
-    aa = solve(f5.subs(x, pt[0]) - pt[1], a)[0]
-    print(f'ABLATION 5 점 (2,2): 필요(점 {pt}이면 a={aa}, 곡선과 y=x의 교점이 (2,2)가 아니어서 도형이 바뀜)'); assert aa != 4
-print('ABLATION 5 x축: 필요(빼면 곡선과 y=x만으로는 한 점에서 만나 둘러싸인 부분이 없음)'); assert len(nroots(F5 - x)) == 1
+print('ABLATION 5 x축: 필요(빼면 곡선과 y=x는 한 점에서만 만나 둘러싸인 부분이 없음)'); assert len(nroots(F5 - x)) == 1
+print('ABLATION 5 직선 y=x: 필요(빼면 곡선과 x축도 한 점에서만 만나 둘러싸인 부분이 없음)'); assert len(nroots(F5)) == 1
 
 # ===== 6번 =====
-fF = t**3 + a*t**2 + 1
+fF = 3*t**3 + a*t**2 + 2
 F6 = integrate(fF, (t, 0, x))
-av6 = solve(diff(F6, x).subs(x, 1) + 1, a); assert av6 == [-3]
-F = F6.subs(a, -3); s6 = diff(F, x)
-assert expand(s6 - (x**3 - 3*x**2 + 1)) == 0
+av6 = solve(diff(F6, x).subs(x, 1) + 4, a); assert av6 == [-9]
+F = F6.subs(a, -9); s6 = diff(F, x)
+assert expand(s6 - (3*x**3 - 9*x**2 + 2)) == 0
 crit = nroots(diff(s6, x)); assert crit == [0, 2]
 assert diff(s6, x, 2).subs(x, 2) > 0 and diff(s6, x, 2).subs(x, 0) < 0     # t=2 극소, t=0 극대
-# x>0에서 기울기의 최솟값: 후보 t=2, 끝 t→0+ 는 1, ∞ 는 +∞
-mn = s6.subs(x, 2); assert mn == -3 and sp.limit(s6, x, 0, '+') > mn
+mn = s6.subs(x, 2); assert mn == -10 and sp.limit(s6, x, 0, '+') > mn
 assert all(s6.subs(x, R(i, 100)) >= mn for i in range(1, 1000))
-yint = lambda c_: F.subs(x, c_) - c_*s6.subs(x, c_)
-ans6 = yint(2); assert ans6 == 4 and F.subs(x, 2) == -2
-w6a = yint(0); assert w6a == 0                                       # t=0(극대·양수 아님)
-w6b = s6.subs(x, 2) - 2*s6.subs(x, 2); assert w6b == 3               # 접점 y좌표를 F'(2)로
+yint = lambda c_, FF=F, ss=s6: FF.subs(x, c_) - c_*ss.subs(x, c_)
+ans6 = yint(2); assert ans6 == 12 and F.subs(x, 2) == -8
+w6a = (F.subs(x, 2) - 4) - 2*s6.subs(x, 2); assert w6a == 8            # 상수항 적분 4 누락
+w6b = s6.subs(x, 2) - 2*s6.subs(x, 2); assert w6b == 10               # 접점 y좌표를 F'(2)로
+assert yint(0) == 0 and yint(1) not in (8, 9, 10, 11, 12)             # t=0·주어진 점 x=1은 선지 밖
 chk(6, ans6, [w6a, w6b])
-print('ABLATION 6 x좌표가 양수: 필요(빼면 기울기 t³−3t²+1이 −∞로 내려가 최솟값 없음)'); assert sp.limit(s6, x, -sp.oo) == -sp.oo
-for sv in (0, -2):
+print('ABLATION 6 x좌표가 양수: 필요(빼면 기울기 3t³−9t²+2가 −∞로 내려가 최솟값 없음)'); assert sp.limit(s6, x, -sp.oo) == -sp.oo
+for sv in (-3, -5):
     aa = solve(diff(F6, x).subs(x, 1) - sv, a)[0]; Fa = F6.subs(a, aa); sa = diff(Fa, x)
     cc = [r_ for r_ in sp.solve(diff(sa, x), x) if r_.is_real and r_ > 0]
     val = sp.nsimplify(Fa.subs(x, cc[0]) - cc[0]*sa.subs(x, cc[0])) if cc else None
-    print(f'ABLATION 6 기울기 -1: 필요(기울기 {sv}이면 a={aa}, y절편 {val})'); assert val != 4
+    print(f'ABLATION 6 기울기 -4: 필요(기울기 {sv}이면 a={aa}, y절편 {val})'); assert val != 12
 # 상수항을 문자로 두면 y절편이 소거됨(그래서 t² 계수에 문자) — 확인
-b_ = symbols('b'); Fb = integrate(t**3 - 3*t**2 + b_, (t, 0, x)); assert sp.simplify(Fb.subs(x, 2) - 2*diff(Fb, x).subs(x, 2)) == 4
+b_ = symbols('b'); Fb = integrate(3*t**3 - 9*t**2 + b_, (t, 0, x)); assert sp.simplify(Fb.subs(x, 2) - 2*diff(Fb, x).subs(x, 2)) == 12
 
 # ===== 7번 =====
 f7 = x**3 + a*x**2
-av7 = solve(diff(f7, x).subs(x, 4), a); assert av7 == [-6]
-H = f7.subs(a, -6); assert diff(H, x, 2).subs(x, 4) > 0
+av7 = solve(f7.subs(x, 1) + 5, a); assert av7 == [-6]
+H = f7.subs(a, -6); assert sp.factor(diff(H, x)) == 3*x*(x - 4)
 assert [H.subs(x, v) for v in (-2, 0, 4, 5)] == [-32, 0, -32, -25]
 def cnt7(kk, lo=-2, hi=5, h=H):
     return len([r_ for r_ in nroots(expand(h - kk)) if lo <= r_ <= hi])
-two = [kk for kk in range(-200, 200) if cnt7(kk) == 2]
-assert two == [-32] + list(range(-24, 0))
-assert cnt7(-25) == 3 and cnt7(0) == 1 and cnt7(-32) == 2 and cnt7(-33) == 0
-# 정수 아닌 k도 경계만 확인
-for kk in (R(-63, 2), R(-51, 2), R(-49, 2), R(-1, 2)):
+three = [kk for kk in range(-200, 200) if cnt7(kk) == 3]
+assert three == list(range(-31, -24))
+assert cnt7(-25) == 3 and cnt7(-32) == 2 and cnt7(-24) == 2 and cnt7(0) == 1 and cnt7(-33) == 0
+for kk in (R(-63, 2), R(-51, 2), R(-49, 2)):
     print('  k', kk, '근', cnt7(kk))
-ans7 = len(two); assert ans7 == 25
-w7a = len(range(-24, 0)); assert w7a == 24
-w7b = len(range(-25, 0)) + 1; assert w7b == 26
-w7c = len(range(-25, 1)) + 1; assert w7c == 27
-chk(7, ans7, [w7a, w7b, w7c])
-allR = [kk for kk in range(-200, 200) if len(nroots(expand(H - kk))) == 2]
-print('ABLATION 7 구간 -2≤x≤5: 필요(빼면 두 실근인 정수 k는', allR, ')'); assert len(allR) != 25
-for hi in (4, 6):
-    cc = len([kk for kk in range(-200, 200) if cnt7(kk, -2, hi) == 2])
-    print(f'ABLATION 7 오른끝 5: 필요(오른끝 {hi}이면 {cc}개)'); assert cc != 25
-for aa in (-5, -7):
-    cc = len([kk for kk in range(-400, 400) if cnt7(kk, -2, 5, f7.subs(a, aa)) == 2])
-    print(f'ABLATION 7 x=4에서 극소: 필요(a={aa}이면 {cc}개)'); assert cc != 25
+ans7 = len(three); assert ans7 == 7
+w7a = len(range(-31, -25)); assert w7a == 6                          # 오른끝 근 누락
+w7b = len(range(-32, -24)); assert w7b == 8                          # 닫힌 왼끝 높이 포함
+chk(7, ans7, [w7a, w7b])
+allR = [kk for kk in range(-200, 200) if len(nroots(expand(H - kk))) == 3]
+print('ABLATION 7 구간 -2≤x≤5: 필요(빼면 세 실근인 정수 k', len(allR), '개)'); assert len(allR) != 7
+for lo, hi in ((-2, 4), (-2, 6), (-1, 5), (-2, R(9, 2))):
+    cc = len([kk for kk in range(-200, 200) if cnt7(kk, lo, hi) == 3])
+    print(f'ABLATION 7 구간 끝: 필요([{lo}, {hi}]이면 {cc}개)'); assert cc != 7
+# 왼끝 x=-2는 높이가 극솟값과 같은 자리(예상밖 1의 함정 자리): 안으로 옮기면 답이 바뀌고, 바깥으로 옮기면 x<-2의 높이가 -32보다 낮아 답이 같다(구조상 그러함, 보고에 적음)
+cL = len([kk for kk in range(-200, 200) if cnt7(kk, -3, 5) == 3]); print(f'NOTE 7 왼끝을 -3으로 넓혀도 {cL}개(왼끝은 판단 자리, 구간 전체·오른끝·안쪽 이동은 일함)'); assert cL == 7
+for pt in ((1, -4), (1, -6)):
+    aa = solve(f7.subs(x, pt[0]) - pt[1], a)[0]
+    cc = len([kk for kk in range(-400, 400) if cnt7(kk, -2, 5, f7.subs(a, aa)) == 3])
+    print(f'ABLATION 7 점 (1,-5): 필요(점 {pt}이면 a={aa}, {cc}개)'); assert cc != 7
 
 # ===== 8번 =====
 outer = 4*x**3 - 16*x; mid = x + a
