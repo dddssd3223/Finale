@@ -14,7 +14,7 @@ txt = S2['body'] + ''.join(w for _, w in S2.get('cond', [])) + S2.get('after', '
 assert r"f(x)=x^3-15x^2+72x" in S2['body'] and r"g(x)=\int_a^x\{f(x)-f(t)\}\times t^2\,dt" in S2['body']
 assert r"\(a=0\)일 때, \(g'(2)\)" in S2['subs'][0][0]
 assert '극댓값을 갖지 않도록' in S2['subs'][1][0] and '최댓값' in S2['subs'][1][0]
-assert '극댓값을 갖지 않도록' in S2['subs'][2][0] and '최대일 때' in S2['subs'][2][0] and '극소가 되는' in S2['subs'][2][0]
+assert '극댓값을 갖지 않도록' in S2['subs'][2][0] and '최대일 때' in S2['subs'][2][0] and '극솟값' in S2['subs'][2][0]
 
 f = x ** 3 - 15 * x ** 2 + 72 * x
 W = lambda s: s ** 2                                    # 무게 함수 t^2
@@ -62,15 +62,25 @@ A2 = max(good); assert A2 == 6
 # (3)
 assert sp.expand(gp.subs(a, 6) - (x - 4) * (x - 6) ** 2 * (x ** 2 + 6 * x + 36)) == 0
 ex6 = extrema(gp.subs(a, 6)); assert ex6 == [(4, '극소')]
-A3 = ex6[0][0]; assert A3 == 4
-got = [sp.Integer(re.search(r'\\\((-?\d+)\\\)', s).group(1)) for s in S2['ans']]
-assert got == [A1, A2, A3] == [64, 6, 4], got
+xm = ex6[0][0]; assert xm == 4
+A3 = sp.simplify(g.subs(a, 6).subs(x, xm)); assert A3 == R(-352, 3)
+assert sp.integrate((f.subs(x, 4) - f.subs(x, t)) * t ** 2, (t, 6, 4)) == A3
+assert sp.expand(f - f.subs(x, 4) - (x - 4) ** 2 * (x - 7)) == 0 and f.subs(x, 4) == 112
+u = sp.symbols('u'); pu = sp.expand(u ** 2 * (u - 3) * (u + 4) ** 2)
+assert pu == u ** 5 + 5 * u ** 4 - 8 * u ** 3 - 48 * u ** 2 and sp.integrate(pu, (u, 0, 2)) == A3
+assert R(32, 3) + 32 - 32 - 128 == A3
+def parse(s_):
+    m = re.search(r'\\\((-?)\\dfrac\{(\d+)\}\{(\d+)\}\\\)', s_)
+    if m: return R(int(m.group(2)), int(m.group(3))) * (-1 if m.group(1) else 1)
+    return sp.Integer(re.search(r'\\\((-?\d+)\\\)', s_).group(1))
+got = [parse(s_) for s_ in S2['ans']]
+assert got == [A1, A2, A3] == [64, 6, R(-352, 3)], got
 print('S2 답 확인(파일의 ans와 계산값 일치), (2)의 a는 4, 6 둘뿐 → 최댓값 하나')
 
 # ---- 답이 서로 다르고 본문에 나온 수와 다름. 서답형1(p7.py)이 있으면 그 답과도 다름
 BODY = {int(v) for v in re.findall(r'\d+', txt)} | {0}
 ANS = {A1, A2, A3}
-assert len(ANS) == 3 and not (ANS & BODY), (ANS, BODY)
+assert len(ANS) == 3 and not (ANS & BODY) and xm not in BODY, (ANS, BODY)
 p7 = os.path.join(HERE, 'p7.py')
 if os.path.exists(p7):
     _p7 = {}; exec(open(p7).read(), _p7)
@@ -109,9 +119,13 @@ habit = extrema(sp.expand(fp * (x ** 2 + 1)))
 assert habit == [(4, '극대'), (6, '극소')]
 w2 = 4                                                          # x=4의 극대만 없애는 a
 # (3) x=a에서 극소라 봄 / (2)를 4로 잘못 구한 뒤 이어 풂
-w3a = 6; w3b = extrema(gp.subs(a, 4))[0][0]; assert w3b == 6
-assert A1 not in (w1a, w1b, w1c, w1d) and A2 != w2 and A3 not in (w3a, w3b)
-for wv in (r'\(0\)', r'\(96\)', r'\(192\)', r'\(432\)', r'\(4\)', r'\(6\)'): assert wv in Wt, wv
+w3a = g.subs(a, 6).subs(x, 6); assert w3a == 0                         # x=a에서 극소라 봄
+xb = extrema(gp.subs(a, 4))[0][0]; assert xb == 6
+w3b = sp.simplify(g.subs(a, 4).subs(x, xb)); assert w3b == R(-256, 3)  # (2)를 4로 틀리고 이어 풂
+w3c = sp.integrate((f.subs(x, 4) - f.subs(x, t)) * t ** 2, (t, 4, 6)); assert w3c == R(352, 3)   # 적분 방향 거꾸로
+w3d = 4                                                                 # 1판처럼 극소점을 답으로
+assert A1 not in (w1a, w1b, w1c, w1d) and A2 != w2 and A3 not in (w3a, w3b, w3c, w3d)
+for wv in (r'\(0\)', r'\(96\)', r'\(192\)', r'\(432\)', r'\(4\)', r'\(g(6)=0\)', r'-\dfrac{256}3', r'\(\dfrac{352}3\)'): assert wv in Wt, wv
 print('실수 경로 값이 모두 정답과 다름:', [w1a, w1b, w1c, w1d], [w2], [w3a, w3b])
 
 # ---- 원문 I63 직접 풀이: 8
