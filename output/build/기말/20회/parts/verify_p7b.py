@@ -9,12 +9,12 @@ S2 = ns['SITEMS']['S2']
 sys.path.insert(0, '/home/user/Finale/output/build/부교재_기말')
 import items_final as F
 
-# ---- 본문 수치가 파일과 같은지
+# ---- 본문 수치가 파일과 같은지 (본문의 상수 a를 이 스크립트에서는 기호 k로 둔다)
 cond = dict(S2['cond'])
 txt = S2['body'] + ''.join(w for _, w in S2['cond']) + S2.get('after', '') + ''.join(q for q, _ in S2['subs'])
-assert r"\int_1^x tf(t)\,dt+3\int_{-1}^x tg(t)\,dt=5x^4+8x^3+6x^2+k" in cond['가'] and cond['나'] == r"\(f(x)=xg'(x)\)"
-assert '상수 \\(k\\)' in S2['body'] and '두 다항함수' in S2['body']
-assert r"g(1)" in S2['subs'][0][0] and r"\int_0^3 f(x)\,dx" in S2['subs'][1][0] and r"\(k\)" in S2['subs'][2][0]
+assert r"\int_1^x tf(t)\,dt+3\int_{-1}^x tg(t)\,dt=5x^4+8x^3+6x^2+a" in cond['가'] and cond['나'] == r"\(f(x)=xg'(x)\)"
+assert '상수 \\(a\\)' in S2['body'] and '두 다항함수' in S2['body']
+assert r"g(1)" in S2['subs'][0][0] and r"\int_0^3 f(x)\,dx" in S2['subs'][1][0] and r"\(a\)" in S2['subs'][2][0]
 C, LO1, LO2, UP = 3, 1, -1, 3
 P = 5 * x ** 4 + 8 * x ** 3 + 6 * x ** 2
 
