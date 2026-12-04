@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# 17번 후보 A17 (J39 1판: v1=15t^2-14t-6, v2=2at-12, 0<=t<=2에서 Q가 움직인 거리 10,
-#  Q가 운동 방향을 바꾼 후에 두 점이 만남, t=2에서의 두 점 사이의 거리) 검증 · author='claude'
+# 17번 후보 A17 (J39 2판: v1=15t^2-30t+6, v2=2at-12, 0<=t<=2에서 Q가 움직인 거리 10,
+#  출발한 후 만나는 시각 중에 두 점의 운동 방향이 서로 다른 시각이 있음, t=3에서의 두 점 사이의 거리) 검증 · author='claude'
 import sympy as sp, os, re
 from fractions import Fraction
 t, a = sp.symbols('t a', real=True)
@@ -8,12 +8,12 @@ R = sp.Rational
 ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p5.py')).read(), ns)
 IT = ns['ITEMS'][17]
 
-v1 = 15*t**2 - 14*t - 6
+v1 = 15*t**2 - 30*t + 6
 v2 = 2*a*t - 12
 x1 = sp.integrate(v1, t); x2 = sp.integrate(v2, t)          # 원점 출발
-assert sp.expand(x1 - (5*t**3 - 7*t**2 - 6*t)) == 0 and sp.expand(x2 - (a*t**2 - 12*t)) == 0
+assert sp.expand(x1 - (5*t**3 - 15*t**2 + 6*t)) == 0 and sp.expand(x2 - (a*t**2 - 12*t)) == 0
 D = sp.expand(x1 - x2)
-assert sp.expand(D - t*(5*t**2 - (a + 7)*t + 6)) == 0
+assert sp.expand(D - t*(5*t**2 - (a + 15)*t + 18)) == 0
 
 
 def travel(vexpr, T):
@@ -26,18 +26,16 @@ def travel(vexpr, T):
 
 def meets(av):
     """출발한 후 만나는 시각 (양의 실근)"""
-    q = sp.Poly(5*t**2 - (av + 7)*t + 6, t)
+    q = sp.Poly(5*t**2 - (av + 15)*t + 18, t)
     return sorted(r for r in sp.real_roots(q) if r > 0)
 
 
 def cond_b(av):
-    """(나) 점 Q가 운동 방향을 바꾼 후에 만난다: av>0 이고 만나는 시각 가운데 6/av 보다 큰 것이 있다"""
-    if av <= 0: return False                      # Q는 방향을 바꾸지 않는다
-    turn = R(6) / av
-    return any(sp.N(r - turn, 50) > 0 for r in meets(av))
+    """(나) 출발한 후 만나는 시각 가운데 두 점의 운동 방향이 서로 다른(v1*v2<0) 시각이 있다"""
+    return any(sp.N((v1*v2).subs({a: av, t: r}), 50) < 0 for r in meets(av))
 
 
-def dist(av, T=2):
+def dist(av, T=3):
     return abs(D.subs({a: av, t: T}))
 
 
@@ -56,23 +54,28 @@ CAND = [av for av in [R(k, 4) for k in range(-80, 161)] if travel(v2.subs(a, av)
 assert CAND == [4, R(9, 2)], CAND
 print('(가): a<=3 → 7/2 (가정에 어긋남), a>3 → 4, 9/2 · 격자 전수(1/4 간격, -20..40):', CAND)
 
-# ---------- (나): 후보별 만나는 시각과 방향 전환 시각
-assert sp.factor(D.subs(a, 4)) == t*(t - 1)*(5*t - 6) and meets(4) == [1, R(6, 5)] and R(6, 4) == R(3, 2)
-assert sp.expand(D.subs(a, R(9, 2)) - R(1, 2)*t*(5*t - 4)*(2*t - 3)) == 0 and meets(R(9, 2)) == [R(4, 5), R(3, 2)] and R(6)/R(9, 2) == R(4, 3)
+# ---------- (나): 후보별 만나는 시각과 그 시각의 두 속도
+sg = lambda av, r: (sp.nsimplify(v1.subs(t, r)), v2.subs({a: av, t: r}))
+assert sp.expand(D.subs(a, 4) - t*(5*t - 9)*(t - 2)) == 0 and meets(4) == [R(9, 5), 2]
+assert sg(4, R(9, 5)) == (R(3, 5), R(12, 5)) and sg(4, 2) == (6, 4)
+assert sp.expand(D.subs(a, R(9, 2)) - R(1, 2)*t*(2*t - 3)*(5*t - 12)) == 0 and meets(R(9, 2)) == [R(3, 2), R(12, 5)]
+assert sg(R(9, 2), R(3, 2)) == (R(-21, 4), R(3, 2)) and sg(R(9, 2), R(12, 5)) == (R(102, 5), R(48, 5))
 assert not cond_b(4) and cond_b(R(9, 2))
-assert R(6, 5) < R(3, 2) and R(4, 3) < R(3, 2)
 SOL = [av for av in CAND if cond_b(av)]; assert SOL == [R(9, 2)]
-# (나) 는 a>30/7 과 같음(경계에서는 방향을 바꾸는 순간에 만남)
-assert sp.expand((5*t**2 - (a + 7)*t + 6).subs({a: R(30, 7), t: R(7, 5)})) == 0 and R(6)/R(30, 7) == R(7, 5)
-for av in [R(k, 28) for k in range(1, 600)]:
-    if av == R(30, 7): continue
-    assert cond_b(av) == (av > R(30, 7)), av
-print("(나): a=4 → 만나는 시각 1, 6/5 < 방향 전환 3/2 (불만족) · a=9/2 → 4/5, 3/2 > 방향 전환 4/3 (만족) · 일반적으로 a>30/7")
+# 두 후보 모두 만남은 Q 가 방향을 바꾼 뒤 → Q 만 보아서는 가려지지 않음(1판의 판단으로는 둘 다 통과)
+assert all(r > R(6)/av for av in CAND for r in meets(av))
+# P 의 방향 전환 시각은 무리수 1±√15/5, a=4 의 만나는 시각 9/5 는 그 바로 뒤
+tp = sorted(sp.solve(v1, t)); assert all(not x.is_rational for x in tp) and tp[1] < R(9, 5) < tp[1] + R(1, 20)
+# t=0 에서는 방향이 다름 → '출발한 후' 필요
+assert v1.subs(t, 0) * v2.subs(t, 0) < 0
+# 만나는 시각에 속도가 0 인 후보 없음(방향이 정해짐)
+assert all(sp.N((v1*v2).subs({a: av, t: r}), 30) != 0 for av in CAND for r in meets(av))
+print("(나): a=4 → 만나는 시각 9/5, 2 에서 (v1,v2)=(3/5,12/5),(6,4) 같은 방향(불만족) · a=9/2 → t=3/2 에서 (-21/4, 3/2) 다른 방향(만족)")
 
 # ---------- 답
 A0 = SOL[0]
-assert x1.subs(t, 2) == 0 and x2.subs({a: A0, t: 2}) == -6
-ANS = dist(A0); assert ANS == 6
+assert x1.subs(t, 3) == 18 and x2.subs({a: A0, t: 3}) == R(9, 2)
+ANS = dist(A0); assert ANS == R(27, 2)
 assert A0.q != 1                                     # 정답 a 는 정수가 아니다
 
 # ---------- 선지
@@ -86,21 +89,25 @@ assert len(set(ch)) == 5 and len({ch[i + 1] - ch[i] for i in range(4)}) == 1 and
 assert ch[IT['ans'] - 1] == ANS and IT['ans'] == 2
 for w in IT['wrongs']: assert w in IT['choices'] and val(w) != ANS
 # 본문 조건값(움직인 거리 10, 구간 끝 2)과 정답이 다름
-assert ANS not in (10, 2)
+body_nums = set(re.findall(r'\d+', IT['body'])); assert body_nums == {'0', '1', '2', '3', '6', '10', '12', '15', '30'} and ANS.q != 1
+assert all(val(c) != 10 for c in IT['choices'])       # 조건값 10 이 선지에 없음
+assert ANS not in (R(9, 2), 18, R(3, 2), R(12, 5), 4, R(7, 2))   # 풀이 중간값과 다름
 
 # ---------- 갈래 값·오답 경로
-assert dist(4) == 8 and '8' in IT['choices']                         # a=4 (정수 근, (나) 탈락)
-assert dist(R(7, 2)) == 10 and dist(R(17, 2)) == 10 and '10' in IT['choices']   # a=7/2 (가정 위반), 17/2 (습관)
+F = lambda x: Fraction(int(sp.Rational(x).p), int(sp.Rational(x).q))
+assert dist(4) == 18 and F(dist(4)) == ch[2]                          # a=4 (정수 근, (나) 탈락) → ③
+assert dist(R(7, 2)) == R(45, 2) and dist(R(17, 2)) == R(45, 2) and F(R(45, 2)) == ch[3]   # a=7/2 (가정 위반), 17/2 (습관) → ④
+assert [val(w) for w in IT['wrongs']] == [ch[2], ch[3]]
 habit = sorted(sp.solve(sp.Eq(sp.Abs(x2.subs(t, 2)), 10), a)); assert habit == [R(7, 2), R(17, 2)]
 assert travel(v2.subs(a, R(7, 2)), 2) == R(74, 7) and travel(v2.subs(a, R(17, 2)), 2) == R(314, 17)   # 둘 다 실제 거리는 10 이 아님
-assert meets(R(7, 2)) == [] and cond_b(R(17, 2))                      # 습관 풀이는 (나) 에서 17/2 를 남김 → 10
-assert dist(5) == 4 and dist(3) == 12                                 # 채운 값
+assert meets(R(7, 2)) == []                                           # 7/2 는 출발한 후 만나지 않음
+assert dist(5) == 9 and dist(3) == 27                                 # 채운 값
 # 습관 풀이·정수 짐작이 정답 a·정답 값에 닿지 않음
 assert A0 not in habit and all(dist(h) != ANS for h in habit)
 ints = [k for k in range(-20, 41) if travel(v2.subs(a, k), 2) == 10]; assert ints == [4] and dist(4) != ANS and not cond_b(4)
-# 선지에서 a 를 거꾸로 정할 수 없음: 값 4|a-6| 은 선지마다 a 가 둘
-assert sp.simplify(sp.Abs(D.subs(t, 2)) - 4*sp.Abs(a - 6)) == 0
-print('갈래 값: a=9/2 → 6(정답), a=4 → 8, a=7/2·17/2 → 10 · 정수 a 로 (가) 를 만족시키는 값은 4 뿐이고 (나) 에서 탈락')
+# 선지에서 a 를 거꾸로 정할 수 없음: 값 9|a-6| 은 선지마다 a 가 둘
+assert sp.simplify(sp.Abs(D.subs(t, 3)) - 9*sp.Abs(a - 6)) == 0
+print('갈래 값: a=9/2 → 27/2(정답), a=4 → 18, a=7/2·17/2 → 45/2 · 정수 a 로 (가) 를 만족시키는 값은 4 뿐이고 (나) 에서 탈락')
 
 # ---------- 원문 J39 확인
 u1 = 2*t**3 - 2*t; u2 = t**2 + 4*t
@@ -112,11 +119,13 @@ print('원문 답 20/3 확인')
 # ---------- 조건 빼 보기
 okb = [av for av in [R(k, 4) for k in range(1, 81)] if cond_b(av)]
 assert len({dist(av) for av in okb}) > 1
-print("ABLATION 17 '움직인 거리가 10': 필요(a>30/7인 모든 a가 남아 거리가 정해지지 않음)")
-assert sorted({dist(av) for av in CAND}) == [6, 8]
-print("ABLATION 17 '운동 방향을 바꾼 후에 만날 때': 필요(a=4도 남아 거리가 6, 8 둘)")
-anymeet = [av for av in CAND if meets(av)]; assert anymeet == CAND
-print("ABLATION 17 '운동 방향을 바꾼 후에'(만난다만 남김): 필요(a=4도 t=1, 6/5에서 만나 답이 하나가 아님)")
+print("ABLATION 17 '움직인 거리가 10': 필요(둘째 조건을 만족시키는 a가 여럿 남아 거리가 정해지지 않음)")
+assert sorted({dist(av) for av in CAND}) == [R(27, 2), 18]
+print("ABLATION 17 '운동 방향이 서로 다른 시각이 있을 때': 필요(a=4도 남아 거리가 27/2, 18 둘)")
+assert all(meets(av) for av in CAND)
+print("ABLATION 17 '운동 방향이 서로 다른'(만난다만 남김): 필요(a=4도 t=9/5, 2에서 만나 답이 하나가 아님)")
+assert all(v1.subs(t, 0) * v2.subs({a: av, t: 0}) < 0 for av in CAND)
+print("ABLATION 17 '출발한 후': 필요(t=0에서 두 점이 원점에 함께 있고 방향이 달라 a=4도 조건을 만족시키게 됨)")
 C3 = [av for av in [R(k, 4) for k in range(-80, 161)] if travel(v2.subs(a, av), 3) == 10]
 assert C3 != CAND
 print("ABLATION 17 구간 0<=t<=2: 필요(끝을 3으로 바꾸면 (가)를 만족시키는 a가 달라짐:", C3, ')')
