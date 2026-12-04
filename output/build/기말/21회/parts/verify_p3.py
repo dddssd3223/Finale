@@ -137,7 +137,7 @@ ok(factor(g10 - f10) == factor(-x*(x - 3)*(x**2 + x + A)), '10번 g−f=x(3−x)
 low = integrate(-f10, (x, 0, 3)); up = integrate(g10, (x, 0, 3))
 ok(low == Rational(189, 10) and sp.simplify(up - Rational(9, 2)*A) == 0, '10번 아래쪽 189/10(a와 무관), 위쪽 9a/2')
 aa = solve(sp.Eq(up, low), A)
-ok(aa == [Rational(21, 5)] and Rational(21, 5) > Rational(1, 4), '10번 a=21/5 (>1/4이라 두 곡선은 x=0, 3에서만 만남)')
+ok(aa == [Rational(21, 5)] and Rational(1, 4) < Rational(21, 5) < 5 and Rational(64, 15) < 5 and '0&lt;a&lt;5' in IT[10]['body'], '10번 a=21/5 (>1/4이라 두 곡선은 x=0, 3에서만 만남)')
 ok(all(f10.subs(x, t) <= 0 for t in [Rational(i, 10) for i in range(0, 31)]) and all(g10.subs({A: Rational(21, 5), x: t}) >= 0 for t in [Rational(i, 10) for i in range(0, 31)]), '10번 0≤x≤3에서 아래 곡선 ≤0 ≤ 포물선 (x축이 영역을 위·아래로 나눔)')
 chk(10, 15*Rational(21, 5))
 
@@ -153,8 +153,8 @@ def parts10(av):
 diffs = {av: parts10(av)[0] - parts10(av)[1] for av in [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 4, 4.2, 5, 8]}
 ok(all(d < 0 for av, d in diffs.items() if av < 4.2) and all(d > 0 for av, d in diffs.items() if av > 4.2) and abs(diffs[4.2]) < 1e-6, '10번 a>0에서 위쪽−아래쪽 넓이는 a=21/5에서만 0 (0<a≤1/4도 해 없음, 수치)')
 dn = [parts10(av)[0] - parts10(av)[1] for av in (-3.0, -2.0)]
-ok(dn[0] > 0 > dn[1], '10번 a<0이면 a∈(−3,−2)에 다른 이등분 해가 생김(수치) → 단서 a>0 필요')
-print('ABLATION 10 a>0: 필요(없으면 −3<a<−2에도 해가 있어 답이 정해지지 않음)')
+ok(dn[0] > 0 > dn[1], '10번 a<0이면 a∈(−3,−2)에 다른 이등분 해가 생김(수치) → 단서 0<a<5 필요(정답 21/5, 오답 64/15 모두 5 미만)')
+print('ABLATION 10 0<a<5: 필요(없으면 −3<a<−2에도 해가 있어 답이 정해지지 않음)')
 print('ABLATION 10 이등분: 필요(없으면 a가 정해지지 않음)')
 ok(15*solve(sp.Eq(up, integrate(-f10, (x, -1, 3))), A)[0] == 64, '10번 오답 64: 아래쪽을 −1≤x≤3으로 잡아 96/5 = 9a/2')
 # 원문: ∫₀¹(-x⁴+x−ax(1−x))=∫₀¹(ax(1−x)−x⁴+x³) → a=3/4
