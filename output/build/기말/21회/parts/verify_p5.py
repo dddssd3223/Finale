@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-# 17번 후보 A17 (J44 1판: v1=2t-12, v2=-3(t-1)(t-k), (가) 운동 방향이 같은 모든 시간 동안 P가 움직인 거리 20,
-#  (나) P가 방향을 바꾸는 시각에 Q의 위치가 양수, 0<=t<=5 에서 Q가 움직인 거리) 검증 · author='claude'
+# 17번 후보 A17 (J44 2판: v1=2t-16, v2=-3(t-1)(t-k), k>1,
+#  (가) 운동 방향이 같은 모든 시간 동안 P가 움직인 거리 24, (나) P가 방향을 바꾸기 전에 두 점이 다시 만남,
+#  t=3에서 두 점 사이의 거리) 검증 · author='claude'
 import sympy as sp, os, re
 from fractions import Fraction
 t, k = sp.symbols('t k', real=True)
@@ -8,15 +9,15 @@ R = sp.Rational
 ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p5.py')).read(), ns)
 IT = ns['ITEMS'][17]
 
-v1 = 2*t - 12
+v1 = 2*t - 16
 v2 = -3*(t - 1)*(t - k)
 x1 = sp.integrate(v1, (t, 0, t)); x2 = sp.integrate(v2, (t, 0, t))       # 원점 출발
-assert sp.expand(x1 - (t**2 - 12*t)) == 0
+assert sp.expand(x1 - (t**2 - 16*t)) == 0
 assert sp.expand(x2 - (-t**3 + R(3, 2)*(k + 1)*t**2 - 3*k*t)) == 0
+TP = 8                                                                   # P의 방향 전환 시각
 
 
 def travel(X, a, b):
-    """a<=t<=b 에서 위치 X(t)인 점이 움직인 거리(정확)"""
     V = sp.diff(X, t)
     rs = sorted(r for r in sp.real_roots(sp.Poly(V, t)) if a < r < b) if sp.Poly(V, t).degree() > 0 else []
     pts = [sp.nsimplify(a)] + rs + [sp.nsimplify(b)]
@@ -24,56 +25,60 @@ def travel(X, a, b):
 
 
 def same_dist(kv):
-    """(가)의 값: v1*v2>0 인 모든 시간 동안 P가 움직인 거리 (t>=0 전체, 끝은 유한)"""
+    """(가)의 값: v1*v2>0 인 모든 시간 동안 P가 움직인 거리"""
     w = v2.subs(k, kv)
-    br = sorted({sp.Integer(0), sp.Integer(1), sp.Integer(6)} | ({sp.nsimplify(kv)} if kv > 0 else set()))
+    br = sorted({sp.Integer(0), sp.Integer(1), sp.Integer(TP), sp.nsimplify(kv)})
     br.append(br[-1] + 5)
     tot = 0
     for a, b in zip(br, br[1:]):
-        m = (a + b) / 2
-        if (v1*w).subs(t, m) > 0:
+        if (v1*w).subs(t, (a + b)/2) > 0:
             tot += travel(x1, a, b)
-    # 마지막 끝 뒤로는 v1>0, v2<0 (반대 방향) → 유한
-    assert (v1*w).subs(t, br[-1]) < 0
+    assert (v1*w).subs(t, br[-1]) < 0                                    # 그 뒤로는 반대 방향
     return sp.nsimplify(tot)
 
 
+g = sp.expand((x2 - x1)/t)
+assert sp.expand(g - (-t**2 + (3*k + 1)/2*t + 16 - 3*k)) == 0
+assert g.subs(t, 0) == 16 - 3*k and sp.expand(g.subs(t, TP) - (9*k - 44)) == 0
+
+
 def cond_b(kv):
-    """(나) P가 방향을 바꾸는 시각(t=6)에 Q의 위치가 양수"""
-    return x2.subs({k: kv, t: 6}) > 0
+    """(나) 0<t<8 에서 x1=x2 (다시 만남)"""
+    return any(0 < r < TP for r in sp.real_roots(sp.Poly(g.subs(k, kv), t)))
 
 
-def ask(kv, T=5):
-    return travel(x2.subs(k, kv), 0, T)
+def gap(kv, T=3):
+    return abs((x1 - x2).subs({k: kv, t: T}))
 
 
-# ---------- (가): 경우별 식과 전수
-assert sp.integrate(-v1, (t, 0, 1)) == 11 and sp.integrate(-v1, (t, 1, 6)) == 25
-for kv in [R(-7), R(-1), R(-1, 3), R(0)]:
-    assert same_dist(kv) == 25
-for kv in [R(1, 4), R(1, 2), R(3, 4)]:
-    assert same_dist(kv) == 12*kv - kv**2 + 25
-assert same_dist(1) == 36
-for kv in [R(5, 4), R(2), R(3), R(9, 2), R(5), R(6), R(13, 2), R(8), R(9), R(12), R(20)]:
-    assert same_dist(kv) == 11 + (kv - 6)**2, kv
-assert sorted(sp.solve(12*k - k**2 + 25 - 20, k)) == sorted([6 - sp.sqrt(41), 6 + sp.sqrt(41)])
-assert all(not (0 < r < 1) for r in [6 - sp.sqrt(41), 6 + sp.sqrt(41)])
-assert sorted(sp.solve(11 + (k - 6)**2 - 20, k)) == [3, 9]
-CAND = [kv for kv in [R(j, 4) for j in range(-60, 121)] if same_dist(kv) == 20]
-assert CAND == [3, 9], CAND
-print('(가): k<=0 → 25, 0<k<1 → 6±√41 (어긋남), k=1 → 36, k>1 → 11+(k-6)^2=20 → k=3, 9 · 격자 전수(1/4 간격, -15..30):', CAND)
+# ---------- (가)
+assert sp.integrate(-v1, (t, 0, 1)) == 15
+for kv in [R(9, 8), R(2), R(3), R(5), R(15, 2), R(8), R(17, 2), R(11), R(15), R(30)]:
+    assert same_dist(kv) == 15 + (kv - 8)**2, kv
+assert sorted(sp.solve(15 + (k - 8)**2 - 24, k)) == [5, 11]
+CAND = [kv for kv in [R(j, 8) for j in range(9, 321)] if same_dist(kv) == 24]
+assert CAND == [5, 11], CAND
+print('(가): k>1 에서 거리 15+(k-8)^2=24 → k=5, 11 · 격자 전수(1/8 간격, 1<k<=40):', CAND)
 
 # ---------- (나)
-assert sp.expand(x2.subs(t, 6) - (36*k - 162)) == 0
-assert x2.subs({k: 3, t: 6}) == -54 and x2.subs({k: 9, t: 6}) == 162
-SOL = [kv for kv in CAND if cond_b(kv)]; assert SOL == [9]
-print('(나): x2(6)=36k-162 → k=3 에서 -54 (탈락), k=9 에서 162 (만족)')
+assert sp.expand(g.subs(k, 5) - (-t**2 + 8*t + 1)) == 0 and g.subs({k: 5, t: 0}) == 1 and g.subs({k: 5, t: 8}) == 1
+assert sorted(sp.solve(g.subs(k, 5), t)) == sorted([4 - sp.sqrt(17), 4 + sp.sqrt(17)]) and 4 + sp.sqrt(17) > 8
+assert sp.expand(g.subs(k, 11) - (-t**2 + 17*t - 17)) == 0 and g.subs({k: 11, t: 0}) == -17 and g.subs({k: 11, t: 8}) == 55
+assert not cond_b(5) and cond_b(11)
+SOL = [kv for kv in CAND if cond_b(kv)]; assert SOL == [11]
+# (나)만의 범위: 1<k<44/9 또는 k>16/3 (격자로 확인)
+for j in range(9, 321):
+    kv = R(j, 8)
+    if kv in (R(44, 9), R(16, 3)): continue
+    assert cond_b(kv) == ((1 < kv < R(44, 9)) or kv > R(16, 3)), kv
+assert not cond_b(R(44, 9)) and not cond_b(R(16, 3)) and R(44, 9) < 5 < R(16, 3)
+print('(나): g(0)=16-3k, g(8)=9k-44 · k=5 → g(0)=g(8)=1, 근 4±√17 (탈락) · k=11 → -17, 55 (만족) · (나)의 범위 1<k<44/9 또는 k>16/3')
 
 # ---------- 답
 K0 = SOL[0]
-X = x2.subs(k, K0); assert sp.expand(X - (-t**3 + 15*t**2 - 27*t)) == 0
-assert X.subs(t, 1) == -13 and X.subs(t, 5) == 115
-ANS = ask(K0); assert ANS == 141
+assert x1.subs(t, 3) == -39 and x2.subs({k: K0, t: 3}) == 36
+ANS = gap(K0); assert ANS == 75
+assert all(sp.simplify(gap(kv) - (9*kv + 51)/2) == 0 for kv in [2, 3, 5, 7, 9, 11, 13])
 
 # ---------- 선지
 def val(c):
@@ -85,31 +90,28 @@ ch = [val(c) for c in IT['choices']]
 assert len(set(ch)) == 5 and len({ch[i + 1] - ch[i] for i in range(4)}) == 1
 assert ch[IT['ans'] - 1] == ANS and IT['ans'] == 1
 for w in IT['wrongs']: assert w in IT['choices'] and val(w) != ANS
-assert all(c > 0 for c in ch)
-assert all(val(c) != 20 for c in IT['choices'])                     # 조건값 20 이 선지에 없음
+assert all(val(c) != 24 for c in IT['choices'])                     # 조건값이 선지에 없음
 
 # ---------- 갈래 값·오답 경로
-assert X.subs(t, 5) - X.subs(t, 1) == 128 == ch[1]                  # t=1 이전을 빠뜨림 → ②
-assert X.subs(t, 5) - X.subs(t, 0) == 115 == ch[2]                  # 움직인 거리=위치 변화(습관) → ③
-assert X.subs(t, 5) + X.subs(t, 1) == 102 == ch[3]                  # 채운 값
-assert ask(3) == 28 and 28 not in ch                                # (나)에서 탈락하는 k=3
-# 원문 습관(Q의 속도가 0 이상인 시간 동안 P가 움직인 거리)으로는 k 가 정해지지 않음/답과 다름
-orig_q = lambda kv: travel(x1, 1, kv) if kv > 1 else None
-assert orig_q(9) == 34 and orig_q(3) == 16
-print('갈래 값: k=9 → 141(정답), k=3 → 28 (선지 없음), 습관(위치 변화) 115, t=1 이전 빠뜨림 128')
+assert gap(5) == 48 == ch[3]                                          # (나) 탈락 후보 → ④
+orig = [kv for kv in [R(j, 8) for j in range(9, 321)] if travel(x1, 1, kv) == 24]   # 원문 원리 습관(Q>=0 인 [1,k])
+assert orig == [3] and gap(3) == 39 == ch[4]                          # → ⑤
+assert gap(9) == 66 and gap(7) == 57                                  # 채운 값
+assert same_dist(8) == 15
+print('갈래 값: k=11 → 75(정답), k=5 → 48(④, (나) 탈락), 원문 원리 습관 k=3 → 39(⑤)')
 
 # ---------- 우회로 점검
-# ① 정수 짐작: (나)만으로 k>9/2, 첫 정수 k=5 → 39 (선지 아님); (가)의 정수 후보 3 → 28 (선지 아님)
-rng = sp.solve(36*k - 162 > 0, k); assert str(rng) in ('(9/2 < k) & (k < oo)', '(k > 9/2) & (k < oo)', '9/2 < k')
-assert ask(5) == 39 and ask(5) not in ch and ask(6) not in ch and ask(7) not in ch
-# ② 범위 논법: k>9/2 에서 묻는 값의 범위에 선지가 둘 이상
-for kv in [R(9, 2) + R(1, 100), R(19, 4), R(5), R(6), R(8), R(9), R(15)]:
-    assert ask(kv) > 26
-assert all(sp.simplify(ask(kv) - (51*kv - 177)/2) == 0 for kv in [5, 6, 9, 12])
-assert sum(1 for c in ch if c > 26) >= 2
-# ③ 구간 끝 일치: 묻는 시각 5 가 조건에 나오는 시각(0, 1, 6, 후보 3, 9)과 다름
-assert 5 not in (0, 1, 6, 3, 9)
-print('우회로: 정수 짐작 k=5 → 39(선지 없음), 범위 k>9/2 → 값>26(선지 5개 모두 안), 묻는 시각 5 는 조건 시각과 다름')
+# 선지 소거: (가)만의 후보 값이 모두 선지 → (나)를 건너뛸 수 없음
+assert sorted(gap(kv) for kv in CAND) == [48, 75] and all(Fraction(int(gap(kv))) in ch for kv in CAND)
+# ① 정수 짐작: (나)의 범위 각 갈래의 첫 정수 2, 6 → 선지 아님
+assert gap(2) == R(69, 2) and gap(6) == R(105, 2) and all(Fraction(gap(kv).p, gap(kv).q) not in ch for kv in (2, 6))
+# ② 범위 논법: (나)만으로 값의 범위 (30, 95/2) ∪ (99/2, ∞) → 선지 넷
+lo1, hi1, lo2 = (9*1 + 51)/R(2), (9*R(44, 9) + 51)/R(2), (9*R(16, 3) + 51)/R(2)
+assert (lo1, hi1, lo2) == (30, R(95, 2), R(99, 2))
+inr = [c for c in ch if lo1 < c < hi1 or c > lo2]; assert len(inr) == 4 and 48 not in inr
+# ③ 구간 끝 일치: 묻는 시각 3 은 조건 시각(0, 1, 8, 후보 5, 11)과 다름
+assert 3 not in (0, 1, TP, 5, 11)
+print('우회로: 선지 소거 (가) 후보 값 48, 75 모두 선지 · 정수 짐작 k=2,6 → 69/2, 105/2(선지 없음) · 범위 (나)만 → 선지 넷 · 묻는 시각 3 은 조건 시각 아님')
 
 # ---------- 원문 J44 확인
 C = sp.symbols('C')
@@ -117,21 +119,18 @@ u2 = sp.integrate(1 - 2*t, t) + C
 T = sp.symbols('T', positive=True)
 assert sp.solve(sp.integrate(3*t**2 + 1, (t, 0, T)) - 10, T) == [2]
 Cv = sp.solve(u2.subs(t, 2), C)[0]; assert Cv == 2
-p1 = sp.integrate(3*t**2 + 1, (t, 0, 3)); q1 = sp.integrate(u2.subs(C, Cv), (t, 0, 3))
-assert abs(p1 - q1) == R(57, 2)
+assert abs(sp.integrate(3*t**2 + 1, (t, 0, 3)) - sp.integrate(u2.subs(C, Cv), (t, 0, 3))) == R(57, 2)
 print('원문 답 57/2 확인')
 
 # ---------- 조건 빼 보기
-okb = [kv for kv in [R(j, 2) for j in range(10, 40)] if cond_b(kv)]
-assert len({ask(kv) for kv in okb}) > 1
-print("ABLATION 17 (가) '운동 방향이 같은 시간 동안 P가 움직인 거리 20': 필요((나)만으로는 k>9/2 라 값이 정해지지 않음)")
-assert sorted({ask(kv) for kv in CAND}) == [28, 141]
-print("ABLATION 17 (나) 'P가 방향을 바꾸는 시각에 Q의 위치가 양수': 필요(k=3 도 남아 값이 28, 141 둘)")
-# (가)를 원문식(Q의 속도가 0 이상인 시간)으로 바꾸면: k>1 에서 [1,k] 동안 P의 거리 = 20
-alt = [kv for kv in [R(j, 4) for j in range(5, 121)] if travel(x1, 1, kv) == 20]
-assert alt != CAND
-print("ABLATION 17 '운동 방향이 서로 같은'(→Q의 속도가 0 이상): 필요(후보가 달라짐:", alt, ')')
-alt2 = [kv for kv in [R(j, 4) for j in range(-60, 121)] if same_dist(kv) == 12]
-assert alt2 == [5, 7] and cond_b(5) and cond_b(7)
-print('ABLATION 17 거리 20: 필요(12이면 k=5, 7 이 (나)도 함께 만족시켜 답이 하나가 아님)')
+okb = [kv for kv in [R(j, 2) for j in range(3, 40)] if cond_b(kv)]
+assert len({gap(kv) for kv in okb}) > 1
+print("ABLATION 17 (가) '운동 방향이 같은 시간 동안 P가 움직인 거리 24': 필요((나)만으로는 k가 범위로만 정해짐)")
+assert sorted({gap(kv) for kv in CAND}) == [48, 75]
+print("ABLATION 17 (나) 'P가 방향을 바꿀 때까지 다시 만나는 시각이 있다': 필요(k=5 도 남아 값이 48, 75 둘)")
+assert orig != CAND
+print("ABLATION 17 '운동 방향이 서로 같은'(→Q의 속도가 0 이상): 필요(k=3 이 되어 값이 39)")
+allm = [kv for kv in CAND if any(r > 0 for r in sp.real_roots(sp.Poly(g.subs(k, kv), t)))]
+assert allm == CAND
+print("ABLATION 17 '점 P가 운동 방향을 바꿀 때까지': 필요(빼면 k=5 도 t=4+√17 에서 다시 만나 답이 하나가 아님)")
 print('ALL OK')
