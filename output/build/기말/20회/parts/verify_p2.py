@@ -149,42 +149,35 @@ for pt in ((1, -4), (1, -6)):
     cc = len([kk for kk in range(-400, 400) if cnt7(kk, -2, 5, f7.subs(a, aa)) == 3])
     print(f'ABLATION 7 점 (1,-5): 필요(점 {pt}이면 a={aa}, {cc}개)'); assert cc != 7
 
-# ===== 8번 =====
-outer = 4*x**3 - 16*x; mid = x + a
-av8 = solve(integrate(mid, (x, -1, 1)) - 2, a); assert av8 == [1]
-M8 = mid.subs(a, 1)
-# 연속 조건으로 f 구성: f(-2)=-2 기준
-C1 = symbols('C1'); fL = integrate(outer, x) + C1
-c1 = solve(fL.subs(x, -2) + 2, C1)[0]; fL = fL.subs(C1, c1)
-fM = integrate(M8, (x, -1, x)) + fL.subs(x, -1)
+# ===== 8번 (2판) =====
+outer = 4*x**3 - 16*x; mid = 2*x + a
+av8 = solve(integrate(mid, (x, -1, 1)) - 4, a); assert av8 == [2]
+M8 = mid.subs(a, 2)
+fM = integrate(M8, (x, 0, x)) + 6                                      # f(0)=6
+fL = integrate(outer, (x, -1, x)) + fM.subs(x, -1)
 fR = integrate(outer, (x, 1, x)) + fM.subs(x, 1)
 f8 = Piecewise((fL, x <= -1), (fM, x <= 1), (fR, True))
-assert fM.subs(x, 1) - fL.subs(x, -1) == 2                           # 조건 f(1)−f(−1)=2
+assert fM.subs(x, 1) - fM.subs(x, -1) == 4
 fp = lambda v: outer.subs(x, v) if abs(v) > 1 else M8.subs(x, v)
-# 부호 표: 극대는 x=1 하나, x=−1은 극값 아님
 sg = lambda v: sp.sign(fp(v))
 assert [sg(v) for v in (-3, R(-3, 2), R(-1, 2), R(1, 2), R(3, 2), 3)] == [-1, 1, 1, 1, -1, 1]
 assert sg(R(-101, 100)) == 1 and sg(R(-99, 100)) == 1                 # x=−1 양쪽 양수
 assert sg(R(99, 100)) == 1 and sg(R(101, 100)) == -1                  # x=1 양 → 음
-ext_max = [1]
 ans8 = f8.subs(x, 1); assert ans8 == 9
-# 격자로 극대 확인
 grid = [R(i, 50) for i in range(-200, 201)]
 vals = [f8.subs(x, v) for v in grid]
 lmax = [grid[i] for i in range(1, len(grid) - 1) if vals[i] > vals[i - 1] and vals[i] > vals[i + 1]]
 assert lmax == [1], lmax
-assert f8.subs(x, -2) == -2 and f8.subs(x, 2) == 0
-w8 = f8.subs(x, -1); assert w8 == 7                                  # x=−1을 극대로
+w8 = 6 + integrate(2*x + 4, (x, 0, 1)); assert w8 == 11               # ∫를 a로(구간 길이 누락) → a=4
 chk(8, ans8, [w8])
-for cond, (A_, B_) in (('f(1)-f(-1)=2', (4, -2)), ('f(-2)=-2', (2, 0))):
+for cond, (A_, B_) in (('f(1)-f(-1)=4', (6, 6)), ('f(0)=6', (4, 5))):
     a_ = solve(integrate(mid, (x, -1, 1)) - A_, a)[0]
-    v = B_ + integrate(outer, (x, -2, -1)) + A_
+    v = B_ + integrate(mid.subs(a, a_), (x, 0, 1))
     print(f'ABLATION 8 {cond}: 필요(바꾸면 a={a_}, f(1)={v})'); assert v != 9
-# a를 다르게 두면 극값 구조가 바뀜(가운데 조각의 근이 (−1,1) 안으로) — a=1/2이면 x=−1/2에서 극소가 생김
-assert sp.solve(mid.subs(a, R(1, 2)), x) == [R(-1, 2)]
 
 # ===== 이웃 번호 원문 확인용: 원문 정답 =====
 assert [IT[n]['ans'] for n in (5, 6, 7, 8)] == [1, 5, 2, 3]
+assert 'f(0)=6' in IT[8]['body'] and '미분가능' not in IT[8]['body']   # 2판: 기준점 f(0), 경계 미분가능 장치(15번)와 겹치지 않음
 print('공차 1 문항:', D1)
 assert len(D1) >= 1, D1
 print('ALL OK')
