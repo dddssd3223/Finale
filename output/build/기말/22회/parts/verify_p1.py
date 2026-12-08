@@ -101,16 +101,13 @@ assert M2 != val2
 v3 = -3*t**2 + 12*t + 15
 assert sp.factor(v3) == sp.factor(-3*(t - 5)*(t + 1))
 D3 = integrate(v3, (t, 0, t)); assert expand(D3 - (-t**3 + 6*t**2 + 15*t)) == 0
-meet = [r for r in solve(D3, t) if r.is_real and r > 0]; assert len(meet) == 1 and sp.simplify(meet[0] - (3 + 2*sp.sqrt(6))) == 0
-T = meet[0]
-assert all(D3.subs(t, Rational(i, 100)) > 0 for i in range(1, int(T * 100)))                          # 다시 만날 때까지 P가 앞(거리 = 위치 차)
-cand = [D3.subs(t, 0), sp.expand(D3.subs(t, T))] + [D3.subs(t, r) for r in solve(v3, t) if 0 < r < T]
-val3 = sp.Max(*cand); assert val3 == 100 and D3.subs(t, 5) == 100
+kk = [r for r in solve(v3, t) if r > 0]; assert kk == [5]                                           # 속도가 같아지는 시각 k(k>0) 하나
+val3 = Abs(D3.subs(t, 5)); assert val3 == 100                                                         # 거리 = |위치 차|
 w3 = integrate(v3, (t, -1, 5)); assert w3 == 108                                                     # 음수 근 -1부터 적분
 assert integrate(v3, (t, 0, 2)) == 46 and sp.Max(*[v3.subs(t, r) for r in (2,)]) == 27              # 속도 차의 꼭짓점 t=2를 쓴 값 46·27은 선지 밖
 chk(3, val3, [w3])
-assert abs(D3.subs(t, 10)) > val3
-print('ABLATION 3 다시 만날 때까지: 필요(빼면 t→∞에서 거리가 한없이 커져 최댓값 없음)')
+assert [r for r in solve(v3, t)] == [-1, 5] and Abs(D3.subs(t, -1)) != val3
+print('ABLATION 3 k>0: 필요(빼면 t=-1도 후보, t>=0 밖이지만 거리 7로 답이 갈림)')
 D3b = integrate(-3*t**2 + 12*t, (t, 0, t)); assert D3b.subs(t, 4) != val3
 print('ABLATION 3 상수항 15: 필요(빼면 t=4에서 32)')
 print('ABLATION 3 동시에 원점 출발: 필요(출발 위치가 다르면 위치 차에 상수가 더해져 값 바뀜)')
