@@ -24,7 +24,7 @@ for w_ in ('오직', '<img', '<br', '<div', 'style=', '값의 합', '모든', r'
 for m_ in re.findall(r'\\\(.*?\\\)|\\\[.*?\\\]', full, re.S):
     assert '<' not in m_ and '>' not in m_, m_
 assert it['body'].rstrip().endswith('값은?') and r'y=x^3-3x^2-9x+10' in it['body'] and r'f(|x|)=t' in it['body'] and r'\(f(-1)\)의 값은?' in it['body']
-assert r'\lim_{t\to 2+}g(t)-\lim_{t\to 2-}g(t)=2' in it['cond'][0][1] and r'g(t)=6' in it['cond'][1][1]
+assert r'\lim_{t\to 2+}g(t)-\lim_{t\to 2-}g(t)=2' in it['cond'][0][1] and r'g(t)=4' in it['cond'][1][1]
 
 # ---------- 공통: 방정식 f(|x|)=t의 서로 다른 실근의 개수 (정확 계산) ----------
 def make(fx):
@@ -65,7 +65,7 @@ fp0 = sp.expand(sp.diff(fa, x).subs(x, 0)); assert sp.expand(fp0 - 3*(A - 1)*(A 
 def setup(av, v=2, jump=2):
     fv, g, lim, cps, levels, gmax = make(fa.subs(A, av))
     cG = lambda: lim(v, 1) - lim(v, -1) == jump
-    cN = lambda: gmax() >= 6 and any(g(t) == 6 for t in [ (levels()[i] + levels()[i+1])/2 for i in range(len(levels()) - 1)] + levels())
+    cN = lambda: any(g(t) == 4 for t in [(levels()[i] + levels()[i+1])/2 for i in range(len(levels()) - 1)] + levels() + [levels()[0] - 1, levels()[-1] + 1])
     return fv, g, cG, cN, gmax
 Qx = sp.expand(fa.subs(x, -1))                  # 묻는 값 f(-1): a의 삼차식
 assert sp.degree(Qx, A) == 3 and sp.expand(Qx - (U**3 - 3*U**2 - 6*U + 13).subs(U, -1 - A)) == 0
@@ -78,7 +78,8 @@ for av in [R(i, 6) for i in range(-48, 49)]:
     for c in pos:
         if fv(c) != fv(0):
             assert lim(fv(c), 1) - lim(fv(c), -1) == (4 if sp.diff(fa, x, 2).subs({A: av, x: c}) > 0 else -4), av
-    assert (gmax() >= 6) == (av - 1 > 0), av      # (나) ⇔ 두 극점이 모두 오른쪽
+    lv = levels(); has4 = any(g(t) == 4 for t in [(lv[i] + lv[i+1])/2 for i in range(len(lv) - 1)] + lv + [lv[0] - 1, lv[-1] + 1])
+    assert has4 == (av + 3 > 0), av      # (나) ⇔ 극소점이 y축 오른쪽
 # 정확 후보: (가)의 높이 2가 f(0) · 극댓값 · 극솟값 중 하나
 EX = set()
 for e in (f0 - 2, fa.subs(x, A - 1) - 2, fa.subs(x, A + 3) - 2):
@@ -116,7 +117,7 @@ br = {av: Qx.subs(A, av) for av in (2, -1, -4)}
 assert br[-1] == 13 and br[-4] == -5 and CH.index(br[-1]) == 4 and CH.index(br[-4]) == 2
 # a=-1: f(0)=2이지만 f'(0)<0(봉우리) → (가)의 차 -2
 fv, g, cG, cN, gm = setup(sp.Integer(-1)); assert fv(0) == 2 and fp0.subs(A, -1) < 0 and not cG() and setup(sp.Integer(-1), jump=-2)[2]()
-# a=-4: (가) 통과, 극점 -5, -1 모두 왼쪽 → g<=3, (나) 실패
+# a=-4: (가) 통과, 극점 -5, -1 모두 왼쪽 → g<=3, g=4 불가, (나) 실패
 fv, g, cG, cN, gm = setup(sp.Integer(-4)); assert cG() and not cN() and gm() == 2
 # 두 탈락 갈래를 서로 다른 판정이 버림, 첫 갈래(가장 작은 절댓값 정수근 -1)는 오답
 assert min((2, -1, -4), key=abs) == -1 and -1 != aA
@@ -126,10 +127,11 @@ print('갈래: a=-1(먼저 잡힘, 봉우리라 (가)가 버림) → ⑤ / a=-4(
 Q = lambda av: Qx.subs(A, av)
 # ① 정수 짐작: 작은 정수 a 중 조건을 만족하는 것은 2뿐(0, 1, 3 등은 (가) 실패)
 assert [av for av in range(-6, 7) if setup(sp.Integer(av))[2]() and setup(sp.Integer(av))[3]()] == [2]
-# ② 범위 논법: (가)·(나)에서 a>1, Q는 감소하고 Q(1)=5 → 선지 13만 지워짐
+# ② 범위 논법: (나)만으로는 a>-3, 이 범위에서 Q의 최댓값이 13보다 커서 지워지는 선지 없음 (a>1로 좁히려면 (가)의 판정까지 필요)
 dQ = sp.diff(Qx, A); assert all(dQ.subs(A, R(i, 4)) < 0 for i in range(5, 200))
 assert sp.solve(sp.Poly(dQ, A).as_expr() , A) and all(r <= 1 for r in sp.Poly(dQ, A).real_roots())
 inr = [c for c in CH if c < Q(1)]; assert inr == [-23, -14, -5, 4] and Q(1) == 5
+qm = Q(-2 + sp.sqrt(3)); assert qm > 13 and all(c <= qm for c in CH)
 # ③ 구간 끝 일치
 assert Q(1) not in CH
 # ④ 선지 소거: 다섯 값 모두 어떤 실수 a에서 나옴
@@ -141,7 +143,7 @@ for c, rs in roots.items():
     ok = [r for r in rs if sp.simplify(f0.subs(A, r) - 2) == 0]
     assert ok == ([2] if c == -23 else [-1] if c == 13 else [-4] if c == -5 else []), (c, ok)
 # ⑥ 첫 갈래: 위에서 확인
-print('우회로: 정수 짐작은 (가) 번역 필요·a=2만 / 범위 논법은 13만 지움(넷 남음) / 구간 끝 5 선지 없음 / 선지 소거 없음 / 역대입은 선지마다 삼차방정식 / 첫 갈래 a=-1 오답')
+print('우회로: 정수 짐작은 (가) 번역 필요·a=2만 / 범위 논법(a>-3)은 지우는 선지 없음 / 구간 끝 5 선지 없음 / 선지 소거 없음 / 역대입은 선지마다 삼차방정식 / 첫 갈래 a=-1 오답')
 
 # ---------- 조건 빼 보기 ----------
 onlyG = [av for av in EX if setup(av)[2]()]
@@ -149,9 +151,9 @@ assert onlyG == [-4, 2]
 print('ABLATION 18 (나): 필요(빼면 a=-4, 2 둘 → -5, -23)')
 s_ = [R(3, 2), sp.Integer(3), sp.Integer(4)]
 assert all(setup(v)[3]() for v in s_) and len({Q(v) for v in s_}) == 3
-print('ABLATION 18 (가): 필요(빼면 a>1의 a마다 값이 다름)')
+print('ABLATION 18 (가): 필요(빼면 a>-3의 a마다 값이 다름)')
 rev = [av for av in EX + grid if setup(av, jump=-2)[2]() and setup(av, jump=-2)[3]()]
 revG = sorted({av for av in EX + grid if setup(av, jump=-2)[2]()}, key=float)
-assert revG == [-1] and rev == []
-print('ABLATION 18 (가)의 부호: 필요(차를 -2로 쓰면 (가)는 a=-1뿐이고 (나)와 함께 해가 없음)')
+assert revG == [-1] and set(rev) == {-1}
+print('ABLATION 18 (가)의 부호: 필요(차를 -2로 쓰면 a=-1이 되어 답이 13으로 바뀜)')
 print('ALL OK')
