@@ -117,7 +117,7 @@ br = {av: Qx.subs(A, av) for av in (2, -1, -4)}
 assert br[-1] == 13 and br[-4] == -5 and CH.index(br[-1]) == 4 and CH.index(br[-4]) == 2
 # a=-1: f(0)=2이지만 f'(0)<0(봉우리) → (가)의 차 -2
 fv, g, cG, cN, gm = setup(sp.Integer(-1)); assert fv(0) == 2 and fp0.subs(A, -1) < 0 and not cG() and setup(sp.Integer(-1), jump=-2)[2]()
-# a=-4: (가) 통과, 극점 -5, -1 모두 왼쪽 → g<=3, g=4 불가, (나) 실패
+# a=-4: (가) 통과, 극점 -5, -1 모두 왼쪽 → g<=2, g=4 불가, (나) 실패
 fv, g, cG, cN, gm = setup(sp.Integer(-4)); assert cG() and not cN() and gm() == 2
 # 두 탈락 갈래를 서로 다른 판정이 버림, 첫 갈래(가장 작은 절댓값 정수근 -1)는 오답
 assert min((2, -1, -4), key=abs) == -1 and -1 != aA
@@ -130,10 +130,10 @@ assert [av for av in range(-6, 7) if setup(sp.Integer(av))[2]() and setup(sp.Int
 # ② 범위 논법: (나)만으로는 a>-3, 이 범위에서 Q의 최댓값이 13보다 커서 지워지는 선지 없음 (a>1로 좁히려면 (가)의 판정까지 필요)
 dQ = sp.diff(Qx, A); assert all(dQ.subs(A, R(i, 4)) < 0 for i in range(5, 200))
 assert sp.solve(sp.Poly(dQ, A).as_expr() , A) and all(r <= 1 for r in sp.Poly(dQ, A).real_roots())
-inr = [c for c in CH if c < Q(1)]; assert inr == [-23, -14, -5, 4] and Q(1) == 5
+assert Q(-3) == -3
 qm = Q(-2 + sp.sqrt(3)); assert qm > 13 and all(c <= qm for c in CH)
 # ③ 구간 끝 일치
-assert Q(1) not in CH
+assert Q(-3) not in CH and Q(-2) == 5 and Q(-2) not in CH   # 범위 끝 a=-3, 첫 정수 a=-2
 # ④ 선지 소거: 다섯 값 모두 어떤 실수 a에서 나옴
 roots = {c: sp.Poly(sp.expand(Qx - c), A).real_roots() for c in CH}
 assert all(len(rs) >= 1 for rs in roots.values())
@@ -143,7 +143,7 @@ for c, rs in roots.items():
     ok = [r for r in rs if sp.simplify(f0.subs(A, r) - 2) == 0]
     assert ok == ([2] if c == -23 else [-1] if c == 13 else [-4] if c == -5 else []), (c, ok)
 # ⑥ 첫 갈래: 위에서 확인
-print('우회로: 정수 짐작은 (가) 번역 필요·a=2만 / 범위 논법(a>-3)은 지우는 선지 없음 / 구간 끝 5 선지 없음 / 선지 소거 없음 / 역대입은 선지마다 삼차방정식 / 첫 갈래 a=-1 오답')
+print('우회로: 정수 짐작은 (가) 번역 필요·a=2만 / 범위 논법(a>-3)은 지우는 선지 없음 / 구간 끝 -3·첫 정수 값 5 선지 없음 / 선지 소거 없음 / 역대입은 선지마다 삼차방정식 / 첫 갈래 a=-1 오답')
 
 # ---------- 조건 빼 보기 ----------
 onlyG = [av for av in EX if setup(av)[2]()]
