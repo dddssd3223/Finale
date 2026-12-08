@@ -10,7 +10,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), enc
 IT = ns['ITEMS']
 WANT = {1: 2, 2: 4, 3: 1, 4: 3}            # 분담표 ② ④ ① ③ 그대로
 KEY = {1: ('I55', 'I55 후보_순위 2'), 2: ('M41', 'M41 후보_순위 4'), 3: ('J31', 'J31 학교식_예상 2'), 4: ('I27', '자체 (가장 가까운 I27)')}
-STEP = {1: 1, 2: 1, 3: 2, 4: 2}
+STEP = {1: 1, 2: 1, 3: 2, 4: 1}
 assert sorted(IT) == [1, 2, 3, 4]
 for no, it in IT.items():
     assert (it['key'], it['db_ref']) == KEY[no], no
@@ -127,7 +127,8 @@ val4 = sp.simplify(integrate(p, (x, -2, 2)).subs(sol4[0])); assert val4 == 4
 w4a = 0                                                                                               # 기함수로 착각
 w4b = integrate(Rational(3, 2)*x**2 - 1, (x, 0, 2)); assert w4b == 2                                 # 2배 누락
 w4c = integrate(3*x**2 - 2, (x, -2, 2)); assert w4c == 8                                             # 2로 나누지 않음
-chk(4, val4, [w4a, w4b, w4c])
+chk(4, val4, [w4b])
+assert all(w not in [num(c) for c in IT[4]['choices']] for w in (w4a, w4c))                    # 0·8은 선지 밖
 assert integrate(Rational(3, 2)*x**2 - 1, (x, -1, 1)) != val4
 print('ABLATION 4 구간 [-2, 2]: 필요(구간 끝이 바뀌면 값 바뀜; 비대칭 구간이면 홀수차 부분이 남아 정해지지 않음)')
 assert sp.simplify(integrate(p, (x, 0, 2)).subs(sol4[0])).free_symbols
