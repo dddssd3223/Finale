@@ -32,13 +32,16 @@ for n_, it in IT.items():
         assert '<' not in ''.join(mm) and '>' not in ''.join(mm), (n_, mm)
 # 머리 주석에 풀이 없음(정답 값이 주석에 나오지 않음)
 head = [l for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py')).read().splitlines() if l.startswith('#')]
-for v_ in ('25', '13/4', '18', '33'):
+for v_ in ('25', '41/2', '18', '33'):
     assert all(v_ not in re.sub(r'\d+회|\d+–\d+번|[IJ]\d+|\d\.\d', '', l) for l in head), v_
 # 장치 나눔(BRIEF): 5번만 xf 꼴, 7번만 두 관계식, 8번만 정적분(감싼 꼴)을 상수로
 assert 'xf(x)' in IT[5]['body'] and all('xf(x)' not in (IT[m]['body'] + ''.join(v for _, v in IT[m].get('cond', []))) for m in (6, 7, 8))
 assert [m for m in IT if 'cond' in IT[m] and len(IT[m]['cond']) == 2] == [6, 7, 8]
 assert 'F(1)-F(0)' in IT[8]['cond'][0][1]
-assert 'g(x+2)=g(x)\\)' in IT[6]['cond'][1][1]                         # 17번(J33)과 다른 순수 주기
+assert 'g(x+4)=g(x)\\)' in IT[6]['cond'][1][1]                         # 17번(J33)과 다른 순수 주기, 주기도 다름(4)
+_f6 = IT[6]['body'] + ''.join(v for _, v in IT[6]['cond'])
+assert '\\sum' not in _f6 and '\\int_{-6}^{8}' in _f6 and '[0,\\,2]' in _f6          # Σ 없음, 정적분 하나
+assert not re.search(r'g\(x\+2\)|\[-1|\(-1|_\{-2\}|\^\{?5\}?', _f6)                      # 17번과 겹치던 주기 2 · 칸 [-1,1] · 끝 -2, 5 없음
 
 def num(s_):
     s_ = re.sub(r'\\[dt]?frac\{?(\d+)\}?\{?(\d+)\}?', r'(\1)/(\2)', s_)
@@ -89,33 +92,41 @@ print('ABLATION 5 항등식의 아래끝 1(x=1 대입): 필요(f=-x^3+6x^2+C에�
 print('ABLATION 5 적분 밖 -2x^3: 필요(빼면 f(1)=0, C=-5, 극댓값 27로 바뀜)')
 
 # ===== 6번 =====
-# f는 [0,1]에서 연속이고 ∫₀¹f=1/4인 임의의 함수: 서로 다른 f 세 개로 같은 값이 나오는지(유일성) 확인
+# f는 [0,2]에서 연속이고 ∫₀²f=7/4인 임의의 함수: 서로 다른 f 네 개로 같은 값이 나오는지(유일성) 확인
 def G6(fexpr, lo, hi):
-    """주기 2인 g의 [lo,hi] 적분 (정수 끝점)"""
+    """주기 4인 g의 [lo,hi] 적분 (짝수 끝점): [m,m+2]가 [0,2](2f) 또는 [2,4](−2f(x−2)+3)에 대응"""
+    assert lo % 2 == 0 and hi % 2 == 0
     tot = 0
-    for m in range(lo, hi):
-        r = m % 2                                      # [m,m+1] ↔ [r-?]: r=0 → [0,1](f), r=1 → [-1,0] 조각
-        if r == 0: tot += integrate(fexpr, (x, 0, 1))
-        else: tot += integrate(-fexpr.subs(x, x + 1) + 1, (x, -1, 0))
+    for m in range(lo, hi, 2):
+        if m % 4 == 0: tot += integrate(2*fexpr, (x, 0, 2))
+        else: tot += integrate(-2*fexpr.subs(x, x - 2) + 3, (x, 2, 4))
     return nsimplify(tot)
-fams = [R(1, 4) + 0*x, x**2 - R(1, 12), 3*x**2 - 2*x + R(1, 4), R(3, 4) - x]
+fams = [R(7, 8) + 0*x, x - R(1, 8), x**2 - R(11, 24), R(15, 8) - x]
 vals = set()
 for fe in fams:
-    assert integrate(fe, (x, 0, 1)) == R(1, 4)
-    assert G6(fe, -1, 1) == 1                           # 한 주기 적분은 f와 무관하게 1
-    S = sum(G6(fe, nn - 3, nn - 2) for nn in range(1, 8))
-    assert S == G6(fe, -2, 5)
-    vals.add(S)
+    assert integrate(fe, (x, 0, 2)) == R(7, 4)
+    assert G6(fe, 0, 4) == 6 and G6(fe, -4, 8) == 18    # 한 주기 적분은 f와 무관하게 6
+    assert G6(fe, -6, -4) == R(5, 2)                    # 남는 [−6,−4] ↔ [2,4]
+    vals.add(G6(fe, -6, 8))
 assert len(vals) == 1
-ans6 = vals.pop(); assert ans6 == R(13, 4)
-w6a = R(7, 2)*1                                          # 길이 7 → 7/2 주기
-w6b = 3 + (1 - R(1, 4))                                  # [4,5]를 (−1,0) 조각으로
+ans6 = vals.pop(); assert ans6 == R(41, 2)
+# 수치 대조(주기 연장을 직접 만들어 적분)
+import numpy as np
+_X = np.linspace(-6, 8, 1400001); _T = np.mod(_X, 4)
+for _f in (lambda u: u - 1/8, lambda u: u**2 - 11/24):
+    _G = np.where(_T <= 2, 2*_f(_T), -2*_f(_T - 2) + 3)
+    _I = np.trapezoid(_G, _X) if hasattr(np, 'trapezoid') else np.trapz(_G, _X)
+    assert abs(_I - 20.5) < 1e-4, _I
+w6a = R(7, 2)*6                                          # 길이 14 → 7/2 주기
+w6b = 18 + 2*R(7, 4)                                     # [−6,−4]를 [0,2] 조각으로
 chk(6, ans6, [w6a, w6b])
+assert all(tok in IT[6]['sol'] for tok in (r'6-2\times\frac74=\frac52', r'18+\frac52=\frac{41}2', '[2,\\,4]'))
 # 빼 보기: ∫f 조건을 빼면 값이 f에 따라 달라짐
-kk = symbols('kk'); assert sp.simplify(3 + kk - ans6) != 0
-print('ABLATION 6 ∫f=1/4: 필요(빼면 값이 3+∫f로 정해지지 않음, 예: f=x이면', 3 + R(1, 2), ')')
-print('ABLATION 6 (나) 주기: 필요(빼면 [1,5]에서 g가 정의되지 않음)')
-print('ABLATION 6 (가) 조각 -f(x+1)+1: 필요(상수 1 대신 2이면 한 주기 2, 값', 3*2 + R(1, 4), ')')
+kk = symbols('kk'); assert sp.simplify(24 - 2*kk - ans6) != 0
+print('ABLATION 6 ∫f=7/4: 필요(빼면 값이 24−2∫f로 정해지지 않음, 예: f=x이면', 24 - 2*2, ')')
+print('ABLATION 6 (나) 주기: 필요(빼면 [0,4) 밖에서 g가 정의되지 않음)')
+print('ABLATION 6 (가) 조각 -2f(x-2)+3: 필요(상수 3 대신 2이면 한 주기 4, 값', 3*4 + 4 - R(7, 2), ')')
+print('ABLATION 6 (가) 계수 2: 필요(두 조각의 계수가 1이면 값', 18 + 6 - R(7, 4), ')')
 
 # ===== 7번 =====
 gc = symbols('g0:5'); gg = sum(gc[i]*x**i for i in range(5))

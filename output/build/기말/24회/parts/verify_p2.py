@@ -30,7 +30,7 @@ for i, it in IT.items():
         assert '<' not in ''.join(mm) and '>' not in ''.join(mm), (i, mm)
 assert [i for i in IT if 'cond' in IT[i]] == [7]                       # 상자는 원문이 상자인 7번만
 assert [i for i in IT if '넓이' in IT[i]['body'] + ''.join(v for _, v in IT[i].get('cond', []))] == [7]   # 5–8번 넓이는 7번 하나
-assert 'x^2f(x)' not in IT[5]['body'] and "f'" not in IT[5]['body']      # 5번: 곱의 미분 역방향 꼴 없음
+assert 'x^2f(x)' not in IT[5]['body'] and "f'" not in IT[5]['body'] and '극솟값' not in IT[5]['body']      # 5번: 곱의 미분 역방향 꼴 없음
 assert 'log' not in IT[8]['body'] and '실근' not in IT[8]['body']        # 8번: 다항식 부등식만
 
 def num(s_):
@@ -83,16 +83,13 @@ print('ABLATION 5 정류점 판정(x=0을 버림):', f'필요(x=0도 극값으�
 
 # ===== 6번 =====
 f6 = integrate(3*(x + 3)*(x - 1), x) + C
-eq = integrate(f6, (x, -1, 0)) - integrate(f6, (x, 1, 0))
+eq = integrate(f6, (x, -1, 3)) - integrate(f6, (x, 1, 3))
 assert expand(eq - integrate(f6, (x, -1, 1))) == 0                           # 등식 ⇔ ∫₋₁¹ f = 0
 Cs = solve(eq, C); assert Cs == [-1]
 f6 = f6.subs(C, -1); assert expand(f6 - (x**3 + 3*x**2 - 9*x - 1)) == 0
 assert sorted(solve(diff(f6, x), x)) == [-3, 1]                             # 두 점 모두 실제 극값(단근)
 w6 = (x**3 + 3*x**2 - 9*x + solve(2 + C, C)[0]).subs(x, 3)                   # ∫C dx를 C로
 chk(6, f6.subs(x, 3), [w6])
-# 위끝·아래끝을 그대로 두고 ∫₋₁⁰=∫₀¹로 읽으면 C가 소거되어 모순 → 다른 답으로 가는 길 없음
-fC = x**3 + 3*x**2 - 9*x + C
-assert sp.simplify(integrate(fC, (x, -1, 0)) - integrate(fC, (x, 0, 1))) != 0 and C not in sp.simplify(integrate(fC, (x, -1, 0)) - integrate(fC, (x, 0, 1))).free_symbols
 print('ABLATION 6 정적분 등식:', '필요(C가 정해지지 않음)')
 print('ABLATION 6 극값 위치 x=-3, x=1:', '필요(이차·일차항 계수가 정해지지 않음)')
 
