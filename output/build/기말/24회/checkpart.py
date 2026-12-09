@@ -64,7 +64,10 @@ if big:
         if ax == '①' and ct.get('principle') != '불통': ok.append('원리 교체형인데 원문 원리 줄이 통함')
         if ax == '②' and ct.get('setting') != '불통': ok.append('설정 교체형인데 원문 설정 줄이 통함')
         if ax not in ('①', '②'): ok.append(f'축 {ax!r}(①·②만 허용)')
-        if float(R.get('d_step', 0)) < 0.75: ok.append(f"d_step {R.get('d_step')} < 0.75")
+        if float(R.get('d_step', 0)) < 0.75:
+            if R.get('d_step_예외'):   # 진행자 결정(사용자 위임, 지침/조건감사_1718.md) — 검토 판정은 그대로 요구, 결정 기록 필수
+                print(f"{n}: [예외] d_step {R.get('d_step')} < 0.75 — {str(R.get('d_step_예외'))[:80]}")
+            else: ok.append(f"d_step {R.get('d_step')} < 0.75")
         if R.get('verdict') != '통과': ok.append(f"검토 판정 {R.get('verdict')}")
         print(f"{n}: 관문 3 {'통과' if not ok else '미통과: ' + ' / '.join(ok)} (검토 {R.get('reviewer', '?')}, 축 {ax}, d_step {R.get('d_step')})")
         gate |= bool(ok)
