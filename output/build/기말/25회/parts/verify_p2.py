@@ -110,15 +110,19 @@ def ok7(A):                                                             # 전수
     rr = Poly(h7 + A, x).real_roots(); ds = set(rr)
     if len(ds) != 3: return False
     return sp.prod(list(ds)) < 0
-good7 = [A for A in range(-100, 100) if ok7(A)]
-assert good7 == list(range(1, 28))
-ans7 = len(good7)
-w7 = len([A for A in range(-100, 100) if -80 < A <= 28 and A > 0])     # 경계 a=28 포함
-assert w7 == 28 and not ok7(28) and not ok7(0)
-assert len([A for A in range(-100, 100) if -80 < A < 28 and A < 0]) == 79   # 곱=a로 본 습관(선지 밖)
+good7 = [A for A in range(-100, 100) if len(set(Poly(h7 + A, x).real_roots())) == 3]   # 서로 다른 세 실근인 정수 a (전수)
+assert good7 == list(range(-79, 28))
+prod7 = {A: sp.prod(Poly(h7 + A, x).real_roots()) for A in good7}      # 실근을 직접 곱함
+assert all(sp.simplify(prod7[A] + A) == 0 for A in (-79, -40, 0, 27))  # 곱 = −a
+ans7 = max(-A for A in good7)
+assert ans7 == 79 and [A for A in good7 if -A == ans7] == [-79]         # 최댓값을 주는 a는 하나
+assert len(set(Poly(h7 - 80, x).real_roots())) == 2                     # 경계 a=−80: 서로 다른 실근 둘
+w7 = 80                                                                 # 경계 a=−80 포함
+assert max(good7) == 27                                                 # 곱=a로 본 습관(선지 밖)
 chk(7, ans7, [w7])
-print('ABLATION 7 서로 다른 세 실근: 필요(빼면 a≥28에서도 실근이 하나·둘이라 개수가 바뀜/정해지지 않음)')
-print('ABLATION 7 곱이 음수: 필요(빼면 −80<a<28, 107개)')
+assert '개수' not in IT[7]['body'] and '합' not in IT[7]['body']         # 묻는 값 하나(18번과 꼴 다름)
+print('ABLATION 7 서로 다른 세 실근: 필요(빼면 a에 제한이 없어 곱 −a의 최댓값이 없음)')
+print('ABLATION 7 정수 a: 필요(빼면 −a<80이라 최댓값이 없음)')
 
 # ===== 8번 =====
 A8 = symbols('A8', real=True)
