@@ -1,0 +1,26 @@
+{
+ "round": "24회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "24회-18": {
+   "hash": "de547c074aac",
+   "bunseok": false,
+   "key": "J42"
+  },
+  "24회-S2": {
+   "hash": "951ff9844ac7",
+   "bunseok": false,
+   "key": "D71"
+  }
+ }
+}
