@@ -8,8 +8,8 @@ os.environ.setdefault('FIGKIT_FONTS', '/home/user/Finale/output/build/기말/fon
 sys.path.insert(0, '/home/user/Finale/output/build/기말/지침'); import figkit as K
 HERE = os.path.dirname(os.path.abspath(__file__))
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'parts', 'fig_13.svg')
-KD = 4 / 1280                     # 그림용 배율(모양만)
-F = lambda x: KD * (9 - x**2) * (25 - x**2) * (x**2 + 3)
+KD = 4 / 1600                     # 그림용 배율(모양만)
+F = lambda x: KD * (9 - x**2) * (25 - x**2) * (x**2 + 8)
 fig, ax = K.new((-7.0, 7.6), (-5.6, 6.4), size=(2.8, 2.2), dx=0.05, dy=0.05, origin=False)
 K.label(ax, -0.3, -0.35, 'O', 'right', 'top')
 for a_, b_ in ((-5, -3), (-3, 3), (3, 5)):
