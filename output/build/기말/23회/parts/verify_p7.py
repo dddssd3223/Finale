@@ -52,7 +52,8 @@ print('D15 원문 OK: -1')
 # --- S1 본문
 bd = S1['body']
 assert r'f(x)=-x^3+6x^2+15|x-a|' in bd
-assert r'\(a=0\)일 때' in S1['subs'][0][0] and '극댓값' in S1['subs'][0][0]
+assert r'\(a=0\)일 때' in S1['subs'][0][0] and r"f'(-1)" in S1['subs'][0][0]
+assert r'\(x&lt;a\)에서 함수 \(f(x)\)는 감소한다' in S1['subs'][1][0]
 assert '역함수가 존재하도록' in S1['subs'][1][0] and '최솟값' in S1['subs'][1][0]
 fr = -x**3 + 6 * x**2 + 15 * (x - a)    # x>=a
 fl = -x**3 + 6 * x**2 - 15 * (x - a)    # x<a
@@ -63,14 +64,10 @@ assert sp.expand(dl - (-3 * (x - 2)**2 - 3)) == 0     # 늘 음수
 # (1) a=0: 극값 전수
 f0r, f0l = fr.subs(a, 0), fl.subs(a, 0)
 def f0(xv): return f0r.subs(x, xv) if xv >= 0 else f0l.subs(x, xv)
-# 촘촘한 격자에서 국소 극대 찾기
-grid = [R(i, 20) for i in range(-200, 401)]
-vals = [f0(p) for p in grid]
-locmax = [grid[i] for i in range(1, len(grid) - 1) if vals[i] > vals[i - 1] and vals[i] > vals[i + 1]]
-locmin = [grid[i] for i in range(1, len(grid) - 1) if vals[i] < vals[i - 1] and vals[i] < vals[i + 1]]
-assert locmax == [5] and locmin == [0], (locmax, locmin)
-A1 = f0(5); assert A1 == 100 and f0(0) == 0
-print('S1 (1) OK: x=5 극대 100, x=0 극소 0')
+A1 = sp.diff(f0l, x).subs(x, -1); assert A1 == -30
+# 실제 도함수(좌우 미분계수가 같은 매끈한 점)에서 수치 미분 확인
+hh = R(1, 10**6); assert abs((f0(-1 + hh) - f0(-1 - hh)) / (2 * hh) - A1) < R(1, 1000)
+print('S1 (1) OK: f\'(-1)=-30')
 
 # (2) 역함수 존재 ⇔ 감소(증가는 불가능: x→∞에서 -∞)
 assert sp.limit(fr, x, sp.oo) == -sp.oo and sp.limit(fl, x, -sp.oo) == sp.oo
@@ -83,6 +80,7 @@ for k_ in [R(-3), R(0), R(49, 10)]:
     mid = (max(k_, -1) + 5) / 2
     assert dr.subs(x, mid) > 0
 A2 = 5
+assert all(dl.subs(x, R(i, 4)) < 0 for i in range(-200, 201))      # 소문항이 준 'x<a에서 감소'는 모든 a에서 참
 print('S1 (2) OK: a>=5, 최솟값 5')
 
 def nums_of(s_): return [sp.Rational(v) for v in re.findall(r'-?\d+', ''.join(re.findall(r'\\\((.*?)\\\)', s_)))]
@@ -91,16 +89,15 @@ assert nums_of(S1['ans'][0]) == [A1] and nums_of(S1['ans'][1]) == [A2]
 # 정답이 본문 수와 겹치지 않음, (2) != (1)
 txt = bd + ''.join(q_[0] for q_ in S1['subs'])
 nums = set(re.findall(r'\d+', re.sub(r'<[^>]+>', '', txt)))
-assert nums == {'0', '2', '3', '6', '15'}, nums
+assert nums == {'0', '1', '2', '3', '6', '15'}, nums
 assert str(A1) not in nums and str(A2) not in nums and A1 != A2
 
 # 오답 값
-assert f0l.subs(x, -1) == 22                                   # x<0 식에 x=-1
+W1 = sp.diff(f0r, x).subs(x, -1); assert W1 == 0                 # x>0 식에 x=-1
 assert sp.solve(dr, x) == [-1, 5]                               # 원문 습관 경계 -1
-assert f0(0) == 0                                               # 꺾인 점(극소)을 극대로
-for w in [r'\(0\)', r'f(-1)=22', r'\(-1\)', '최솟값 없음', '증가 조건']: assert w in S1['wrong'], w
-assert 0 != A1 and 22 != A1 and -1 != A2
-print('오답 OK: 0, 22, -1, 증가 조건, 최솟값 없음')
+for w in [r'\(0\)', r'\(-1\)', '최솟값 없음']: assert w in S1['wrong'], w
+assert W1 != A1 and -1 != A2
+print('오답 OK: 0, -1, 최솟값 없음')
 
 # 우회로(서답형 1): 원문 답·원문 경계(-1)로는 닿지 않음, 첫 근(-1)은 오답
 assert A2 != -1 and A2 not in (0, 2, 3, 6, 15)
@@ -118,13 +115,9 @@ hr = -x**3 + 6 * x**2 + 3 * (x - a); hl = -x**3 + 6 * x**2 - 3 * (x - a)
 assert sp.discriminant(sp.diff(hl, x), x) > 0 and sp.discriminant(sp.diff(hr, x), x) > 0
 assert not any(monotone_dec(hr.subs(a, k_), hl.subs(a, k_), k_) for k_ in cand[::4])
 abl('절댓값 계수 15', '필요(3이면 두 조각 모두 증가 구간이 생겨 역함수가 존재하는 a가 없음)')
-# (1)의 a=0 빼면 극댓값이 a에 따라 바뀜
-m_a = {}
-for k_ in [R(-2), R(0), R(2)]:
-    def fv(xv, k_=k_): return fr.subs(a, k_).subs(x, xv) if xv >= k_ else fl.subs(a, k_).subs(x, xv)
-    m_a[k_] = fv(5)
-assert len(set(m_a.values())) == 3
-abl('(1)의 a=0', f'필요(빼면 극댓값이 a의 식 {sp.expand(fr.subs(x, 5))})')
+# (1)의 a=0 빼면 x=-1이 어느 조각인지 a에 따라 바뀜
+assert sp.diff(fr, x).subs(x, -1) != sp.diff(fl, x).subs(x, -1)
+abl('(1)의 a=0', '필요(a<-1이면 x>a 조각이라 값이 0으로 바뀜)')
 
 # 배점·형식
 assert len(S1['subs']) == 2 and len(S1['ans']) == 2 and len(S1['sol']) == 2 and not S1.get('cond')
@@ -152,7 +145,7 @@ for bad in ['D33', 'D34', 'D37', 'D39', 'D41', 'D49', 'D50', 'D51', 'D52', 'D57'
 o13 = {}; exec(open(os.path.join(HERE, '..', '..', '13회', 'parts', 'p7.py')).read(), o13)
 b13 = o13['SITEMS']['S1']['body'] + ''.join(q_[0] for q_ in o13['SITEMS']['S1']['subs'])
 assert '최댓값' in b13 and '감소하는 구간' in b13 and '-x^3' not in b13
-assert '최솟값' in txt and '극댓값' in txt and '구간' not in txt
+assert '최솟값' in txt and '극댓값' not in txt and '극값' not in txt and '구간' not in txt
 # 인쇄 N제: 같은 함수 문항 없음, 최고차항 음수 감소형 없음
 for fn in os.listdir('/home/user/Finale/output/N제'):
     if fn.endswith('.md'):
