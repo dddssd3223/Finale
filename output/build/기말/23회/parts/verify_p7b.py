@@ -138,10 +138,12 @@ assert w1a != A1 and w3a != A3 and w2a != A2
 print('우회로⑥ 첫 갈래: (1)', w1a, '(2)', w2a, '(3)', w3a, '→ 모두 오답')
 
 # ---- 조건 빼 보기
-# 최고차항의 계수 1 → 2이면 (1)의 답이 달라짐
-c_l2 = sp.solve(sp.Eq(fx(c, 2).subs(x, 2), -4), c)[0]
-assert g(c_l2, 1, 2) != A1
-print('ABLATION S2 최고차항의 계수 1: 필요(2이면 (1)이', g(c_l2, 1, 2), ')')
+# 최고차항의 계수 1 → 2이면 (2)·(3)의 답이 달라짐((1)은 g(1)=-f(2)/3이라 그대로)
+c_l2 = sp.solve(sp.Eq(2 * (1 - 2 * c) / 6, R(5, 2)), c)[0]
+assert g(c_l2, 0, 2) == R(5, 2) and g(c_l2, -1, 2) != A2
+c_l3 = sp.solve(sp.Eq(2 * 2 * (c - 2) / 3, 4), c)[0]
+assert g(c_l3, 1, 2) == 4 and g(c_l3, 0, 2) == 0 and fx(c_l3, 2).subs(x, 3) != A3
+print('ABLATION S2 최고차항의 계수 1: 필요(2이면 (2)가', g(c_l2, -1, 2), ', (3)이', fx(c_l3, 2).subs(x, 3), ')')
 # f(1)=0을 빼면 f=x(x^2+px+q)라 (1)의 조건 하나로 정해지지 않음
 p_, q_ = sp.symbols('p q', real=True)
 assert len(sp.solve(sp.Eq((x * (x**2 + p_ * x + q_)).subs(x, 2), -4), [p_, q_], dict=True)[0]) == 1

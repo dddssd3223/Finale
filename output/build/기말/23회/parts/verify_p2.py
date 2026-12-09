@@ -72,7 +72,8 @@ assert solve(fD.subs(x, 2) + diff(fD, x).subs(x, 2), k) == [R(4, 3)]     # D30: 
 
 # ===== 5번 =====
 f5 = a*x**2 + b*x + c
-sol5 = solve([f5.subs(x, 3) - 6, diff(f5, x).subs(x, 3) - 2], [b, c], dict=True)[0]
+# 점 (3,6)에서만 만남 ⇔ f(3)=6이고 f(x)−2x=0의 판별식 0
+sol5 = [s_ for s_ in solve([f5.subs(x, 3) - 6, sp.discriminant(f5 - 2*x, x)], [b, c], dict=True)]; assert len(sol5) == 1; sol5 = sol5[0]
 g5 = sp.factor(f5.subs(sol5) - 2*x); assert sp.simplify(g5 - a*(x - 3)**2) == 0
 area5 = integrate(a*(x - 3)**2, (x, 0, 3)); assert area5 == 9*a          # a>0: 곡선이 직선 위, 영역 0≤x≤3
 a5 = [v for v in solve(sp.Abs(9*a) - 18, a)]; assert sorted(a5) == [-2, 2]
@@ -86,7 +87,7 @@ chk(5, ans5, [w5])
 Fm = f5.subs(sol5).subs(a, -2)
 assert sp.N(sp.Integral(sp.Abs(Fm - 2*x), (x, 0, 3))) - 18 < 1e-9 and Fm.subs(x, 1) == -6
 print('ABLATION 5 최고차항의 계수가 양수: 필요(빼면 a=-2도 넓이 18, f(1)=', Fm.subs(x, 1), ')')
-print('ABLATION 5 f(3)=6: 필요(빼면 f−2x가 완전제곱이 아니고 f가 정해지지 않음) · f\'(3)=2: 필요(같음)')
+print('ABLATION 5 점 (3,6): 필요(빼면 만나는 점의 위치가 정해지지 않음) · 한 점에서만: 필요(빼면 f−2x가 완전제곱이 아니고 f가 정해지지 않음)')
 print('ABLATION 5 넓이 18: 필요(빼면 a가 정해지지 않음, f(1)=4a+2) · y축: 필요(교점이 하나라 곡선과 직선만으로는 닫힌 영역이 없음)')
 
 # ===== 6번 =====
