@@ -12,8 +12,8 @@ import items_final as F
 
 txt = S2['body'] + S2.get('after', '') + ''.join(qq for qq, _ in S2['subs'])
 assert r"|f(x)|=|6(x-n+1)(x-n)|" in S2['body'] and r"n-1\le x&lt;n" in S2['body']
-assert r"열린구간 \((0,\,5)\)" in S2['body'] and r"\int_0^x f(t)\,dt-\int_x^5 f(t)\,dt" in S2['body']
-assert r"\(x=2\)에서 최솟값 \(-3\)을 갖고, \(x=4\)에서 최댓값을 가질 때" in S2['body']
+assert r"\(g(x)\)를 \(0&lt;x&lt;5\)에서" in S2['body'] and r"\int_0^x f(t)\,dt-\int_x^5 f(t)\,dt" in S2['body']
+assert r"\(x=2\)에서 최솟값 \(-3\)을 갖고, \(x=4\)에서 최댓값을 갖는다. 다음 물음에 답하시오." in S2['body']
 assert r"\int_2^{\frac92}f(x)" in S2['subs'][0][0] and r"\int_0^{\frac32}f(x)" in S2['subs'][1][0]
 assert r"\(g(x)=0\)을 만족시키는 실수 \(x\)의 최댓값" in S2['subs'][2][0]
 
