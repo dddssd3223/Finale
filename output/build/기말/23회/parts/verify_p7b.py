@@ -15,7 +15,7 @@ txt = S2['body'] + S2.get('after', '') + ''.join(q for q, _ in S2['subs'])
 assert r"f(0)=f(1)=0" in S2['body'] and r"최고차항의 계수가 \(1\)" in S2['body']
 assert r"g(t)=\int_t^{t+1}f(x)\,dx-\int_0^1|f(x)|\,dx" in S2['body']
 assert r"\(f(-1)=-8\)일 때" in S2['subs'][0][0] and r"\(g(-1)\)의 값" in S2['subs'][0][0]
-assert r"\(f(2)=3\)일 때" in S2['subs'][1][0] and r"\(g(0)\)의 값" in S2['subs'][1][0]
+assert r"\(f(2)=3\)일 때" in S2['subs'][1][0] and r"\(g(1)\)의 값" in S2['subs'][1][0]
 assert r"\(g(-1)\ge2\)일 때" in S2['subs'][2][0] and r"\(f(2)\)의 최솟값" in S2['subs'][2][0]
 
 
@@ -52,7 +52,22 @@ assert all(fx(3).subs(x, R(i, 20)) >= 0 for i in range(21))
 cs2 = sp.solve(sp.Eq(fc.subs(x, 2), 3), c); assert cs2 == [R(1, 2)]
 f2 = fx(R(1, 2))
 assert sp.integrate(f2, (x, 0, 1)) == 0 and sp.integrate(f2, (x, 0, R(1, 2))) == R(1, 64)
-A2 = g(R(1, 2), 0); assert A2 == R(-1, 32)
+assert int_abs(f2, 0, 1) == R(1, 32) and sp.integrate(f2, (x, 1, 2)) == 1
+assert sp.expand(sp.integrate(fc, (x, 1, 2)) - (17 - 10 * c) / 12) == 0
+A2 = g(R(1, 2), 1); assert A2 == R(31, 32)
+# sol·rubric (3) 등식(기호식): g(-1)=∫_{-1}^0 f - ∫_0^1|f| (c>=0 전 범위, |f|를 부호 구간별로)
+for cv in [R(0), R(1, 3), R(1, 2), R(1), R(3)]:
+    assert sp.simplify(g(cv, -1) - (sp.integrate(fx(cv), (x, -1, 0)) - int_abs(fx(cv), 0, 1))) == 0
+# 1판의 틀린 등식 g(-1)=∫_{-1}^0 f + {∫_0^1 f - ∫_0^1|f|}는 ∫_0^1 f=(2c-1)/12만큼 어긋남(항등 아님)
+Iabs = sp.Symbol('Iabs', nonnegative=True)                                 # ∫_0^1|f|
+right_g = sp.integrate(fc, (x, -1, 0)) - Iabs
+wrong_g = sp.integrate(fc, (x, -1, 0)) + (sp.integrate(fc, (x, 0, 1)) - Iabs)
+assert sp.expand(wrong_g - right_g - (2 * c - 1) / 12) == 0 and sp.expand(wrong_g - right_g) != 0
+# c>=0이면 ∫_{-1}^0 f<0 (기호식: -(10c+7)/12)
+assert sp.solve_univariate_inequality(sp.integrate(fc, (x, -1, 0)) >= 0, c, relational=False).sup <= R(-7, 10)
+for fld in S2['sol'][2:] + S2['rubric'][2:3]:
+    assert r'\int_0^1f(x)\,dx\le' not in fld and r'+\left\{' not in fld
+
 
 # (3) g(-1)>=2 ⇔ c<=-4 (전수: 1/4 간격 + 0<c<1 촘촘히)
 grid = sorted(set([R(i, 4) for i in range(-60, 41)] + [R(i, 40) for i in range(1, 40)]))
@@ -71,13 +86,13 @@ assert g(-4, -1) == 2                                            # 경계에서 
 
 
 def parse(s_):
-    m = re.search(r'\\\((-?)\\dfrac(\d+)\{?(\d+)\}?\\\)', s_)
+    m = re.search(r'\\\((-?)\\dfrac\{?(\d+)\}?\{?(\d+)\}?\\\)', s_)
     if m: return R(int(m[2]), int(m[3])) * (-1 if m[1] else 1)
     return sp.Integer(re.search(r'\\\((-?\d+)\\\)', s_).group(1))
 
 
 got = [parse(s_) for s_ in S2['ans']]
-assert got == [A1, A2, A3] == [R(-7, 2), R(-1, 32), 12], got
+assert got == [A1, A2, A3] == [R(-7, 2), R(31, 32), 12], got
 print('S2 답 확인(파일의 ans와 계산값 일치): (1) c=3, (2) c=1/2, (3) c<=-4')
 
 # ---- 답이 서로 다르고 본문에 나온 수와 다름. 서답형1(p7.py)이 있으면 그 답과도 다름
@@ -119,16 +134,17 @@ assert not any(re.search(r'c\s*=|c\\le|12|32|7/2|부호', l_) for l_ in head), h
 Wt = S2['wrong']
 w1 = [(-2 * (c + 1) / 3).subs(c, 3), sp.integrate(fx(3), (x, -1, 0))]          # -8/3, -37/12
 assert w1 == [R(-8, 3), R(-37, 12)]
-w2 = [sp.integrate(f2, (x, 0, 1)) - sp.integrate(f2, (x, 0, 1)),             # |f|=f → 0
-      -sp.integrate(f2, (x, 0, R(1, 2)))]                                     # 한쪽만 → -1/64
-assert w2 == [0, R(-1, 64)]
+w2 = [sp.integrate(f2, (x, 1, 2)) - sp.integrate(f2, (x, 0, 1)),             # |f|=f → 1
+      sp.integrate(f2, (x, 1, 2)) - sp.integrate(f2, (x, 0, R(1, 2))),        # 한쪽만 → 63/64
+      g(R(1, 2), 0)]                                                          # g(0)으로 봄 → -1/32
+assert w2 == [1, R(63, 64), R(-1, 32)]
 cw = sp.solve(sp.Eq(-(2 * c + 1) / 2, 2), c)[0]; assert cw == R(-5, 2)      # 절댓값 무시 식
 w3 = [f2c.subs(c, cw), -4]
 assert w3 == [9, -4]
 # 절댓값을 무시한 g(-1)이 바로 (1)의 경우 식과 같음(습관 경로)
 assert sp.expand(sp.integrate(fc, (x, -1, 0)) - sp.integrate(fc, (x, 0, 1)) + (2 * c + 1) / 2) == 0
 assert A1 not in w1 and A2 not in w2 and A3 not in w3
-for wv in (r'-\dfrac83', r'-\dfrac{37}{12}', r'\(0\)', r'-\dfrac1{64}', r'f(2)=9', r'\(-4\)'): assert wv in Wt, wv
+for wv in (r'-\dfrac83', r'-\dfrac{37}{12}', r'g(1)=1\)', r'\dfrac{63}{64}', r'-\dfrac1{32}', r'f(2)=9', r'\(-4\)'): assert wv in Wt, wv
 print('실수 경로 값이 모두 정답과 다름:', w1, w2, w3)
 
 # ---- 우회로 점검(답만 3단계라 선지 소거·역대입은 해당 없음)
@@ -162,7 +178,7 @@ s1 = sp.solve(sp.Eq(fpq.subs(x, -1), -8), q_)
 assert s1 and sp.expand(s1[0]).has(p_)
 abl('f(1)=0', '필요(빼면 f(-1)=-8로 계수 둘이 정해지지 않음)')
 # |f| 대신 f이면 (2) g(0)=0, (3) 답 9
-abl('절댓값 |f|', f'필요(f로 바꾸면 (2) 0, (3) {w3[0]})')
+abl('절댓값 |f|', f'필요(f로 바꾸면 (2) {w2[0]}, (3) {w3[0]})')
 # (3)의 부등호 ≥ → >: 최솟값 없음
 assert all(f2c.subs(c, cv) > 12 for cv in grid if g(cv, -1) > 2)
 abl('(3)의 등호', '필요(>2이면 c<-4, f(2)>12로 최솟값 없음)')
@@ -171,5 +187,5 @@ assert sp.limit(f2c, c, sp.oo) == -sp.oo
 abl('(3)의 g(-1)>=2', '필요(빼면 f(2)=4-2c의 최솟값 없음)')
 # (1)·(2)의 f값 조건 빼면 c의 식
 assert sp.simplify(sp.integrate(fc, (x, -1, 0)) - sp.integrate(fc, (x, 0, 1))).has(c)
-abl('(1)의 f(-1)=-8 · (2)의 f(2)=3', '필요(빼면 g(-1), g(0)이 c에 따라 바뀜)')
+abl('(1)의 f(-1)=-8 · (2)의 f(2)=3', '필요(빼면 g(-1), g(1)이 c에 따라 바뀜)')
 print('ALL OK')
