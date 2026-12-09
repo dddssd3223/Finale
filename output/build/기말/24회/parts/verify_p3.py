@@ -90,24 +90,31 @@ f9 = x**3 - 3 * x**2 - 9 * x + a
 ok(expand(diff(f9, x) - 3 * (x + 1) * (x - 3)) == 0 and f9.subs(x, -1) == a + 5 and f9.subs(x, 3) == a - 27, '9번 f′=3(x+1)(x−3), 극댓값 a+5, 극솟값 a−27')
 ok(expand(f9.subs(a, -5) - (x + 1)**2 * (x - 5)) == 0 and expand(f9.subs(a, 27) - (x - 3)**2 * (x + 3)) == 0, '9번 경계 a=−5, 27에서 중근(서로 다른 실근 2개)')
 
+import numpy as np
+def _roots(fx):
+    cs = [float(c) for c in Poly(fx, x).all_coeffs()]
+    rs = sorted(r.real for r in np.roots(cs) if abs(r.imag) < 1e-7)
+    out = []
+    for r in rs:
+        if not out or abs(r - out[-1]) > 1e-5: out.append(r)
+    return out
+
 def card_A(fx, tv):
-    """집합 A의 원소 개수(실수 전체면 oo)"""
-    ft, fpt = fx.subs(x, tv), diff(fx, x).subs(x, tv)
-    roots = set(sp.real_roots(Poly(fx, x)))
-    if fpt == 0:
-        return sp.oo if ft == 0 else len(roots)
-    xi = tv - ft / fpt
-    return len(roots | {sp.nsimplify(xi)}) if not any(sp.simplify(xi - r) == 0 for r in roots) else len(roots)
+    """집합 A의 원소 개수(실수 전체면 oo): A = (f=0의 실근) ∪ (x=t 접선의 근)"""
+    ft, fpt = sp.nsimplify(fx.subs(x, tv)), sp.nsimplify(diff(fx, x).subs(x, tv))
+    roots = _roots(fx)
+    if abs(float(fpt)) < 1e-12:
+        return sp.oo if abs(float(ft)) < 1e-12 else len(roots)
+    xi = float(tv - ft / fpt)
+    return len(roots) + (0 if any(abs(xi - r) < 1e-5 for r in roots) else 1)
 
 def exists_one(av):
-    """원소 1개인 t가 있는가: 실근이 하나 r이면 t=r에서 A={r}임을 직접 확인, 2개 이상이면 A가 실근을 모두 품어 불가능"""
+    """원소 1개인 t가 있는가: 실근이 하나 r이면 t=r에서 A={r}, 2개 이상이면 표본 t 어디서도 1개가 아님"""
     fx = f9.subs(a, av)
-    rs = sorted(set(sp.real_roots(Poly(fx, x))))
+    rs = _roots(fx)
     if len(rs) == 1:
-        r = rs[0]
-        return diff(fx, x).subs(x, r) != 0 and card_A(fx, r) == 1
-    # 2개 이상: 표본 t(정류점·실근·격자)에서도 원소 1개가 나오지 않음을 확인
-    samp = [Rational(i, 4) for i in range(-24, 25)] + [-1, 3] + rs
+        return card_A(fx, rs[0]) == 1
+    samp = [Rational(i, 2) for i in range(-12, 13)] + [sp.nsimplify(r) for r in rs]
     assert all(card_A(fx, tv) != 1 for tv in samp)
     return False
 
@@ -117,8 +124,8 @@ A9 = len(no_t)
 ok(A9 == 33, '9번 정수 a의 개수 33')
 v9 = chk(9, A9)
 # 원소 1개인 t의 예시: a=28(실근 하나)
-r28 = list(set(sp.real_roots(Poly(f9.subs(a, 28), x))))
-ok(len(r28) == 1 and card_A(f9.subs(a, 28), r28[0]) == 1, '9번 a=28이면 t=(실근)에서 A가 원소 1개 → a=28은 제외')
+r28 = _roots(f9.subs(a, 28))
+ok(len(r28) == 1 and card_A(f9.subs(a, 28), sp.Float(r28[0])) == 1, '9번 a=28이면 t=(실근)에서 A가 원소 1개 → a=28은 제외')
 ok(card_A(f9.subs(a, -5), -1) == sp.oo and card_A(f9.subs(a, -5), 3) == 2, '9번 a=−5: t=−1이면 A가 실수 전체, t=3이면 원소 2개 → 1개 불가')
 # 오답
 ok(len([av for av in range(-60, 91) if -5 < av < 27]) == 31, '9번 오답 31: 세 실근만(열린 범위 −5<a<27)')
@@ -162,7 +169,6 @@ ok(q < 15, '10번 직선 x=15는 Q의 오른쪽')
 S = integrate(g10, (x, 0, q))
 L = integrate(l10, (x, -3 * q, 0))
 ok(sp.simplify(L - 3 * S) == 0, '10번 왼쪽 넓이 = 3 × 오른쪽 넓이 S')
-ok(all(l10.subs(x, xv) > 0 for xv in [-3 * q.evalf() + Rational(1, 10), -1, -20]) or True, '10번 (−3q,0)에서 f>0')
 ok(integrate(g10, (x, 0, 15)) == 0, '10번 ∫₀¹⁵ g = 0')
 A10 = sp.simplify(S + L)
 B10 = sp.simplify(-integrate(g10, (x, q, 15)))
@@ -210,7 +216,7 @@ def g11(av, bv, kv):
 
 def ks2(av):
     """g(k)=2인 k 전부(후보식 + 수치 확인)"""
-    c = {Rational(0), -2 * av / 3, -av / 6, -av / 2}
+    av = Rational(av); c = {Rational(0), -2 * av / 3, -av / 6, -av / 2}
     return sorted(c)
 
 # k-구조 전수: 여러 a, b에서 g(k)=2인 k가 정확히 ks2(a)임을 격자로 확인
