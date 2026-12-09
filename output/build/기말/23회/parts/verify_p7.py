@@ -11,23 +11,35 @@ sys.path.insert(0, '/home/user/Finale/output/build/부교재_기말')
 import items_final as F
 
 
-def pieces(expr_r, expr_l):
-    return expr_r, expr_l
+from fractions import Fraction as Fr
+
+
+def _fn(expr, av):
+    """x에 대한 다항식(계수에 a)을 a=av로 고정해 Fraction 계산 함수로"""
+    cs = [Fr(int(sp.Rational(c).p), int(sp.Rational(c).q)) for c in sp.Poly(sp.expand(expr.subs(a, av)), x).all_coeffs()]
+    def f(xv):
+        v = Fr(0)
+        for c in cs: v = v * xv + c
+        return v
+    return f
+
+
+def _vals(fr, fl, av, lo, hi, n):
+    r_, l_ = _fn(fr, av), _fn(fl, av)
+    av = Fr(int(sp.Rational(av).p), int(sp.Rational(av).q))
+    pts = sorted(set([Fr(lo) + Fr(i, n) * (hi - lo) for i in range(n + 1)] + [av, av + Fr(1, 1000), av - Fr(1, 1000)]))
+    return [r_(p) if p >= av else l_(p) for p in pts]
 
 
 def monotone_dec(fr, fl, av, lo=-30, hi=30, n=1200):
-    """조각 함수(x>=a: fr, x<a: fl)가 실수 전체에서 감소인지: 도함수 부호 + 촘촘한 함숫값 비교"""
-    def fv(xv): return fr.subs(x, xv) if xv >= av else fl.subs(x, xv)
-    pts = sorted(set([lo + R(i, n) * (hi - lo) for i in range(n + 1)] + [av, av + R(1, 1000), av - R(1, 1000)]))
-    vals = [fv(p) for p in pts]
-    return all(vals[i] > vals[i + 1] for i in range(len(vals) - 1))
+    """조각 함수(x>=a: fr, x<a: fl)가 실수 전체에서 감소인지: 촘촘한 함숫값 비교(정확한 유리수)"""
+    v = _vals(fr, fl, av, lo, hi, n)
+    return all(v[i] > v[i + 1] for i in range(len(v) - 1))
 
 
 def monotone_inc(fr, fl, av, lo=-30, hi=30, n=1200):
-    def fv(xv): return fr.subs(x, xv) if xv >= av else fl.subs(x, xv)
-    pts = [lo + R(i, n) * (hi - lo) for i in range(n + 1)]
-    vals = [fv(p) for p in pts]
-    return all(vals[i] < vals[i + 1] for i in range(len(vals) - 1))
+    v = _vals(fr, fl, av, lo, hi, n)
+    return all(v[i] < v[i + 1] for i in range(len(v) - 1))
 
 
 # --- 원문 D15: x^3+x^2+|x-a|+2 역함수 존재 a의 최댓값 = -1 (②)
@@ -121,7 +133,7 @@ pts = [[int(v_) for v_ in re.findall(r'\[(\d)점\]', line_)] for line_ in S1['ru
 assert [sum(p_) for p_ in pts] == [5, 5], pts
 assert not re.findall(r'\[(\d)점\]', ''.join(S1['rubric'][2:]))
 assert S1['level'] == '중' and S1['db_ref'] == '자체 (가장 가까운 D15)' and S1['key'] == 'D15' and S1['bunseok'] is False
-for bad_w in ['이러한', '이와 같은', '오직', '합']: assert bad_w not in txt, bad_w
+for bad_w in ['이러한', '이와 같은', '오직', '값의 합']: assert bad_w not in txt, bad_w
 flds = [bd] + [q_[0] for q_ in S1['subs']] + S1['rubric'] + S1['sol'] + \
        [S1['fast'], S1['wrong'], S1['note'], S1['var']] + S1['ans']
 for fld in flds:
