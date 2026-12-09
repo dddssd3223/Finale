@@ -115,7 +115,7 @@ assert len(ANS) == 3 and not (ANS & BODY) and not ({abs(v) for v in ANS} & {abs(
 p7 = os.path.join(HERE, 'p7.py')
 if os.path.exists(p7):
     _p7 = {}; exec(open(p7).read(), _p7)
-    S1nums = {sp.Rational(v) for a_ in _p7['SITEMS']['S1']['ans'] for mm in re.findall(r'\\\((.*?)\\\)', a_) for v in re.findall(r'-?\d+', mm)}
+    S1nums = {sp.Rational(mm) for a_ in _p7['SITEMS']['S1']['ans'] for mm in re.findall(r'\\\((.*?)\\\)', a_) if re.fullmatch(r'-?\d+', mm)}   # 수 답만(식 답은 제외)
     assert not (ANS & S1nums), ('서답형1 답과 겹침', ANS & S1nums)
     print('서답형1 답과 겹치지 않음', sorted(S1nums))
 else:
