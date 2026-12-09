@@ -169,7 +169,9 @@ def round_(d):
         bogi = [n for n, it in its.items() if '보기' in it['body']]
         out.append(('보기형 ≤1 (2025 기말 1)', len(bogi) <= 1, bogi))
         k1718 = [str(its[n].get('db_ref', '')) for n in (17, 18) if n in its]
-        out.append(('17·18 중 설계A ≥1 · 설계B ≤1', any('설계A' in r or r.startswith('자체') for r in k1718) and sum('설계B' in r for r in k1718) <= 1, k1718))
+        _rn = int(re.search(r'(\d+)', os.path.basename(os.path.normpath(d))).group(1)) if re.search(r'(\d+)', os.path.basename(os.path.normpath(d))) else 0
+        if _rn <= 24: out.append(('17·18 중 설계A ≥1 · 설계B ≤1', any('설계A' in r or r.startswith('자체') for r in k1718) and sum('설계B' in r for r in k1718) <= 1, k1718))
+        else: out.append(('17·18 학교식 (25회부터, front 4-00)', all('설계' not in r for r in k1718), k1718))
         # 계수·매개변수 자리 조작(3회 기준, 2026-11-07 사용자 "계수 붙히고 이런거 더 적극적으로"): round.json coef_min (4회부터 9)
         try: cmin = json.load(open(os.path.join(d, 'round.json'))).get('coef_min')
         except Exception: cmin = None
