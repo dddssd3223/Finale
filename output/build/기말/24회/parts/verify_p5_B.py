@@ -126,17 +126,17 @@ check(ablation("f'(7)=0", 'undef', f'7 대신 다른 근 p에서도 해 {alts[:3
 # f'(1)=0 빼기
 H = sp.expand(sp.integrate(12*(x - p)*(x - 7)*(x - c), (x, 0, x)))
 alts2 = []
-for pv in (0, 2, -1):
+for pv in (2, 4):
     Hp = H.subs(p, pv)
-    for cv in sp.Poly(sp.expand(Hp.subs(x, c) + 27), c).real_roots():
-        if pv < cv < 7:
-            alts2.append((pv, sp.N(cv, 4)))
-check(ablation("f'(1)=0", 'undef', f'1 대신 다른 근에서도 해 {alts2[:3]}') and len(alts2) >= 2, "f'(1)=0 필요")
+    for cv in sp.solve(sp.expand(Hp.subs(x, pv) + 27), c):   # c<p<7 이면 극대는 x=p
+        if cv < pv:
+            alts2.append((pv, cv, Hp.subs(c, cv).subs(x, 2)))
+check(ablation("f'(1)=0", 'undef', f'1 대신 근 p(c<p<7, 극대 x=p)에서도 해 (p,c,f(2))={alts2}') and len(alts2) >= 2, "f'(1)=0 필요")
 check(ablation('극댓값 −27', 'undef', 'c 자유'), '극댓값 필요')
 # 계수 3 → 1
 F1 = F_of(1, [1, 7], c)
 r1 = [t for t in sp.Poly(sp.expand(F1.subs(x, c) + 27), c).real_roots() if 1 < t < 7]
-check(ablation('최고차항 계수 3→1', sp.N(F1.subs(c, r1[0]).subs(x, 2), 6) if r1 else 'undef', f'(1,7) 안 근 {[sp.N(t, 5) for t in r1]}, 비정수'), '계수 3 일함')
+check(ablation('최고차항 계수 3→1', sp.N(F1.subs(c, r1[0]).subs(x, 2), 6) if r1 else 'undef', f'(1,7) 안 근 {[sp.N(t, 5) for t in r1]} — 정수 해 사라짐'), '계수 3 일함')
 
 # ---------- 우회로 반증
 # ① 첫 갈래: (i) 일차식 → c=1 → −48 (오답)
