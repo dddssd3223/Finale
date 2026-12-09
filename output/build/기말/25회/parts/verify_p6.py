@@ -23,7 +23,7 @@ for m_ in re.findall(r'\\\(.*?\\\)|\\\[.*?\\\]', full, re.S):
 assert full.rstrip().endswith('개수는?')
 head = open(os.path.join(HERE, 'p6.py')).read().split('ITEMS')[0]
 for w_ in ('14', '16', '18', '32', '36', '상쇄', '골짜기', '봉우리'):
-    assert w_ not in head.replace('2024', '').replace('2022', '').replace('22009-0122', ''), w_   # 머리 주석에 풀이 없음
+    assert not re.search(r'(?<![\d\w-])' + w_ + r'(?![\d번])', head), w_   # 머리 주석에 풀이 없음
 
 # ---------- 개수함수 (정확) ----------
 def gcount(fx, t):
