@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 24회 서답형2 (D71 후보_순위 3, 답만 3단계) 검증 2판 · author='claude'
+# 24회 서답형2 (D71 후보_순위 3, 답만 3단계) 검증 3판 · author='claude'
 import sympy as sp, os, sys, re
 x, t, p, q, C, K = sp.symbols('x t p q C K', real=True)
 R = sp.Rational
@@ -16,7 +16,7 @@ assert r"f'(0)=3" in S2['body'] and r"f(x)+k & (|x|&gt;1)" in S2['body'] and r"-
 assert r"\lim_{x\to a+}\frac{g(x)-g(a)}{x-a}" in S2['body'] and '0\\) 이하이다. 다음 물음에 답하시오.' in S2['body']
 assert r"\(f'(2)\)의 값" in S2['subs'][0][0]
 assert r"\(g(0)=-2\)일 때, \(\displaystyle\int_{-2}^{2}g(x)\,dx\)의 값" in S2['subs'][1][0]
-assert r"실수 \(t\)의 최댓값이 \(11\)일 때" in S2['subs'][2][0] and '정수 \\(t\\)의 최솟값' in S2['subs'][2][0]
+assert r"실수 \(t\)의 최댓값이 \(12\)일 때" in S2['subs'][2][0] and '정수 \\(t\\)의 최솟값' in S2['subs'][2][0]
 assert 'x=-1' not in S2['subs'][1][0] and 'to-1' not in ''.join(q for q, _ in S2['subs'])   # 발문이 점프 위치를 가리키지 않음
 for fld in [S2['sol'], S2['rubric'], [S2['fast'], S2['wrong']]]:
     for w in fld: assert '(가)' not in w and '(나)' not in w, w[:40]                # 본문에 없는 라벨 금지
@@ -88,21 +88,21 @@ def nroots(f, k, tv):
     return len(rs)
 
 
-# (3) 실근 2개인 t의 최댓값 11 → C (전수: 상수항 격자마다 실근 2개 범위의 최댓값)
+# (3) 실근 2개인 t의 최댓값 12 → C (전수: 상수항 격자마다 실근 2개 범위의 최댓값)
 T = [R(i, 4) for i in range(-80, 81)]
 def two_set(Cv):
     fc = fC.subs(C, Cv); kc = kC.subs(C, Cv)
     return [tv for tv in T if nroots(fc, kc, tv) == 2]
-okC = [Cv for Cv in range(-20, 11) if two_set(Cv) and max(two_set(Cv)) == 11]
-assert okC == [-9], okC
-assert sp.solve(sp.Eq(-fC.subs(x, -1), 11), C) == [-9]
-f3 = fC.subs(C, -9); k3 = kC.subs(C, -9); assert k3 == 14 and f3.subs(x, -1) + k3 == 3
-two = two_set(-9)
-assert two == [tv for tv in T if 3 < tv <= 11], (two[:3], two[-3:])
-assert all(nroots(f3, k3, tv) == 1 for tv in T if not (3 < tv <= 11))
-A3 = min(tv for tv in two if tv == int(tv)); assert A3 == 4
-assert nroots(f3, k3, 3) == 1 and nroots(f3, k3, 11) == 2
-print('S2 (3) OK: C=-9, 실근 2개 ⇔ 3<t<=11, 정수 t의 최솟값 4')
+okC = [Cv for Cv in range(-20, 11) if two_set(Cv) and max(two_set(Cv)) == 12]
+assert okC == [-10], okC
+assert sp.solve(sp.Eq(-fC.subs(x, -1), 12), C) == [-10]
+f3 = fC.subs(C, -10); k3 = kC.subs(C, -10); assert k3 == 16 and f3.subs(x, -1) + k3 == 4
+two = two_set(-10)
+assert two == [tv for tv in T if 4 < tv <= 12], (two[:3], two[-3:])
+assert all(nroots(f3, k3, tv) == 1 for tv in T if not (4 < tv <= 12))
+A3 = min(tv for tv in two if tv == int(tv)); assert A3 == 5
+assert nroots(f3, k3, 4) == 1 and nroots(f3, k3, 12) == 2
+print('S2 (3) OK: C=-10, 실근 2개 ⇔ 4<t<=12, 정수 t의 최솟값 5')
 
 
 def parse(s_):
@@ -112,7 +112,7 @@ def parse(s_):
 
 
 got = [parse(s_) for s_ in S2['ans']]
-assert got == [A1, A2, A3] == [-9, -16, 4], got
+assert got == [A1, A2, A3] == [-9, -16, 5], got
 print('S2 답 확인(파일의 ans와 계산값 일치)')
 
 # ---- 원문 D71 직접 풀이: f'(0)=6, 최댓값 13 → k+f(1/2) = 15/4 (①)
@@ -169,29 +169,29 @@ Cw = sp.solve(sp.Eq(fC.subs(x, 0) + kC, -2), C)[0]; assert Cw == -2          # g
 w2 = [Ig(f2, kw), Ig(fC.subs(C, Cw), kC.subs(C, Cw)),
       sp.integrate(f2 + k2, (x, -2, -1)) + sp.integrate(f2, (x, -1, 1)) + sp.integrate(f2 + k2, (x, 1, 2))]   # 안쪽을 f로
 assert w2 == [0, 0, -8], w2
-w3 = [3]                                                                    # 닫힌 아래끝
-Cl = sp.solve(sp.Eq(fC.subs(x, -1) + kC, 11), C)[0]; assert Cl == -17       # 최댓값을 점프 아래쪽 값으로
-w3.append(min(tv for tv in range(-5, 40) if nroots(fC.subs(C, Cl), kC.subs(C, Cl), tv) == 2)); assert w3[-1] == 12
-# 연속 점을 x=-1로(k=-2f(-1)): 범위 [-2-C, 6-C), 위끝 11 → C=-5 → 최솟값 3
+w3 = [4]                                                                    # 닫힌 아래끝
+Cl = sp.solve(sp.Eq(fC.subs(x, -1) + kC, 12), C)[0]; assert Cl == -18       # 최댓값을 점프 아래쪽 값으로
+w3.append(min(tv for tv in range(-5, 40) if nroots(fC.subs(C, Cl), kC.subs(C, Cl), tv) == 2)); assert w3[-1] == 13
+# 연속 점을 x=-1로(k=-2f(-1)): 범위 [-2-C, 6-C), 위끝 12 → C=-6 → 최솟값 4
 kwC = -2 * fC.subs(x, -1)
-Cv5 = sp.solve(sp.Eq(fC.subs(x, 1) + kwC, 11), C)[0]; assert Cv5 == -5
-tw = [tv for tv in range(-10, 20) if nroots(fC.subs(C, -5), kwC.subs(C, -5), tv) == 2]
-assert min(tw) == 3 and max(tw) == 10
+Cv5 = sp.solve(sp.Eq(fC.subs(x, 1) + kwC, 12), C)[0]; assert Cv5 == -6
+tw = [tv for tv in range(-10, 20) if nroots(fC.subs(C, -6), kwC.subs(C, -6), tv) == 2]
+assert min(tw) == 4 and max(tw) == 11
 w3.append(min(tw))
-assert w3 == [3, 12, 3]
+assert w3 == [4, 13, 4]
 assert A1 not in w1 and A2 not in w2 and A3 not in w3
-for wv in (r'\(9\)', r'\(0\)', r'\(-8\)', r'\(3\)', r'\(12\)'): assert wv in Wt, wv
+for wv in (r'\(9\)', r'\(0\)', r'\(-8\)', r'\(4\)', r'\(13\)'): assert wv in Wt, wv
 print('실수 경로 값이 모두 정답과 다름:', w1, w2, w3)
 
 # ---- 우회로 점검(답만 3단계라 선지 소거·역대입은 해당 없음)
-# ① 정수 짐작: 범위의 첫 정수(닫힌 끝으로 보면 3)가 정답이 아님
-assert A3 != 3
+# ① 정수 짐작: 범위의 첫 정수(닫힌 끝으로 보면 4)가 정답이 아님
+assert A3 != 4
 # ③ 구간 끝 일치: 묻는 t는 경계 x=±1의 함숫값·조건의 11 그 자체가 아님(아래끝+1)
-assert A3 not in (f3.subs(x, 1) + k3, -f3.subs(x, 1), -f3.subs(x, -1), f3.subs(x, -1) + k3, 11)
+assert A3 not in (f3.subs(x, 1) + k3, -f3.subs(x, 1), -f3.subs(x, -1), f3.subs(x, -1) + k3, 12)
 # ⑥ 첫 갈래: 연속 점을 먼저 보이는 x=-1로 잡으면 (2) 0, (3) 3 — 오답
 # (2)·(3)은 서로 다른 상수항 조건(각 소문항 안에서만 성립)
 assert f2 != f3
-print('우회로: 닫힌 끝 3, 위끝/아래끝 혼동 12, 연속 점 착각 (2) 0·(3) 3 모두 오답')
+print('우회로: 닫힌 끝 4, 위끝/아래끝 혼동 13, 연속 점 착각 (2) 0·(3) 4 모두 오답')
 
 # ---- 빼 보기
 def abl(cn, m_): print(f'ABLATION S2 {cn}: {m_}')
@@ -210,14 +210,20 @@ abl("조건의 '0 이하'", '필요(없으면 f\'=3x^2+3 등도 가능, (1) 15)'
 # (2)의 g(0)=-2를 빼면 적분값이 상수항에 따라 바뀜
 assert len({Ig(fC.subs(C, Cv), kC.subs(C, Cv)) for Cv in [0, 2, 5]}) == 3
 abl('(2)의 g(0)=-2', '필요(없으면 상수항마다 적분값이 다름)')
-# (3)의 최댓값 11을 빼면 상수항마다 답이 다름
+# (3)의 최댓값 12를 빼면 상수항마다 답이 다름
 mins = set()
 for Cv in [0, 2, 5]:
     fc = fC.subs(C, Cv); kc = kC.subs(C, Cv)
     mins.add(min(tv for tv in range(-20, 12) if nroots(fc, kc, tv) == 2))
 assert len(mins) == 3
-abl('(3)의 최댓값 11', '필요(없으면 상수항마다 답이 다름)')
+abl('(3)의 최댓값 12', '필요(없으면 상수항마다 답이 다름)')
 # 경계 |x|<=1의 등호: |x|<1로 바꾸면 점프가 x=1로 옮겨 (2)·(3)이 바뀜
 kb = -2 * fC.subs(x, -1); assert sp.simplify((fC.subs(x, -1) + kb) - (fC.subs(x, -1) + kb)) == 0 and sp.simplify(-fC.subs(x, -1) - (fC.subs(x, -1) + kb)) == 0
 abl('경계 |x|<=1', '필요(원문 예상밖 1: |x|>=1 쪽이면 연속 점이 x=-1로 옮겨 k가 바뀜)')
+# 3판: (3)의 최댓값이 11회 S2 (나)와 같은 수가 아님, 정답이 11회 S2 답과 겹치지 않음
+o11 = {}; exec(open(os.path.join(HERE, '..', '..', '11회', 'parts', 'p7.py')).read(), o11)
+s11 = o11['SITEMS']['S2']
+assert '\\(11\\)' in ''.join(v for _, v in s11['cond']) and '\\(11\\)' not in txt
+a11 = {sp.Integer(v) for a_ in s11['ans'] for v in re.findall(r'-?\d+', a_.split(')', 1)[1])}
+assert not ({A1, A2, A3} & a11), a11
 print('ALL OK')
