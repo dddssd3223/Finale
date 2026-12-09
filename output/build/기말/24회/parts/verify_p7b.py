@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 24회 서답형2 (D71 후보_순위 3, 답만 3단계) 검증 1판 · author='claude'
+# 24회 서답형2 (D71 후보_순위 3, 답만 3단계) 검증 2판 · author='claude'
 import sympy as sp, os, sys, re
 x, t, p, q, C, K = sp.symbols('x t p q C K', real=True)
 R = sp.Rational
@@ -15,8 +15,11 @@ txt = S2['body'] + S2.get('after', '') + ''.join(qq for qq, _ in S2['subs'])
 assert r"f'(0)=3" in S2['body'] and r"f(x)+k & (|x|&gt;1)" in S2['body'] and r"-f(x) & (|x|\le1)" in S2['body']
 assert r"\lim_{x\to a+}\frac{g(x)-g(a)}{x-a}" in S2['body'] and '0\\) 이하이다. 다음 물음에 답하시오.' in S2['body']
 assert r"\(f'(2)\)의 값" in S2['subs'][0][0]
-assert r"\(g(-1)-\displaystyle\lim_{x\to-1-}g(x)\)의 값" in S2['subs'][1][0]
-assert r"\(g(0)=-2\)일 때" in S2['subs'][2][0] and '정수 \\(t\\)의 최솟값' in S2['subs'][2][0]
+assert r"\(g(0)=-2\)일 때, \(\displaystyle\int_{-2}^{2}g(x)\,dx\)의 값" in S2['subs'][1][0]
+assert r"실수 \(t\)의 최댓값이 \(11\)일 때" in S2['subs'][2][0] and '정수 \\(t\\)의 최솟값' in S2['subs'][2][0]
+assert 'x=-1' not in S2['subs'][1][0] and 'to-1' not in ''.join(q for q, _ in S2['subs'])   # 발문이 점프 위치를 가리키지 않음
+for fld in [S2['sol'], S2['rubric'], [S2['fast'], S2['wrong']]]:
+    for w in fld: assert '(가)' not in w and '(나)' not in w, w[:40]                # 본문에 없는 라벨 금지
 
 
 def ok_ga(f, k, lo=-6, hi=6, n=240):
@@ -56,18 +59,24 @@ assert sp.diff(fC, x).subs(x, 0) == 3
 A1 = sp.diff(fC, x).subs(x, 2); assert A1 == -9
 print('S2 (1) OK: f\'=3-3x^2 하나, f\'(2)=-9')
 
-# (2) 점프 크기: 상수항과 무관
+# 오른쪽 연속은 x=1에서만 필요: k=-2f(1). x=-1에서는 위로 점프(크기 8, 상수항과 무관) — (3)의 범위 길이
 kC = -2 * fC.subs(x, 1)
 jump = sp.simplify(-fC.subs(x, -1) - (fC.subs(x, -1) + kC))
 assert jump == 8 and sp.integrate(3 - 3 * x**2, (x, -1, 1)) == 4
-A2 = jump
-# x=1에서는 연속(왼쪽 극한 = 값), x=-1에서만 끊김
 assert sp.simplify(-fC.subs(x, 1) - (fC.subs(x, 1) + kC)) == 0
-print('S2 (2) OK: g(-1)-lim_{x->-1-}g = 8 (C와 무관)')
 
-# (3) g(0)=-2 → C=2, 실근 개수 전수
+# (2) g(0)=-2 → C=2, k=-8, ∫_{-2}^{2} g
 Cs = sp.solve(sp.Eq(-fC.subs(x, 0), -2), C); assert Cs == [2]
-f3 = fC.subs(C, 2); k3 = kC.subs(C, 2); assert k3 == -8 and f3.subs(x, 1) == 4 and f3.subs(x, -1) == 0
+f2 = fC.subs(C, 2); k2 = kC.subs(C, 2); assert k2 == -8 and f2.subs(x, 1) == 4 and f2.subs(x, -1) == 0
+
+
+def Ig(f, k):
+    return sp.integrate(f + k, (x, -2, -1)) + sp.integrate(-f, (x, -1, 1)) + sp.integrate(f + k, (x, 1, 2))
+
+
+A2 = Ig(f2, k2); assert A2 == -16
+assert sp.integrate(-f2, (x, -1, 1)) == -4 and sp.integrate(f2 + k2, (x, -2, -1)) + sp.integrate(f2 + k2, (x, 1, 2)) == -12
+print('S2 (2) OK: C=2, k=-8, ∫_{-2}^{2} g = -16')
 
 
 def nroots(f, k, tv):
@@ -79,13 +88,21 @@ def nroots(f, k, tv):
     return len(rs)
 
 
-T = [R(i, 4) for i in range(-60, 41)]
-two = [tv for tv in T if nroots(f3, k3, tv) == 2]
-assert two == [tv for tv in T if -8 < tv <= 0], (two[:3], two[-3:])
-assert all(nroots(f3, k3, tv) == 1 for tv in T if not (-8 < tv <= 0))
-A3 = min(tv for tv in two if tv == int(tv)); assert A3 == -7
-assert nroots(f3, k3, -8) == 1 and nroots(f3, k3, 0) == 2
-print('S2 (3) OK: 실근 2개 ⇔ -8<t<=0, 정수 t의 최솟값 -7')
+# (3) 실근 2개인 t의 최댓값 11 → C (전수: 상수항 격자마다 실근 2개 범위의 최댓값)
+T = [R(i, 4) for i in range(-80, 81)]
+def two_set(Cv):
+    fc = fC.subs(C, Cv); kc = kC.subs(C, Cv)
+    return [tv for tv in T if nroots(fc, kc, tv) == 2]
+okC = [Cv for Cv in range(-20, 11) if two_set(Cv) and max(two_set(Cv)) == 11]
+assert okC == [-9], okC
+assert sp.solve(sp.Eq(-fC.subs(x, -1), 11), C) == [-9]
+f3 = fC.subs(C, -9); k3 = kC.subs(C, -9); assert k3 == 14 and f3.subs(x, -1) + k3 == 3
+two = two_set(-9)
+assert two == [tv for tv in T if 3 < tv <= 11], (two[:3], two[-3:])
+assert all(nroots(f3, k3, tv) == 1 for tv in T if not (3 < tv <= 11))
+A3 = min(tv for tv in two if tv == int(tv)); assert A3 == 4
+assert nroots(f3, k3, 3) == 1 and nroots(f3, k3, 11) == 2
+print('S2 (3) OK: C=-9, 실근 2개 ⇔ 3<t<=11, 정수 t의 최솟값 4')
 
 
 def parse(s_):
@@ -95,7 +112,7 @@ def parse(s_):
 
 
 got = [parse(s_) for s_ in S2['ans']]
-assert got == [A1, A2, A3] == [-9, 8, -7], got
+assert got == [A1, A2, A3] == [-9, -16, 4], got
 print('S2 답 확인(파일의 ans와 계산값 일치)')
 
 # ---- 원문 D71 직접 풀이: f'(0)=6, 최댓값 13 → k+f(1/2) = 15/4 (①)
@@ -134,7 +151,7 @@ for qq, _ in S2['subs']: assert '합' not in qq and '모든' not in qq and '곱'
 # 본문 점검
 assert '이러한' not in txt and '이와 같은' not in txt and '오직' not in txt
 assert '<br>' not in txt and '<div' not in txt and 'fig' not in txt and '\n' not in txt
-for w in ('속한다', '생각하자', '마다', '중근', '접선', '넓이', '속도', '위치', '\\int'): assert w not in txt, w
+for w in ('속한다', '생각하자', '마다', '중근', '접선', '넓이', '속도', '위치'): assert w not in txt, w
 for fld in ('body', 'fast', 'wrong', 'note', 'var'): assert not re.search(r'\\[\(\[](?:(?!\\[\)\]]).)*?[<>]', S2[fld], re.S), fld
 for fld in ('rubric', 'sol'):
     for w in S2[fld]:
@@ -142,68 +159,65 @@ for fld in ('rubric', 'sol'):
         assert '<br>' not in w
 # 머리 주석에 풀이 없음
 head = [l_ for l_ in open(os.path.join(HERE, 'p7b.py')).read().splitlines() if l_.startswith('#')]
-assert not any(re.search(r'C\s*=|k\s*=|-7|-9|점프|3-3x|f\(1\)', l_) for l_ in head), head
+assert not any(re.search(r'C\s*=|k\s*=|-16|-9|점프|3-3x|f\(1\)|홀수차', l_) for l_ in head), head
 
 # ---- wrong에 적은 값(실수 경로)이 모두 정답과 다름
 Wt = S2['wrong']
 w1 = [-A1]                                                                   # -f'와 섞음 → 9
-w2 = [0, -jump, sp.simplify(fC.subs(x, 1) - fC.subs(x, -1))]                # 연속 착각 0, 부호 -8, 점프 반 4
-assert w2 == [0, -8, 4]
-w3 = [-8]                                                                   # 닫힌 아래끝
-kw = -2 * f3.subs(x, -1); assert kw == 0                                   # 연속 점을 x=-1로
-# 잘못된 k로 그린 g: x<=... 범위 [-4, 4) (x=1에서 점프)
-def nroots_w(f, k, tv):
-    rs = set()
-    for r in sp.real_roots(sp.Poly(sp.expand(f + k - tv), x)):
-        if abs(r) > 1: rs.add(r)
-    for r in sp.real_roots(sp.Poly(sp.expand(-f - tv), x)):
-        if abs(r) <= 1: rs.add(r)
-    return len(rs)
-two_w = [tv for tv in range(-12, 12) if nroots_w(f3, kw, tv) == 2]
-assert min(two_w) == -4 and max(two_w) == 3
-w3.append(min(two_w))
-Cw = sp.solve(sp.Eq(fC.subs(x, 0) + kC, -2), C)[0]; assert Cw == -2           # g(0)을 바깥 조각으로
-assert sp.solve(sp.Eq(fC.subs(x, 0), -2), C)[0] == -2                         # 또는 부호를 빠뜨림
-fw = fC.subs(C, Cw); kw2 = kC.subs(C, Cw)
-two_w2 = [tv for tv in range(-12, 12) if nroots(fw, kw2, tv) == 2]
-assert min(two_w2) == -3
-w3.append(min(two_w2))
-assert w3 == [-8, -4, -3]
+kw = -2 * f2.subs(x, -1); assert kw == 0                                     # 연속 점을 x=-1로
+Cw = sp.solve(sp.Eq(fC.subs(x, 0) + kC, -2), C)[0]; assert Cw == -2          # g(0)을 바깥 조각으로
+w2 = [Ig(f2, kw), Ig(fC.subs(C, Cw), kC.subs(C, Cw)),
+      sp.integrate(f2 + k2, (x, -2, -1)) + sp.integrate(f2, (x, -1, 1)) + sp.integrate(f2 + k2, (x, 1, 2))]   # 안쪽을 f로
+assert w2 == [0, 0, -8], w2
+w3 = [3]                                                                    # 닫힌 아래끝
+Cl = sp.solve(sp.Eq(fC.subs(x, -1) + kC, 11), C)[0]; assert Cl == -17       # 최댓값을 점프 아래쪽 값으로
+w3.append(min(tv for tv in range(-5, 40) if nroots(fC.subs(C, Cl), kC.subs(C, Cl), tv) == 2)); assert w3[-1] == 12
+# 연속 점을 x=-1로(k=-2f(-1)): 범위 [-2-C, 6-C), 위끝 11 → C=-5 → 최솟값 3
+kwC = -2 * fC.subs(x, -1)
+Cv5 = sp.solve(sp.Eq(fC.subs(x, 1) + kwC, 11), C)[0]; assert Cv5 == -5
+tw = [tv for tv in range(-10, 20) if nroots(fC.subs(C, -5), kwC.subs(C, -5), tv) == 2]
+assert min(tw) == 3 and max(tw) == 10
+w3.append(min(tw))
+assert w3 == [3, 12, 3]
 assert A1 not in w1 and A2 not in w2 and A3 not in w3
-for wv in (r'\(9\)', r'\(0\)', r'\(-8\)', r'\(4\)', r'\(-4\)', r'\(-3\)'): assert wv in Wt, wv
+for wv in (r'\(9\)', r'\(0\)', r'\(-8\)', r'\(3\)', r'\(12\)'): assert wv in Wt, wv
 print('실수 경로 값이 모두 정답과 다름:', w1, w2, w3)
 
 # ---- 우회로 점검(답만 3단계라 선지 소거·역대입은 해당 없음)
-# ① 정수 짐작: 범위의 첫 정수(닫힌 끝으로 보면 -8)가 정답이 아님
-assert A3 != -8
-# ② 범위 논법: 점프 크기 8과 위끝 0만으로 아래끝을 닫으면 -8 → 개폐 판정이 답을 가름
-# ③ 구간 끝 일치: 묻는 t는 경계 x=±1의 함숫값 그 자체가 아님(아래끝+1)
-assert A3 not in (f3.subs(x, 1) + k3, -f3.subs(x, 1), -f3.subs(x, -1), f3.subs(x, -1) + k3)
-# ⑥ 첫 갈래: 연속 점을 먼저 보이는 x=-1로 잡으면 오답(-4)
-print('우회로: 닫힌 끝 -8, 연속 점 착각 -4, 조각 착각 -3 모두 오답')
+# ① 정수 짐작: 범위의 첫 정수(닫힌 끝으로 보면 3)가 정답이 아님
+assert A3 != 3
+# ③ 구간 끝 일치: 묻는 t는 경계 x=±1의 함숫값·조건의 11 그 자체가 아님(아래끝+1)
+assert A3 not in (f3.subs(x, 1) + k3, -f3.subs(x, 1), -f3.subs(x, -1), f3.subs(x, -1) + k3, 11)
+# ⑥ 첫 갈래: 연속 점을 먼저 보이는 x=-1로 잡으면 (2) 0, (3) 3 — 오답
+# (2)·(3)은 서로 다른 상수항 조건(각 소문항 안에서만 성립)
+assert f2 != f3
+print('우회로: 닫힌 끝 3, 위끝/아래끝 혼동 12, 연속 점 착각 (2) 0·(3) 3 모두 오답')
 
 # ---- 빼 보기
 def abl(cn, m_): print(f'ABLATION S2 {cn}: {m_}')
 # f'(0)=3을 빼면 f'=c(1-x^2)의 c가 정해지지 않음
 cc = sp.Symbol('cc', positive=True)
 assert sp.diff(cc * (x - x**3 / 3), x).subs(x, 2) == -3 * cc
-abl("f'(0)=3", '필요(없으면 (1) -3c, (2) 8c/3로 정해지지 않음)')
-# (가)를 빼면 k·f'이 정해지지 않음: 다른 삼차·k에서도 g(0)=-2 가능
+abl("f'(0)=3", '필요(없으면 (1) -3c로 정해지지 않음)')
+# 우미분계수 조건을 빼면 k·f'이 정해지지 않음: 다른 삼차·k에서도 g(0)=-2 가능
 f_alt = x**3 + 3 * x + 2
 assert -f_alt.subs(x, 0) == -2 and sp.diff(f_alt, x).subs(x, 2) != A1
-abl('(가)', '필요(없으면 f\'(2)·k가 정해지지 않음)')
-# (가)의 '0 이하'를 빼면(존재만) f'의 부호 조건이 없어 f'이 정해지지 않음
+abl('우미분계수 조건', '필요(없으면 f\'(2)·k가 정해지지 않음)')
+# 조건의 '0 이하'를 빼면(존재만) f'의 부호 조건이 없어 f'이 정해지지 않음
 f_alt2 = x**3 + 3 * x + 2
 assert sp.diff(f_alt2, x).subs(x, 0) == 3 and sp.diff(f_alt2, x).subs(x, 2) == 15
-abl("(가)의 '0 이하'", '필요(없으면 f\'=3x^2+3 등도 가능, (1) 15)')
-# g(0)=-2를 빼면 (3)의 답이 상수항에 따라 바뀜
+abl("조건의 '0 이하'", '필요(없으면 f\'=3x^2+3 등도 가능, (1) 15)')
+# (2)의 g(0)=-2를 빼면 적분값이 상수항에 따라 바뀜
+assert len({Ig(fC.subs(C, Cv), kC.subs(C, Cv)) for Cv in [0, 2, 5]}) == 3
+abl('(2)의 g(0)=-2', '필요(없으면 상수항마다 적분값이 다름)')
+# (3)의 최댓값 11을 빼면 상수항마다 답이 다름
 mins = set()
 for Cv in [0, 2, 5]:
     fc = fC.subs(C, Cv); kc = kC.subs(C, Cv)
     mins.add(min(tv for tv in range(-20, 12) if nroots(fc, kc, tv) == 2))
 assert len(mins) == 3
-abl('(3)의 g(0)=-2', '필요(없으면 상수항마다 답이 다름)')
+abl('(3)의 최댓값 11', '필요(없으면 상수항마다 답이 다름)')
 # 경계 |x|<=1의 등호: |x|<1로 바꾸면 점프가 x=1로 옮겨 (2)·(3)이 바뀜
 kb = -2 * fC.subs(x, -1); assert sp.simplify((fC.subs(x, -1) + kb) - (fC.subs(x, -1) + kb)) == 0 and sp.simplify(-fC.subs(x, -1) - (fC.subs(x, -1) + kb)) == 0
-abl('경계 |x|<=1', '필요(원문 예상밖 1: |x|>=1 쪽이면 연속 점이 x=-1, (2)의 값이 0)')
+abl('경계 |x|<=1', '필요(원문 예상밖 1: |x|>=1 쪽이면 연속 점이 x=-1로 옮겨 k가 바뀜)')
 print('ALL OK')
