@@ -41,7 +41,7 @@ print('원문 M31: h(t)=g(t)-g(t-2)의 불연속점 0, 2, 15, 19 (t=17에서 지
 
 # ---------- 변형: 개수 함수 ----------
 fb = x**3 - 6*x**2 + 9*x + B
-assert sp.factor(sp.diff(fb, x)) == 3*(x - 1)*(x - 3) and fb.subs(x, 1) == B + 4 and fb.subs(x, 3) == B
+assert sp.expand(sp.diff(fb, x) - 3*(x - 1)*(x - 3)) == 0 and fb.subs(x, 1) == B + 4 and fb.subs(x, 3) == B
 def g_exact(t, av, bv):      # 방정식 |f(x)-t|=a의 서로 다른 실근의 개수를 실근을 직접 세어 구함
     if av < 0: return 0
     ff = fb.subs(B, bv)
