@@ -40,7 +40,7 @@ print('D16 원문 직접 풀이: 최솟값 22(①), 표기 정답 ②(24)는 16+
 
 # ---------- S1 본문
 bd = S1['body']
-assert r'f(x)=x^3+ax^2+bx+4' in bd and r'\(x=3\)에서 극소' in bd
+assert r'f(x)=x^3+ax^2+bx+4' in bd and r'\(x=3\)에서 극솟값을 갖는다' in bd
 assert '극솟값을 \\(a\\)에 대한 식으로' in S1['subs'][0][0]
 assert r'열린구간 \((-1,\ 3)\)에서 감소할 때' in S1['subs'][1][0] and '극솟값의 최댓값' in S1['subs'][1][0]
 f = x**3 + a * x**2 + b * x + 4
@@ -134,7 +134,7 @@ for bad in ['D33', 'D34', 'D37', 'D39', 'D41', 'D49', 'D50', 'D51', 'D52', 'D57'
 o14 = {}; exec(open(os.path.join(HERE, '..', '..', '14회', 'parts', 'p7.py')).read(), o14)
 s14 = o14['SITEMS']['S1']; b14 = s14['body'] + ''.join(q_[0] for q_ in s14['subs']) + ''.join(v for _, v in s14['cond'])
 assert 'f(4)-f(2)' in b14 and '에 대한 식으로' in b14 and '극소' not in b14
-assert '극소' in txt and 'f(4)-f(2)' not in txt and 'f(3)-f(2)' not in txt and '\\(b\\)를' not in txt
+assert '극솟값을 갖는다' in txt and 'f(4)-f(2)' not in txt and 'f(3)-f(2)' not in txt and '\\(b\\)를' not in txt
 o6 = {}; exec(open(os.path.join(HERE, '..', '..', '6회', 'parts', 'p2.py')).read(), o6)
 b6 = o6['ITEMS'][8]['body']; assert 'f(3)-f(2)' in b6 and '정수' in b6
 # 인쇄 N제: 같은 함수·극솟값 문항 없음

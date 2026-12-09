@@ -13,7 +13,7 @@ import items_final as F
 # ---- 본문 수치가 파일과 같은지
 txt = S2['body'] + S2.get('after', '') + ''.join(qq for qq, _ in S2['subs'])
 assert r"f'(0)=3" in S2['body'] and r"f(x)+k & (|x|&gt;1)" in S2['body'] and r"-f(x) & (|x|\le1)" in S2['body']
-assert r"\lim_{x\to a+}\frac{g(x)-g(a)}{x-a}" in S2['body'] and '0\\) 이하일 때' in S2['body']
+assert r"\lim_{x\to a+}\frac{g(x)-g(a)}{x-a}" in S2['body'] and '0\\) 이하이다. 다음 물음에 답하시오.' in S2['body']
 assert r"\(f'(2)\)의 값" in S2['subs'][0][0]
 assert r"\(g(-1)-\displaystyle\lim_{x\to-1-}g(x)\)의 값" in S2['subs'][1][0]
 assert r"\(g(0)=-2\)일 때" in S2['subs'][2][0] and '정수 \\(t\\)의 최솟값' in S2['subs'][2][0]

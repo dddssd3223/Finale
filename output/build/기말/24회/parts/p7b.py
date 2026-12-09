@@ -3,7 +3,7 @@
 SITEMS = {}
 
 SITEMS['S2'] = dict(
-    body=r"""상수 \(k\)와 \(f'(0)=3\)인 삼차함수 \(f(x)\)에 대하여 함수 \[g(x)=\begin{cases}f(x)+k & (|x|&gt;1)\\ -f(x) & (|x|\le1)\end{cases}\] 가 있다. 모든 실수 \(a\)에 대하여 \(\displaystyle\lim_{x\to a+}\frac{g(x)-g(a)}{x-a}\)의 값이 존재하고 그 값은 \(0\) 이하일 때, 다음 물음에 답하시오.""",
+    body=r"""삼차함수 \(f(x)\)는 \(f'(0)=3\)이고, 상수 \(k\)에 대하여 함수 \(g(x)\)를 \[g(x)=\begin{cases}f(x)+k & (|x|&gt;1)\\ -f(x) & (|x|\le1)\end{cases}\] 라 하자. 모든 실수 \(a\)에 대하여 \(\displaystyle\lim_{x\to a+}\frac{g(x)-g(a)}{x-a}\)의 값이 존재하고 그 값은 \(0\) 이하이다. 다음 물음에 답하시오.""",
     subs=[
         (r"\(f'(2)\)의 값을 구하시오.", '3점, 답만 적으시오.'),
         (r"\(g(-1)-\displaystyle\lim_{x\to-1-}g(x)\)의 값을 구하시오.", '3점, 답만 적으시오.'),
