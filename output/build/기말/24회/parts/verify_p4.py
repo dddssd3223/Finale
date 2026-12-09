@@ -11,8 +11,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {}
 exec(open(os.path.join(HERE, 'p4.py'), encoding='utf-8').read(), ns)
 IT = ns['ITEMS']
-WANT = {13: 2, 14: 4, 15: 1, 16: 2}          # 분담표 13② 14⑤ 15① 16② — 14번은 범위 논법 때문에 ④로(note·보고)
-DBREF = {13: 'D9 후보_순위 4', 14: 'I24 결합 2', 15: 'D61 후보_순위 5', 16: 'M62 v3_추가 1'}
+WANT = {13: 2, 14: 4, 15: 1, 16: 5}          # 분담표 13② 14⑤ 15① — 14번은 범위 논법 때문에 ④로, 16번은 I66 교체로 ⑤(note·보고)
+DBREF = {13: 'D9 후보_순위 4', 14: 'I24 결합 2', 15: 'D61 후보_순위 5', 16: 'I66 예상밖 1'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 LEVEL = {13: '중상', 14: '중상', 15: '상', 16: '상'}
 EFFECT = {13: '같음', 14: '어려워짐', 15: '같음', 16: '같음'}
@@ -302,66 +302,120 @@ Po = sp.expand(t**4 - 4 * t**3 + 10 * t - 30 - (2 * t + 2))
 So = set(r_ for r_ in sp.solve(Po, t) if r_.is_real) | set(r_ for r_ in sp.solve(sp.diff(Po, t), t) if r_.is_real)
 check(15, sp.simplify(sum(So)) == 5 == int(orig_ans('D61')), f'원문 D61: 후보 {So}, 합 {sp.simplify(sum(So))} = 원문 답 {orig_ans("D61")}')
 
-# ================= 16번 (M62: f=x³, g=−2(x−2)², g≤kx+m≤f (x>0), k가 존재하는 정수 m의 개수) =================
-f16 = x**3
-g16 = -2 * (x - 2)**2
-check(16, all((f16 - g16).subs(x, R(i, 10)) > 0 for i in range(1, 200)), 'x>0에서 f>g')
-XX = np.concatenate([np.geomspace(1e-7, 1, 6000), np.linspace(1, 60, 60000)])
+# ================= 16번 (I66: g(x)=∫_x^{x+2}|f(t)|dt, 최고차 2, x=1 극대·x=0 극소, f(0)) =================
+bb, cc = sp.symbols('bb cc', real=True)
 
 
-def LU16(m, lo_x=None):
-    xs = XX if lo_x is None else XX[XX >= lo_x]
-    lo = np.max((-2 * (xs - 2)**2 - m) / xs)
-    hi = np.min((xs**3 - m) / xs)
-    return lo, hi
+def ext_types(fc, w=2, lo=-6.0, hi=8.0, N=280001):
+    """g'(x)=|f(x+w)|−|f(x)|의 부호 바뀜으로 극대·극소 위치(수치)."""
+    fn = sp.lambdify(x, fc, 'numpy')
+    X = np.linspace(lo, hi, N)
+    gp = np.abs(fn(X + w)) - np.abs(fn(X))
+    out = {}
+    sg = np.sign(np.where(np.abs(gp) < 1e-12, 0, gp))
+    last, lasti = None, None
+    for i, s_ in enumerate(sg):
+        if s_ == 0:
+            continue
+        if last is not None and s_ != last:
+            out[round(float((X[lasti] + X[i]) / 2), 3)] = 'min' if last < 0 else 'max'
+        last, lasti = s_, i
+    return out
 
 
-def exact_line_ok(kv, mv):
-    up = sp.Poly(sp.expand(f16 - kv * x - mv), x)
-    dn = sp.Poly(sp.expand(kv * x + mv - g16), x)
-    def nonneg(pp):
-        crit = [r_ for r_ in sp.Poly(pp.diff(x), x).real_roots() if r_ > 0]
-        return all(pp.eval(r_) >= 0 for r_ in crit) and pp.eval(0) >= 0 and pp.LC() > 0
-    return nonneg(up) and nonneg(dn)
+def kind_at(ty, p):
+    return next((v_ for k_, v_ in ty.items() if abs(k_ - p) < 2e-3), None)
 
 
-feas16 = [m for m in range(-12, 4) if LU16(m)[0] <= LU16(m)[1] + 1e-9]
-check(16, feas16 == list(range(-7, 1)), f'수치 전수(m=−12..3): k가 존재하는 m = {feas16}')
-wit = {0: 0, -1: 1, -2: 2, -3: 2, -4: 3, -5: 4, -6: 4, -7: 6}
-check(16, all(exact_line_ok(kv, mv) for mv, kv in wit.items()), f'정확 확인: m=−7..0마다 직선 y=kx+m (k={wit}) 이 두 곡선 사이')
-check(16, sp.factor(x**3 - 8 * x + 8) == (x - 2) * (x**2 + 2 * x - 4) and (x**3 - 8 * x + 8).subs(x, R(3, 2)) < 0,
-      'm=−8: k=8로 강제, x³−8x+8=(x−2)(x²+2x−4)는 x=3/2에서 음수 → 불가')
-check(16, all(not exact_line_ok(R(kv, 4), -8) for kv in range(0, 60)), 'm=−8: k=0..15(1/4 간격) 어느 것도 성립하지 않음(정확)')
-check(16, LU16(1)[0] > LU16(1)[1] and LU16(-9)[0] > LU16(-9)[1], 'm=1, m=−9 불가(x→0+)')
-ans16 = len(feas16)
-check(16, ans16 == 8, f'정수 m의 개수 {ans16}')
+def g16(fc, xv):
+    """g(x0)=∫_{x0}^{x0+2}|f| 정확값(근에서 쪼갬)."""
+    rs = sorted(r_ for r_ in sp.solve(fc, x) if r_.is_real and xv < r_ < xv + 2)
+    pts = [xv] + rs + [xv + 2]
+    return sum(sp.Abs(sp.integrate(fc, (x, pts[i], pts[i + 1]))) for i in range(len(pts) - 1))
+
+
+# g′ 공식: g(x0+h)−g(x0) 차분과 |f(x0+2)|−|f(x0)| 비교
+f_try = 2 * x**2 - 8 * x + 4
+for x0 in (R(-1, 2), R(1, 3), 1, R(5, 2)):
+    hh = R(1, 10**6)
+    dq = (g16(f_try, x0 + hh) - g16(f_try, x0)) / hh
+    check(16, abs(float(dq) - float(abs(f_try.subs(x, x0 + 2)) - abs(f_try.subs(x, x0)))) < 1e-4, f"g′({x0}) = |f({x0}+2)|−|f({x0})| (차분 확인)")
+
+Fq = 2 * x**2 + bb * x + cc
+cases = {}
+for s0, s1 in [(1, 1), (1, -1), (-1, 1), (-1, -1)]:
+    sol = sp.solve([Fq.subs(x, 2) - s0 * Fq.subs(x, 0), Fq.subs(x, 3) - s1 * Fq.subs(x, 1)], [bb, cc], dict=True)
+    for so in sol:
+        fc = sp.expand(Fq.subs(so))
+        ty = ext_types(fc)
+        cases[(s0, s1)] = (fc, kind_at(ty, 0), kind_at(ty, 1))
+check(16, (1, 1) not in cases, '(i) f(2)=f(0), f(3)=f(1): 축 x=1과 x=2 동시 → 해 없음')
+for k_, (fc, k0, k1) in cases.items():
+    print(f'   [16] 갈래 f(2)={"+" if k_[0] > 0 else "−"}f(0), f(3)={"+" if k_[1] > 0 else "−"}f(1): f={fc}, x=0 {k0}, x=1 {k1}, f(0)={fc.subs(x, 0)}')
+good16 = [fc for fc, k0, k1 in cases.values() if k0 == 'min' and k1 == 'max']
+check(16, len(good16) == 1 and good16[0] == 2 * x**2 - 8 * x + 4, f'x=0 극소·x=1 극대를 만족하는 f는 {good16} 하나')
+# 정확 부호 판정(sol의 국소 g′ 식)
+fA = 2 * x**2 - 8 * x + 4
+check(16, fA.subs(x, 1) == fA.subs(x, 3) == -2 and sp.expand(fA - fA.subs(x, x + 2)) == 8 - 8 * x, 'x=1 근처 g′=f(x)−f(x+2)=8−8x (+→−, 극대)')
+check(16, fA.subs(x, 0) == 4 and fA.subs(x, 2) == -4 and sp.factor(-(fA + fA.subs(x, x + 2))) == -4 * x * (x - 2), 'x=0 근처 g′=−4x(x−2) (−→+, 극소)')
+# 전수(수치): b, c 격자에서 g′(0)=g′(1)=0 근처 해가 이 하나뿐인지 — 네 갈래가 g′=0의 모든 해이므로 위로 충분, 격자로 한 번 더
+grid_hits = []
+for bv in np.arange(-12, 12.001, 0.5):
+    for cv in np.arange(-12, 12.001, 0.5):
+        fn_ = lambda z: 2 * z * z + bv * z + cv
+        if abs(abs(fn_(2)) - abs(fn_(0))) < 1e-9 and abs(abs(fn_(3)) - abs(fn_(1))) < 1e-9:
+            grid_hits.append((bv, cv))
+check(16, sorted(grid_hits) == sorted([(-8.0, 4.0), (-6.0, 2.0), (-4.0, -2.0)]), f'격자(b, c ∈ [−12, 12], 0.5 간격)에서 g′(0)=g′(1)=0인 쌍 {grid_hits}')
+ans16 = good16[0].subs(x, 0)
+check(16, ans16 == 4, f'f(0) = {ans16}')
 ans_ok(16, ans16)
-w16a = len(range(-8, 1))                 # x→0+ 극한만
-w16b = len(range(-7, 0))                 # m=0 제외
-wrong_in(16, [w16a, w16b], f'극한만 {w16a} · m=0 제외 {w16b}')
+w16_habit = cases[(-1, -1)][0].subs(x, 0)                 # 극값마다 f(x)+f(x+2)=0
+w16_vertex = sp.expand(2 * (x - 1)**2 - 2).subs(x, 0)       # 극대 x=1을 축으로: 2(x−1)²+q, f(0)+f(2)=0 → q=−2
+check(16, sp.solve((2 * (x - 1)**2 + s).subs(x, 0) + (2 * (x - 1)**2 + s).subs(x, 2), s) == [-2], '꼭짓점 오독 경로: q=−2, f=2x²−4x')
+w16_iii = cases[(1, -1)][0].subs(x, 0)                     # 확인 없이 받은 (iii)
+wrong_in(16, [w16_habit, w16_vertex, w16_iii], f'습관 {w16_habit} · 극대점=축 {w16_vertex} · (iii) 무확인 {w16_iii}')
 # 빼 보기
-up_only = [m for m in range(-40, 4) if np.min((XX**3 - m) / XX) > -1e9 and m <= 0]
-ablation(16, '아래 부등식 g(x)≤kx+m 삭제', [len(up_only), len(up_only) + 10], ans16, 'm≤0인 정수가 모두 가능(개수가 정해지지 않음)')
-ablation(16, '위 부등식 kx+m≤f(x) 삭제', [ans16 + 1, ans16 + 100], ans16, 'm≥−8인 정수가 모두 가능(k를 크게 잡으면 됨)')
-feas_x1 = [m for m in range(-30, 30) if LU16(m, 1.0)[0] <= LU16(m, 1.0)[1] + 1e-9]
-ablation(16, "'x>0' → 'x≥1'", [len(feas_x1)], ans16, f'x≥1에서 가능한 m(−30..29) {feas_x1[:3]}…{feas_x1[-3:]}')
+abl_nomax = []
+for hv in (R(3, 2), 2, R(5, 2), 3):                         # x=0 극소만: 축 h마다 f(0)+f(2)=0인 f
+    fc2 = sp.expand(2 * (x - hv)**2 - hv**2 - (2 - hv)**2)
+    assert fc2.subs(x, 0) + fc2.subs(x, 2) == 0
+    if kind_at(ext_types(fc2), 0) == 'min':
+        abl_nomax.append(fc2.subs(x, 0))
+ablation(16, "'x=1에서 극대' 삭제", abl_nomax, ans16, 'x=0 극소만으로는 축이 정해지지 않음')
+abl_nomin = []
+for qv in (-3, -4, -6, -10):                               # x=1 극대만: 축 x=2, f(1)<0
+    fc = sp.expand(2 * (x - 2)**2 + qv)
+    if kind_at(ext_types(fc), 1) == 'max':
+        abl_nomin.append(fc.subs(x, 0))
+ablation(16, "'x=0에서 극소' 삭제", abl_nomin, ans16, '축 x=2만 정해지고 꼭짓점 높이가 자유')
+abl_lc = []
+for lc in (1, 2, 3):
+    fc = sp.expand(lc * (x - 2)**2 - 2 * lc)
+    if kind_at(ext_types(fc), 0) == 'min' and kind_at(ext_types(fc), 1) == 'max':
+        abl_lc.append(fc.subs(x, 0))
+ablation(16, "'최고차항의 계수가 2' 삭제", abl_lc, ans16, '계수 1·2·3에서 f(0)=2·4·6')
+qw = sp.solve((2 * (x - R(3, 2))**2 + s).subs(x, 0) + (2 * (x - R(3, 2))**2 + s).subs(x, 1), s)[0]   # 폭 1: 극대 x=1 → 축 3/2, 극소 x=0 → f(0)+f(1)=0
+fw1 = sp.expand(2 * (x - R(3, 2))**2 + qw)
+tw1 = ext_types(fw1, 1)
+ablation(16, "폭 2 → 1", [fw1.subs(x, 0)] if kind_at(tw1, 0) == 'min' and kind_at(tw1, 1) == 'max' else [], ans16, f'폭 1이면 f={fw1}')
 # 우회로
-check(16, True, '16번 ① 정수 짐작: 묻는 값이 개수라 정수 하나를 짐작할 자리가 없음 — 양 끝 m=0, −8의 판정이 모두 필요')
-left = [v_ for v_ in ch(16) if v_ <= w16a]
-check(16, len(left) >= 2, f'16번 ② 범위 논법: x→0+만으로 개수 ≤ {w16a} → 남는 선지 {left}(둘 이상)')
-check(16, -8 not in feas16 and 0 in feas16, '16번 ③ 구간 끝 일치: 극한으로 얻는 끝 −8은 탈락, 0은 포함 — 끝을 그대로 쓰면 9(오답)')
-check(16, w16a in ch(16) and w16b in ch(16), '16번 ④ 선지 소거: 끝 −8을 넣은 9, 끝 0을 뺀 7이 모두 선지에 있음')
-check(16, True, '16번 ⑤ 선지 역대입: 개수에서 m을 거꾸로 세울 수 없음')
-check(16, w16a != ans16, "16번 ⑥ 첫 갈래 정답 금지: 먼저 잡는 x→0+ 극한 범위의 개수 9는 오답 선지")
-# 원문 M62: α−β = −1+2√2 → a²+b²=5
-kk_ = sp.symbols('kk_')
-alpha = sp.Min(*[(x**2 + 2 / x).subs(x, r_) for r_ in sp.solve(sp.diff(x**2 + 2 / x, x), x) if r_.is_real and r_ > 0])
-beta = sp.Max(*[(4 - x - 2 / x).subs(x, r_) for r_ in sp.solve(sp.diff(4 - x - 2 / x, x), x) if r_.is_real and r_ > 0])
-dlt = sp.simplify(alpha - beta)
-check(16, sp.simplify(dlt - (-1 + 2 * sp.sqrt(2))) == 0 and 1 + 4 == int(orig_ans('M62')), f'원문 M62: α={alpha}, β={sp.simplify(beta)}, α−β={dlt} → a²+b²=5 = 원문 답 {orig_ans("M62")}')
+check(16, True, '16번 ① 정수 짐작: 묻는 값이 함숫값이고 범위에서 첫 정수를 고르는 자리가 없음')
+pos = [v_ for v_ in ch(16) if v_ > 0]
+check(16, len(pos) >= 2, f'16번 ② 범위 논법: f(0)>0까지 알아도 남는 선지 {pos}(둘 이상)')
+check(16, True, '16번 ③ 구간 끝 일치: 묻는 f(0)은 조건 f(0)+f(2)=0만으로 정해지지 않음(축 x=2를 극대 조건에서 얻어야 함)')
+check(16, all(cases[k_][0].subs(x, 0) in ch(16) for k_ in cases), f'16번 ④ 선지 소거: 탈락 갈래 (ii) {w16_habit}, (iii) {w16_iii} 모두 선지에 있음')
+check(16, True, '16번 ⑤ 선지 역대입: f(0)=v를 넣어도 일차항 계수가 남아 극대·극소 판정을 그대로 해야 함')
+check(16, w16_habit != ans16, f'16번 ⑥ 첫 갈래 정답 금지: 원문 습관(극값마다 f(x)+f(x+2)=0) → {w16_habit} 오답 선지')
+# 원문 I66: f=2x²−12x+13, f(0)=13
+fo = 2 * x**2 + bb * x + cc
+so_ = sp.solve([fo.subs(x, 1) + fo.subs(x, 2), fo.subs(x, 4) + fo.subs(x, 5)], [bb, cc], dict=True)[0]
+fo = sp.expand(fo.subs(so_))
+tyo = ext_types(fo, 1)
+check(16, fo == 2 * x**2 - 12 * x + 13 and kind_at(tyo, 1) == 'min' and kind_at(tyo, 4) == 'min' and fo.subs(x, 0) == int(orig_ans('I66')),
+      f'원문 I66: f={fo}, x=1·4 극소, f(0)={fo.subs(x, 0)} = 원문 답 {orig_ans("I66")}')
 
 # ================= 회차 규칙 =================
 dd1 = sum(1 for n_ in IT if abs(ch(n_)[1] - ch(n_)[0]) == 1)
-print(f'공차 1 선지 {dd1}개 (16번), 내림차순 선지 없음')
+print(f'공차 1 선지 {dd1}개, 내림차순 선지 없음')
 check(0, [IT[n]['effect'] for n in IT].count('어려워짐') == 1, "13–16 '어려워짐' 1개(14번)")
 print('ALL OK' if ok else 'SOME FAIL')
