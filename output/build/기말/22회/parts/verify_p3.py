@@ -80,9 +80,11 @@ def chk(n_, v0, dset=(1,)):
 # 9번 (M39): 최고차 1·상수항 0 삼차 f, f′(0)=3, 음수 t에 대하여 |t−f(x)|가 실수 전체에서 미분가능 → f(1)
 # =====================================================================
 def nondiff_pts(h):
-    """|h|(다항식)가 미분가능하지 않은 점 = h의 단순 실근(부호가 바뀌고 미분계수가 0이 아닌 근)"""
-    rm = sp.roots(Poly(expand(h), x), filter='R')
-    return sorted([r for r, m_ in rm.items() if m_ == 1], key=float)
+    """|h|(다항식)가 미분가능하지 않은 점 = h의 단순 실근(부호가 바뀌고 미분계수가 0이 아닌 근). 제곱 인수 분해 뒤 중복도 1인 인수의 실근"""
+    out = []
+    for fac, mult in Poly(expand(h), x).sqf_list()[1]:
+        if mult == 1: out += sp.real_roots(fac)
+    return sorted(out, key=lambda r: float(r))
 
 # (1) 구조 전수: 최고차 1 삼차식의 실근 중복도 배치 — (3), (2,1), (1,1,1), (1 + 허근 한 쌍). 단순근이 없는 배치는 (3)뿐
 pats = {'(3)': 0, '(2,1)': 1, '(1,1,1)': 3, '(1)+허근 쌍': 1}
