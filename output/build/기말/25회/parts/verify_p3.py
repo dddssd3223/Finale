@@ -214,8 +214,8 @@ A11 = S11
 v11 = chk(11, A11, Rational(1, 2))
 ok(integrate(f11, (x, 0, 2)) == 2, '11번 오답 2: 부호를 나누지 않은 ∫₀²f=2')
 # 빼 보기
-print('ABLATION 11 ∫₀²f=2: 필요(없으면 a가 정해지지 않음; a=−4이면 넓이 8)')
-ok(integrate(Abs(x**3 - 4 * x), (x, 0, 2)) == 4 and integrate(Abs(x**3 - 4 * x), (x, 0, 2)) != Rational(5, 2), '11번 a를 바꾸면 넓이가 달라짐(a=−4: 4)')
+print('ABLATION 11 ∫₀²f=2: 필요(없으면 a가 정해지지 않음; a=−4이면 넓이 4)')
+ok(integrate(4 * x - x**3, (x, 0, 2)) == 4 and all((4 * x - x**3).subs(x, Rational(i, 10)) >= 0 for i in range(21)), '11번 a를 바꾸면 넓이가 달라짐(a=−4: 4)')
 print('ABLATION 11 y축: 필요(없으면 [−1,0]의 조각도 x축과 둘러싸여 넓이 해석이 갈림: 5/2+1/4)')
 ok(integrate(f11, (x, -1, 0)) == Rational(1, 4), '11번 y축이 없으면 [−1,0] 조각 1/4이 끼어들 수 있음')
 # 우회로

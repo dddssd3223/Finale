@@ -76,7 +76,7 @@ assert (x**3 + 16*x - 16).subs(x, 2) == 24
 C5 = symbols('C5')
 # 일반 다항식(차수 5까지)으로 전수: 항등식을 만족하는 f를 모두 구함
 cs = symbols('a0:6'); fg = sum(cs[i]*x**i for i in range(6))
-id5 = expand(x*fg + 2*x**3 - integrate((fg.subs(x, t) - 3*t**3 + 18*t**2), (t, 1, x)))
+id5 = expand(x*fg - integrate((fg.subs(x, t) - 3*t**3 + 18*t**2), (t, 1, x)) + 2*x**3)   # xf = ∫₁ˣ{…}dt − 2x³
 sol5 = solve(Poly(id5, x).all_coeffs(), cs, dict=True); assert len(sol5) == 1
 f5 = expand(fg.subs(sol5[0])); assert f5 == -x**3 + 6*x**2 - 7, f5
 crit = solve(diff(f5, x), x); assert sorted(crit) == [0, 4]
@@ -86,7 +86,7 @@ w5 = (-x**3 + 6*x**2 + C5).subs(C5, solve((-x**3 + 6*x**2 + C5).subs(x, 1), C5)[
 assert w5 == 27
 chk(5, ans5, [w5])
 print('ABLATION 5 항등식의 아래끝 1(x=1 대입): 필요(f=-x^3+6x^2+C에서 C가 정해지는 유일한 조건)')
-print('ABLATION 5 좌변 2x^3: 필요(빼면 f(1)=0, C=-5, 극댓값 27로 바뀜)')
+print('ABLATION 5 적분 밖 -2x^3: 필요(빼면 f(1)=0, C=-5, 극댓값 27로 바뀜)')
 
 # ===== 6번 =====
 # f는 [0,1]에서 연속이고 ∫₀¹f=1/4인 임의의 함수: 서로 다른 f 세 개로 같은 값이 나오는지(유일성) 확인
