@@ -23,7 +23,7 @@ K.label(ax, 2.05, -0.12, '2', 'left', 'top')
 K.label(ax, 0.2, -0.55, 'A', 'center', 'center', size=9)
 K.label(ax, 1.6, 2.6, 'B', 'center', 'center', size=9)
 K.rich(ax, 1.95, 6.2, [('x=2', 0)], 'right', 'center', size=8.5)
-K.tex(ax, 2.2, 1.2, r'$y=\frac{1}{4}x^3+\frac{1}{2}x$', 'left', 'center', size=7.5)
+K.rich(ax, 2.15, 1.0, [('y=', 0), (('1', '4'), 'f'), ('x', 0), ('3', 1), ('+', 0), (('1', '2'), 'f'), ('x', 0)], 'left', 'center', size=9.5)
 K.save(fig, out)
 if len(sys.argv) <= 1:
     shutil.copyfile(out, os.path.join(HERE, '..', 'fig_10.svg'))

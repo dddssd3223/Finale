@@ -122,7 +122,7 @@ def label(ax, x, y, s, ha='center', va='center', size=11, roman=False, bg=False)
 
 def rich(ax, x, y, segs, ha='center', va='center', size=10, slant=True):
     """위·아래첨자가 섞인 라벨을 시험지 수식 글꼴 하나로 (2026-11-07: tex(STIX)와 글꼴이 섞이던 것).
-    segs: [(글자, 0=보통|1=위첨자|-1=아래첨자), ...] 예: [('y=x', 0), ('2', 1), ('+a', 0)], [('S', 0), ('1', -1)]
+    segs: [(글자, 0=보통|1=위첨자|-1=아래첨자), ((분자, 분모), 'f'), ...] 예: [('y=x', 0), ('2', 1), ('+a', 0)], [('S', 0), ('1', -1)]
     slant=True: 대문자를 본문 수식(S_1 등)처럼 기울여 그린다(수식 글꼴에 기울인 대문자가 없어 같은 글자를 13° 기울임).
     점 이름(P, Q, O)은 label()로 똑바로 둔다."""
     from matplotlib.backends.backend_agg import RendererAgg
@@ -133,15 +133,31 @@ def rich(ax, x, y, segs, ha='center', va='center', size=10, slant=True):
     pt = fig.dpi / 72
     def fp(k):
         f = EQ.copy(); f.set_size(size * (0.68 if k else 1)); return f
-    ms = [r.get_text_width_height_descent(pua(t), fp(k), ismath=False) for t, k in segs]   # 픽셀
+    def wh(t, k):
+        if k == 'f':   # 분수 (분자, 분모): 0.72배 글자를 위아래로 쌓고 가로줄 (2026-12-09: STIX 분수 글꼴이 섞이던 것)
+            a = r.get_text_width_height_descent(pua(t[0]), fpf(), ismath=False); b = r.get_text_width_height_descent(pua(t[1]), fpf(), ismath=False)
+            return (max(a[0], b[0]) + 3 * pt, 0, 0)
+        return r.get_text_width_height_descent(pua(t), fp(k), ismath=False)
+    def fpf():
+        f = EQ.copy(); f.set_size(size * 0.72); return f
+    ms = [wh(t, k) for t, k in segs]   # 픽셀
     ws = [m[0] for m in ms]; hh, d0 = ms[0][1], ms[0][2]
     X0, Y0 = ax.transData.transform((x, y)); tot = sum(ws)
     X = X0 - {'left': 0, 'center': tot / 2, 'right': tot}[ha]
     Yb = Y0 - {'bottom': 0, 'center': hh / 2, 'top': hh, 'baseline': d0}[va] + d0   # 기준선
     out = []
     for (t, k), w in zip(segs, ws):
-        dy = {0: 0, 1: hh * 0.42, -1: -hh * 0.18}[k]
+        dy = {0: 0, 1: hh * 0.42, -1: -hh * 0.18, 'f': 0}[k]
         px, py = inv.transform((X, Yb + dy))
+        if k == 'f':
+            ax_y = Yb + hh * 0.33   # 분수선 높이(수식 축)
+            cx = X + w / 2
+            for tt, up in ((t[0], True), (t[1], False)):
+                qx, qy = inv.transform((cx, ax_y + (1.2 * pt if up else -1.2 * pt)))
+                out.append(ax.text(qx, qy, pua(tt), ha='center', va='bottom' if up else 'top', fontproperties=fpf(), zorder=6))
+            (l0x, l0y), (l1x, l1y) = inv.transform((X + 1.0 * pt, ax_y)), inv.transform((X + w - 1.0 * pt, ax_y))
+            out.append(ax.plot([l0x, l1x], [l0y, l1y], color='k', lw=0.45 * size / 10, zorder=6, solid_capstyle='butt')[0])
+            X += w; continue
         if slant and k == 0 and t.isupper() and t.isalpha():
             tp = TextPath((0, 0), pua(t), prop=fp(k))   # 단위 pt, 기준선 원점
             tr = Affine2D().skew_deg(13, 0).translate(-0.4, 0).scale(1 / 72) + fig.dpi_scale_trans + ScaledTranslation(px, py, ax.transData)
