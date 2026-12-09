@@ -37,7 +37,7 @@ bd = S1['body']
 assert r'f(x)=x^3+6x^2+36|x-2a|' in bd
 q1, q2 = S1['subs'][0][0], S1['subs'][1][0]
 assert r'\(x&gt;2a\)일 때' in q1 and r"f'(x)&gt;0" in q1
-assert '실수 전체의 집합에서 증가하도록' in q2 and '최댓값' in q2 and '역함수' not in q2
+assert '역함수가 존재하도록' in q2 and '최댓값' in q2
 assert [p for _, p in S1['subs']] == ['5점, 풀이 과정을 쓰시오.'] * 2
 
 fr = x**3 + 6 * x**2 + 36 * (x - 2 * a)    # x>=2a
@@ -63,7 +63,9 @@ A2 = max(ok); assert A2 == -3
 assert all(dl.subs(x, R(-6) - R(i, 10)) > 0 for i in range(1, 60))
 # 경계 바로 위에서는 깨짐
 assert not inc_all(mk(6, 36, 2 * Fr(-299, 100)), 2 * Fr(-299, 100))
-print('(2) 증가 ⇔ a ≤ -3, 최댓값', A2, '(유일)')
+# 역함수 존재 ⇔ 일대일. a>-3이면 x<2a 안에 감소 구간이 있어 같은 값을 두 번 가짐(예: a=0에서 f(-6)>f(-1), x→-∞에서 f→-∞)
+f0 = mk(6, 36, Fr(0)); assert f0(-6) > f0(-1) and f0(-40) < f0(-1)
+print('(2) 역함수 존재 ⇔ 증가 ⇔ a ≤ -3, 최댓값', A2, '(유일)')
 
 # --- 답·채점 기준
 assert S1['ans'][1] == r'(2) \(-3\)' and r'3(x+2)^2+24' in S1['ans'][0]
@@ -93,7 +95,7 @@ d15 = sp.factor(3 * x**2 + 12 * x - 15)
 assert sp.solve(3 * x**2 + 12 * x - 15, x) == [-5, 1]
 print('ABLATION S1 절댓값의 계수 36→15: 필요(경계 -6 → -5, 최댓값 -5/2)')
 # ③ (2) '실수 전체의 집합에서 증가' 조건을 빼면 a가 정해지지 않음
-print('ABLATION S1 (2) 증가 조건: 필요(없으면 a에 조건 없음)')
+print('ABLATION S1 (2) 역함수 조건: 필요(없으면 a에 조건 없음)')
 # ④ (1)의 범위 x>2a를 x<2a로 바꾸면 f'(x)>0이 성립하지 않음(a=0, x=-1)
 assert dl.subs({a: 0, x: -1}) < 0
 print("ABLATION S1 (1) 범위 x>2a: 필요(x<2a에서는 f'(-1)<0, a=0)")

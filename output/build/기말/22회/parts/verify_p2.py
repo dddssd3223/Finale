@@ -88,7 +88,7 @@ assert halves(18)[0] != halves(18)[1]
 chk(5, ans5, [w5])
 print('ABLATION 5 이등분: 필요(빼면 k가 정해지지 않음)')
 print('ABLATION 5 직선 x=9: 필요(다른 직선 x=c(c≠9)이면 k=15에서 이등분 아님, 근 9를 6으로 바꾸면 k =', [r_ for r_ in solve(integrate(x**2*(x - 6)*(x - k), (x, 0, k)), k) if r_ != 0], ')')
-print('ABLATION 5 단서(k>9) 없음: k≤9인 k는 전수에서 모두 탈락(직선 x=9가 둘러싸인 부분의 끝) → 단서 없이 유일, 원문 단서는 지움')
+print('ABLATION 5 단서 k>9: 원문 단서(k>2)를 수치만 바꿔 그대로 둠 — k≤9인 k는 전수에서 모두 탈락(직선 x=9가 둘러싸인 부분의 끝)이라 답은 같음(경우를 덜어 주는 원문 단서)')
 
 # ===== 6번 =====
 f6 = x**3/3 - x**2 + a*x
@@ -99,22 +99,23 @@ def mono(av, lo=0, hi=4, g0=fp6):
     pts = [sp.Integer(lo), sp.Integer(hi)] + [r_ for r_ in sp.real_roots(Poly(diff(g, x), x)) if lo < r_ < hi]
     vals = [g.subs(x, v) for v in pts]
     return min(vals) >= 0 or max(vals) <= 0
-no6 = [av for av in range(-30, 31) if not mono(av)]
-print('  6번 역함수가 존재하지 않는 정수 a:', no6); assert no6 == list(range(-7, 1))
+ok6 = [av for av in range(-30, 0) if mono(av)]
+print('  6번 역함수가 존재하는 음의 정수 a(−30…−1 전수): 최댓값', max(ok6)); assert ok6 == list(range(-30, -7))
 for av in (-8, 1, R(-81, 10), R(11, 10)): assert mono(av)
-for av in (R(-79, 10), R(9, 10)): assert not mono(av)
-# 직접 확인: 일대일이 아닌 경우 함숫값이 같은 두 점이 있음 (a=0: f(0)=f(3)=0)
-assert f6.subs({a: 0, x: 0}) == f6.subs({a: 0, x: 3})
-ans6 = len(no6)
-w6 = len(range(-8, 2)); assert w6 == 10                                # 경계 포함
+for av in (R(-79, 10), R(9, 10), 0, -1): assert not mono(av)
+# 직접 확인: a=−7이면 f′가 구간 안에서 부호를 바꿈, a=−8이면 감소
+g7 = fp6.subs(a, -7); assert g7.subs(x, 3) < 0 < g7.subs(x, 4)
+assert sp.factor(fp6.subs(a, -8)) == (x - 4)*(x + 2)
+ans6 = max(ok6); assert ans6 == -8
+w6 = max(av for av in range(-30, 0) if av + 8 < 0); assert w6 == -9   # 등호 제외
 chk(6, ans6, [w6])
-whole = [av for av in range(-30, 31) if 1 - av > 0]
-print('ABLATION 6 정의역 [0,4]: 필요(빼면 실수 전체 → a<1인 정수가 끝없이 많음, −30…30에서만', len(whole), '개)'); assert len(whole) != 8
-n3 = [av for av in range(-30, 31) if not mono(av, 0, 3)]
-print('ABLATION 6 구간 끝 4: 필요(끝이 3이면', len(n3), '개)'); assert len(n3) != 8
-n1 = [av for av in range(-30, 31) if not mono(av, 1, 4)]
-print('ABLATION 6 구간 끝 0: 군더더기 아님 확인 — 왼쪽 끝이 1이어도', len(n1), '개(최솟값이 꼭짓점 x=1, 최댓값이 x=4라 왼쪽 끝 0은 꼭짓점을 구간 안에 두는 역할), 왼쪽 끝이 2이면', len([av for av in range(-30, 31) if not mono(av, 2, 4)]), '개')
-assert len([av for av in range(-30, 31) if not mono(av, 2, 4)]) != 8
+print('ABLATION 6 정의역 [0,4]: 필요(빼면 실수 전체 → 역함수 존재 ⇔ a≥1, 음의 정수 없음)')
+m3 = max(av for av in range(-30, 0) if mono(av, 0, 3))
+print('ABLATION 6 구간 끝 4: 필요(끝이 3이면 최댓값', m3, ')'); assert m3 != -8
+allok = [av for av in range(-30, 31) if mono(av)]
+print('ABLATION 6 음의: 필요(빼면 a≥1인 정수도 모두 되어 최댓값 없음, −30…30에서 최대', max(allok), ')'); assert max(allok) == 30
+mL = max(av for av in range(-40, 0) if mono(av, -3, 4))
+print('ABLATION 6 구간 끝 0: 필요(왼쪽 끝이 −3이면 최댓값', mL, ')'); assert mL != -8
 
 # ===== 7번 =====
 v7 = 2*a*t**3 - 6*t**2 + 2
