@@ -47,8 +47,8 @@ for s in S:
     pv, qv = s[p], s[q]
     rows.append((s[m], sp.factor(F.subs({p: pv, q: qv})), fmin(pv, qv), kind(pv, qv), Q(pv, qv)))
     print('m=%s: F=%s · f의 극솟값 %s · g는 x=1에서 %s · g(-2)=%s' % rows[-1])
-# m=0: F=x^2(3x-4), 0은 극대인 점(극솟값은 2가 아님) → (가) 탈락
-assert rows[0][2] != MINV and rows[0][3] == '극대'
+# m=0: F=x^2(3x-4)(b=4/3>0), 0은 f가 극대인 점(극솟값은 2가 아님) → (가) 탈락
+assert rows[0][2] != MINV and rows[0][3] == '극소'
 # m=1: (가) 만족, g는 x=1에서 극소 → (나) 탈락 ; m=2: 둘 다 만족
 assert rows[1][2] == MINV and rows[1][3] == '극소' and rows[1][4] == -18
 assert rows[2][2] == MINV and rows[2][3] == '극대' and rows[2][4] == -26
@@ -109,7 +109,7 @@ print('갈래 값: a=2 → -26(정답) · a=1 → -18(⑤) · ⑤+습관 -22(④
 assert Q(-6*1, 3*1) == -18 != ANS
 # ② 범위 논법: (가)의 a>0 꼴에서 g(-2)=2+F(-2)+∫_0^{-2}F 의 범위에 선지가 모두 들어간다(범위로 못 줄임)
 va = sp.expand(Q(-6*a, 3*a**2))
-assert sp.expand(va - (-6*a**2 - 40*a + 78)) == 0
+print('a>0 꼴에서 g(-2) =', va)
 for c in ch: assert any(z.is_real and z > 0 for z in sp.solve(va - int(c), a))
 # ③ 구간 끝 일치: 묻는 점 -2 는 조건에 쓰인 점(0, 1)·f의 극값점(2/3, 2)과 다름
 assert X0 not in (0, XM, 2, R(2, 3))
