@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 17번 후보 A17 판 'J33-1' 검증 · author='claude'
+# 17번 후보 A17 판 'J33-2' 검증 · author='claude'
 # 정답 · 유일성(정확 + 수치 전수) · sol 수치 대조 · 선지 · 오답 경로 · 조건 빼 보기(ABLATION 17) · 우회로 여섯 · 원문 J33 확인
 import os, sys, re
 import sympy as sp
@@ -138,27 +138,56 @@ for cond, token, msg in facts:
 check('18' in S and 'f(2)=f(0)+4=0' in S, 'sol: f(2)=f(0)+4=0, 답 18')
 
 # ---------- 선지
-ch = [sp.Integer(int(c)) for c in IT['choices']]
+def cnum(c):
+    m = re.fullmatch(r'\\dfrac\{?(\d+)\}?\{?(\d+)\}?', c)
+    return R(int(m[1]), int(m[2])) if m else sp.Integer(int(c))
+
+
+ch = [cnum(c) for c in IT['choices']]
 dd = {ch[i + 1] - ch[i] for i in range(4)}
-check(len(dd) == 1 and dd.pop() == 2, f'선지 {ch} 오름차순 공차 2')
-check(IT['ans'] == 3 and ch[IT['ans'] - 1] == ANS, f'정답 ③ = {ANS}')
+check(dd == {R(2, 3)}, f'선지 {ch} 오름차순 공차 2/3')
+check(ch[IT['ans'] - 1] == ANS and ch.count(ANS) == 1, f"정답 {'①②③④⑤'[IT['ans'] - 1]} = {ANS}")
+check(IT['ans'] == 4, '정답 ④ (분담표 목표 ③에서 바꿈 — note에 까닭, 보고)')
 check(ANS not in bnums, f'정답 {ANS}이 본문의 수 {sorted(bnums)}와 다름')
+cdig = set(re.findall(r'\d+', ' '.join(IT['choices'])))
+check('22' not in cdig and R(22, 3) not in ch, f'조건값 22/3이 선지 숫자 {sorted(cdig, key=int)}와 겹치지 않음')
 
 # ---------- 오답 경로
 pieces = {(-2, -1): F_int(A0, B0, -2, -1), (-1, 1): F_int(A0, B0, -1, 1), (1, 2): F_int(A0, B0, 1, 2), (2, 3): F_int(A0, B0, 2, 3)}
 check(pieces == {(-2, -1): -R(22, 3), (-1, 1): -R(26, 3), (1, 2): -R(4, 3), (2, 3): R(2, 3)}, f'조각 정적분 {pieces}')
-w14 = abs(sp.integrate(cellexpr(A0, B0, 0), (x, 0, 1))) + abs(pieces[(-1, 1)]) + abs(pieces[(1, 2)]) + pieces[(2, 3)]   # [−2,−1]을 [0,1]로 옮기며 −4 빠뜨림
-w22 = abs(pieces[(-2, -1)]) + abs(pieces[(-1, 1)]) + abs(sp.integrate(cellexpr(A0, B0, 0), (x, -1, 0))) + pieces[(2, 3)]   # [1,2]를 [−1,0]으로 옮기며 +4 빠뜨림
-check((w14, w22) == (14, 22), f'오답 경로: −4 빠뜨림 {w14} · +4 빠뜨림 {w22}')
-check(sorted(int(w) for w in IT['wrongs']) == [14, 22] and all(sp.Integer(int(w)) in ch for w in IT['wrongs']), f"wrongs {IT['wrongs']} = 실제 경로 값, 선지 안")
+check(sum(abs(v) for v in pieces.values()) == ANS and '\\frac{22}3+\\frac{26}3+\\frac43+\\frac23=18' in S, 'sol 다른 풀이: 네 조각 22/3 + 26/3 + 4/3 + 2/3')
+# 다른 풀이의 칸별 식
+for n_, e_ in ((-1, -x**2 - 2*x - 8), (0, -x**2 + 2*x - 4), (1, -x**2 + 6*x - 8)):
+    check(sp.expand(cellexpr(A0, B0, n_) - e_) == 0, f'칸 {n_}의 식 {e_}')
+check(all(t_ in S for t_ in ('-x^2-2x-8', '-x^2+2x-4', '-x^2+6x-8=-(x-2)(x-4)', '다른 풀이')), 'sol에 칸별 식을 직접 쓰는 풀이')
+check(sp.expand(-(x + 1)**2 - 7 - (-x**2 - 2*x - 8)) == 0 and sp.expand(-(x - 1)**2 - 3 - (-x**2 + 2*x - 4)) == 0, '꼭짓점 꼴 −(x+1)²−7, −(x−1)²−3 (두 칸에서 음)')
+# 선지 안 경로
+w_signed = abs(F_int(A0, B0, -2, 3))                                   # 부호를 나누지 않음
+w_zero0 = abs(F_int(A0, B0, -2, 0)) + abs(F_int(A0, B0, 0, 3))         # 영점을 원문처럼 x=0에 둠
+w_stop2 = abs(F_int(A0, B0, -2, 2))                                    # 영점 x=2에서 멈춤
+w_map12 = abs(pieces[(-2, -1)]) + abs(pieces[(-1, 1)]) + abs(sp.integrate(cellexpr(A0, B0, 0), (x, 0, 1)) + 4) + pieces[(2, 3)]    # [1,2]를 [0,1]에 대응
+a_flip = sp.solve(sp.Eq(cellexpr(a, b, 0).subs(x, -1), contL + 4), a)[0]   # 연속에서 +4를 반대쪽에
+b_flip = sp.solve(sp.Eq(I35.subs(a, a_flip), R(22, 3)), b)[0]
+w_aflip = area(a_flip, b_flip, -2, 3)
+w_map23 = abs(pieces[(-2, -1)]) + abs(pieces[(-1, 1)]) + abs(pieces[(1, 2)]) + abs(sp.integrate(cellexpr(A0, B0, 0), (x, -1, 0)) + 4)   # [2,3]을 [−1,0]에 대응
+w_left = abs(F_int(A0, B0, -2, 1))                                     # 오른쪽 칸 [1,3]을 빠뜨림
+check(w_signed == R(50, 3) and w_zero0 == R(50, 3), f'오답 ②: 부호 안 나눔 {w_signed}, 영점을 x=0에 둠 {w_zero0}')
+check(w_stop2 == R(52, 3) and w_map12 == R(52, 3), f'오답 ③: x=2에서 멈춤 {w_stop2}, [1,2] 대응 착각 {w_map12}')
+check((a_flip, b_flip) == (-2, -4) and zeros(a_flip, b_flip) == [2] and w_aflip == R(56, 3) and w_map23 == R(56, 3),
+      f'오답 ⑤: 연속 +4 반대쪽 (a, b)=({a_flip}, {b_flip}) 넓이 {w_aflip}, [2,3] 대응 착각 {w_map23}')
+check(w_left == 16, f'오답 ①(약한 경로): x=1까지만 {w_left}')
+check([ch.index(v) + 1 for v in (w_left, w_signed, w_stop2, w_aflip)] == [1, 2, 3, 5], '오답 네 값이 선지 ①②③⑤')
+check(sorted(cnum(w) for w in IT['wrongs']) == [w_signed, w_stop2, w_aflip] and all(w in IT['choices'] for w in IT['wrongs']),
+      f"wrongs {IT['wrongs']} = 실제 경로 값(50/3, 52/3, 56/3), 선지 안")
+W = IT['wrong']
+check(all(f"{'①②③④⑤'[IT['choices'].index(w)]} \\({w}\\)" in W for w in IT['wrongs']) and '① \\(16\\)' in W, 'wrong 근거에 선지 번호와 값')
 # 선지 밖 경로(기록)
 b_slip = sp.solve(sp.Eq(I35.subs(a, 2) - 8, R(22, 3)), b)[0]          # 길이 2를 곱하지 않음: +16 대신 +8
 w_orig = area(2, b_slip, -2, 3)
-w_signed = abs(F_int(A0, B0, -2, 3))
-w_zero0 = abs(F_int(A0, B0, -2, 0)) + abs(F_int(A0, B0, 0, 3))
+w14 = abs(sp.integrate(cellexpr(A0, B0, 0), (x, 0, 1))) + abs(pieces[(-1, 1)]) + abs(pieces[(1, 2)]) + pieces[(2, 3)]   # [−2,−1]을 [0,1]로 옮기며 −4 빠뜨림
+w22 = abs(pieces[(-2, -1)]) + abs(pieces[(-1, 1)]) + abs(sp.integrate(cellexpr(A0, B0, 0), (x, -1, 0))) + pieces[(2, 3)]   # [1,2]를 [−1,0]으로 옮기며 +4 빠뜨림
 check(b_slip == 0 and w_orig == R(38, 3), f'선지 밖: 적분 조건에서 길이를 곱하지 않으면 b={b_slip}(원문 함수), 넓이 {w_orig} = 원문 답')
-check(w_signed == R(50, 3) and w_zero0 == R(50, 3), f'선지 밖: 부호 안 나눔 {w_signed}, 영점을 x=0에 둠 {w_zero0}')
-check(all(v not in ch for v in (w_orig, w_signed)), '선지 밖 두 값은 선지에 없음(다시 확인하게 됨)')
+check((w14, w22) == (14, 22) and all(v not in ch for v in (w_orig, w14, w22)), f'선지 밖: 원문 답 {w_orig}, ±4 누락 {w14} · {w22}')
 
 # ---------- 조건 빼 보기
 def ablation(name, res, why):
@@ -192,12 +221,13 @@ ablation('경계 x=−2 → x=0', area(A0, B0, 0, 3), '왼쪽 경계가 일함')
 ablation('경계 x=3 → x=2', area(A0, B0, -2, 2), '오른쪽 경계가 일함(부호 바뀌는 조각이 사라짐)')
 
 # ---------- 우회로 여섯
-# ① 정수 짐작: |∫|=50/3 위의 첫 정수 17은 선지 밖
+# ① 정수 짐작: 정수 선지가 둘(정답만 정수가 아님), |∫|=50/3 위의 첫 정수 17은 선지 밖
+ints = [c for c in ch if c.is_integer]
 first_int = sp.floor(w_signed) + 1
-check(first_int == 17 and first_int not in ch, f'우회 ① 정수 짐작: 넓이 > 50/3 의 첫 정수 {first_int}는 선지 밖')
+check(len(ints) == 2 and first_int == 17 and first_int not in ch, f'우회 ① 정수 짐작: 정수 선지 {ints} 둘, 넓이 > 50/3 의 첫 정수 {first_int}는 선지 밖')
 # ② 범위 논법: 넓이 > |∫| 로 남는 선지
 left = [c for c in ch if c > w_signed]
-check(len(left) >= 2, f'우회 ② 범위 논법: 넓이 > 50/3 으로 남는 선지 {left} (둘 이상)')
+check(len(left) == 3 and ANS in left, f'우회 ② 범위 논법: 넓이 > 50/3 으로 남는 선지 {left} (셋)')
 # 넓이 ≥ ∫ over 음수 구간 하한(원문 넓이 등) 같은 어림: [−1,1] 한 칸만 보고는 26/3, 선지 모두 남음
 check(all(c > R(26, 3) for c in ch), '어림 하한 26/3 으로 지워지는 선지 없음')
 # ③ 구간 끝 일치: 조건 [3,5]와 넓이 [−2,3]이 끝 3 공유 → ∫₋₂⁵f 도 b에 따라 달라짐

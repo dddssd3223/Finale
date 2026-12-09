@@ -200,7 +200,17 @@ def answers(need_kind=('min',), count=2, use_f0=True, slope=3):
 full_ans = answers(); assert full_ans == {-21}
 abl = {}
 abl['(나) 삭제'] = {val(av) for av in [R(i, 8) for i in range(49, 120)] if kind_a(av) == 'min'}
-abl['f(0)=0 삭제'] = answers(use_f0=False)
+def drop_f0():
+    # f(0)=0을 빼면 상수항 d가 남는다: f-3x = x^3+ax^2+(4a-15)x+d 의 판별식 0 → (a, d) 한 매개변수 족
+    out = set()
+    for av in [7, 8, 9, 10, 11, 12, R(13, 2), R(15, 2)]:
+        g_ = sp.expand(fa.subs(a, av) - 3*x + d)
+        for dv in sp.solve(sp.discriminant(g_, x), d):
+            if dv.is_real and dv.is_rational:
+                h_ = fa.subs(a, av) + dv
+                if extremum_kind(h_, -2) == 'min' and nroots(h_ - 3*x) == 2: out.add(h_.subs(x, -3))
+    return out
+abl['f(0)=0 삭제'] = drop_f0()
 abl["'극소' → f'(-2)=0만"] = answers(need_kind=('min', 'max', 'none'))
 abl["'극소' → '극대'"] = answers(need_kind=('max',))
 abl['개수 2 → 1'] = answers(count=1)
@@ -210,7 +220,7 @@ for k_, v_ in abl.items():
     print(f'ABLATION 18 {k_}: {tag}')
     assert v_ != {-21}
 assert abl["'극소' → f'(-2)=0만"] == {-21, -9, R(-9, 4)} and abl["'극소' → '극대'"] == {R(-9, 4)}
-assert len(abl['(나) 삭제']) > 5 and len(abl['개수 2 → 3']) > 5
+assert len(abl['(나) 삭제']) > 5 and len(abl['개수 2 → 3']) > 5 and len(abl['f(0)=0 삭제']) > 5
 print('조건 빼 보기 OK')
 
 print('ALL OK')
