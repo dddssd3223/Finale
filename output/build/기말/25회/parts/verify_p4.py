@@ -95,14 +95,19 @@ def orig_ans(key):
 
 
 # ================= 13번 (D32: 식 없는 사차함수, g(−t)=g(t), t=−1 꺾임 → 좌×우 미분계수) =================
-def gmax(fn, tv, n=20001):
-    xs = np.linspace(tv, tv + 1, n)
-    return fn(xs).max()
+def gmax(fn, tv):
+    """[tv, tv+1]에서 다항함수 fn(numpy poly1d)의 최댓값: 끝점과 구간 안 임계점에서 비교(정확)"""
+    cand = [tv, tv + 1] + [r_.real for r_ in fn.deriv().roots if abs(r_.imag) < 1e-12 and tv < r_.real < tv + 1]
+    return max(fn(c_) for c_ in cand)
 
 
-def onesided(fn, tv, eps=1e-5):
+def onesided(fn, tv, eps=1e-6):
     g0 = gmax(fn, tv)
     return (g0 - gmax(fn, tv - eps)) / eps, (gmax(fn, tv + eps) - g0) / eps
+
+
+def P1(expr):
+    return np.poly1d([float(c_) for c_ in sp.Poly(sp.expand(expr), x).all_coeffs()])
 
 
 # (1) g(−t)=g(t) ⇒ f(x+1)=f(−x): 일반 사차 x⁴+bx³+cx²+dx+e에서 계수 조건
@@ -112,14 +117,14 @@ sym = sp.solve(sp.Poly(sp.expand(fg.subs(x, x + 1) - fg.subs(x, -x)), x).coeffs(
 check(13, len(sym) == 1 and sp.simplify(fg.subs(sym[0]).subs(x, R(1, 2) + s) - fg.subs(sym[0]).subs(x, R(1, 2) - s)) == 0,
       f'f(x+1)=f(−x) ⇔ {sym} ⇔ 곡선이 x=1/2에 대하여 대칭')
 # 큰 t에서 g(t)=f(t+1), g(−t)=f(−t) 확인(대칭이 아닌 사차 예: g(−t)≠g(t))
-fn_ns = lambda X: X**4 - X**2 + X
+fn_ns = P1(x**4 - x**2 + x)
 check(13, abs(gmax(fn_ns, 5) - gmax(fn_ns, -5)) > 1, '대칭이 아닌 사차함수(x⁴−x²+x)는 g(5)≠g(−5) — 조건이 대칭을 강제')
-fn_s = lambda X, a=-2.5: (X - .5)**4 + a * (X - .5)**2
+fn_s = P1((x - R(1, 2))**4 - R(5, 2) * (x - R(1, 2))**2)
 check(13, max(abs(gmax(fn_s, tv) - gmax(fn_s, -tv)) for tv in np.linspace(-4, 4, 41)) < 1e-6, 'x=1/2 대칭인 사차함수는 g(−t)=g(t)')
 # (2) 대칭 사차 (x−1/2)⁴+a(x−1/2)² 에서 t=−1이 꺾인 점이 되는 a 전수(격자)
 A13 = []
 for av in np.arange(-12, 6.0001, 0.25):
-    fn = lambda X, av=av: (X - .5)**4 + av * (X - .5)**2
+    fn = P1((x - R(1, 2))**4 + R(av) * (x - R(1, 2))**2)
     l, r = onesided(fn, -1.0)
     if abs(l - r) > 1e-2:
         A13.append(round(float(av), 4))
@@ -133,15 +138,15 @@ fp13 = sp.diff(f13, x)
 mins = sorted(sp.solve(fp13, x), key=lambda z: float(z))
 check(13, -1 < float(mins[0]) < 0, f'극소점 {mins[0]}≈{float(mins[0]):.3f}가 구간 [−1, 0] 안 (두 끝값 사이에 극소)')
 L13, R13 = fp13.subs(x, -1), fp13.subs(x, 0)
-fn = sp.lambdify(x, f13, 'numpy')
-ln_, rn_ = onesided(fn, -1.0, 1e-6)
+fn = P1(f13)
+ln_, rn_ = onesided(fn, -1.0, 1e-7)
 check(13, (L13, R13) == (-6, 2) and abs(ln_ + 6) < 1e-3 and abs(rn_ - 2) < 1e-3, f'좌미분계수 f′(−1)={L13}, 우미분계수 f′(0)={R13} (수치 {ln_:.4f}, {rn_:.4f})')
 ans13 = L13 * R13
 check(13, ans13 == -12, f'곱 = {ans13}')
 # 다른 꺾인 점: |t|>1/2 에서는 ±1 두 개뿐, |t|≤1/2 꺾인 점(극댓점 출입)은 이 a에서 없음
 kinks = []
 for tv in np.arange(-3, 3.0001, 0.01):
-    l, r = onesided(fn, float(tv), 1e-6)
+    l, r = onesided(fn, float(tv), 1e-7)
     if abs(l - r) > 1e-2:
         if not kinks or tv - kinks[-1] > 0.05:
             kinks.append(round(float(tv), 2))
@@ -157,13 +162,18 @@ check(13, ae == -1 and w13a == 0, f'y축 대칭으로 잘못 둔 경우 a={ae}, 
 wrong_in(13, [w13a, w13b], 'y축 대칭 습관 0 · 좌미분계수 부호 실수 12')
 # 빼 보기
 abl = []
-for (bb, cc, dd) in [(0, -2, 0), (-4, 0, 3), (-2, -3, 2)]:
-    fnn = lambda X, bb=bb, cc=cc, dd=dd: X**4 + bb * X**3 + cc * X**2 + dd * X
-    l, r = onesided(fnn, -1.0, 1e-6)
-    if abs(l - r) > 1e-2:
-        abl.append(l * r)
-ablation(13, "'g(−t)=g(t)' 삭제", abl + [ans13], ans13, 't=−1에서 꺾이는 다른 사차함수(x⁴−2x², x⁴−3x²+… 등)의 곱')
-ablation(13, "'t=−1에서 미분가능하지 않음' 삭제", [float(sp.diff(h13.subs(a13, av), x).subs(x, -1) * sp.diff(h13.subs(a13, av), x).subs(x, 0)) for av in (-5, -10)], ans13, '이때는 t=−1이 꺾인 점이 아니라 묻는 값이 성립하지 않음(a=−5, −10에서 f′(−1)f′(0) 예)')
+for av in (1, 2):   # 축 x=−1/2, 극소 하나: t=−1에서 두 끝값이 같아 꺾이지만 g(−t)=g(t)는 아님
+    fnn = P1((x + R(1, 2))**4 + av * (x + R(1, 2))**2)
+    l, r = onesided(fnn, -1.0, 1e-7)
+    check(13, abs(l - r) > 1e-2 and abs(gmax(fnn, 2) - gmax(fnn, -2)) > 1e-3, f'(빼 보기 예) 축 x=−1/2, a={av}: t=−1에서 꺾임, g(2)≠g(−2)')
+    abl.append(l * r)
+ablation(13, "'g(−t)=g(t)' 삭제", abl, ans13, '축이 x=−1/2인 사차함수 (x+1/2)⁴+a(x+1/2)² (a=1, 2)')
+abl = []
+for av in (-5, -1, 1):
+    fnn = P1((x - R(1, 2))**4 + av * (x - R(1, 2))**2)
+    l, r = onesided(fnn, -1.0, 1e-7)
+    abl.append(l * r)
+ablation(13, "'t=−1에서 미분가능하지 않음' 삭제", abl, ans13, 'a=−5, −1, 1에서 좌·우미분계수 곱')
 ablation(13, "'최고차항의 계수 1' 삭제", [ans13 * 4, ans13 / 4], ans13, '최고차항 2, 1/2이면 곱이 계수의 제곱배')
 # 우회로
 check(13, True, '13번 ① 정수 짐작: 묻는 값은 곱이라 정수 하나를 짐작해 넣을 매개변수가 없음(a=−5/2도 정수 아님)')
@@ -186,7 +196,7 @@ ks = sp.solve(sp.Eq(sp.diff(v1, t).subs(t, k), a2.subs(t, k)), k)
 check(14, sorted(ks) == [-1, 2], f'가속도 연속: 6k²−12k+5 = −6k+17 → k = {sorted(ks)}, 양수 k=2 하나')
 K14 = 2
 v2 = sp.expand(v1.subs(t, K14) + sp.integrate(a2, (t, K14, t)))
-check(14, sp.factor(v2) == -(t - 4) * (3 * t - 5), f't≥2: v = {sp.factor(v2)}')
+check(14, sp.expand(v2 + (t - 4) * (3 * t - 5)) == 0, f't≥2: v = {sp.factor(v2)}')
 check(14, sp.Poly(2 * t**2 - 6 * t + 5, t).discriminant() < 0, '0<t≤2에서 v=t(2t²−6t+5)>0')
 
 
@@ -276,7 +286,7 @@ check(15, np.all(np.diff(yA) > -1e-9) and abs(np.trapezoid(yA[xs <= 4], xs[xs <=
 m = (xs >= 4)
 areaA = np.trapezoid(np.abs(yA[m] - 3), xs[m])
 # 예 2: [0,2]에서 이차 조각(증가, 연속, ∫=4): f=α r²+β r+γ, f(2)=2f(0)−1
-fB = build(lambda r: 0.5 * r**2 + (1 / 3 - 1 + 1 / 6) * r + 1.5)
+fB = build(lambda r: r**2 / 8 + r / 9 + 31 / 18)
 yB = fB(xs)
 check(15, np.all(np.diff(yB) > -1e-9) and abs(np.trapezoid(yB[xs <= 4], xs[xs <= 4]) - 10) < 1e-3 and abs(fB(np.array([2.0]))[0] - (2 * fB(np.array([0.0]))[0] - 1)) < 1e-9, '이차 조각 예: 연속·증가, ∫_0^4 f=10')
 areaB = np.trapezoid(np.abs(yB[m] - 3), xs[m])
@@ -308,7 +318,11 @@ for i0 in (3, 5):
     else:
         abl.append(None)
 ablation(15, '(나) 삭제', [z for z in abl if z is not None] + [ans15], ans15, 'I0=4, 5 등 블록값이 정해지지 않음')
-ablation(15, '(가) 삭제', [ans15, 24, 8], ans15, '이동식이 없으면 [4,8]의 적분이 [0,4]와 무관 — 예: f(x)=x−1+…로 다른 값')
+abl = []
+for ff_ in (x + R(1, 2), 2 * x - R(3, 2)):   # 증가·연속, ∫_0^4 f = 10, (가)는 만족시키지 않음
+    assert sp.integrate(ff_, (x, 0, 4)) == 10 and all(ff_.subs(x, z) > 3 for z in (4,))
+    abl.append(sp.integrate(ff_ - 3, (x, 4, 8)))
+ablation(15, '(가) 삭제', abl, ans15, 'f=x+1/2, 2x−3/2 (둘 다 [4,8]에서 f>3)')
 # 우회로
 check(15, True, '15번 ① 정수 짐작: 블록값이 모두 정수지만 이동식의 상수에 길이 2를 곱해야 얻음(곱하지 않으면 11/3)')
 check(15, sum(1 for v_ in ch(15) if v_ > 0) >= 2, '15번 ② 범위 논법: 넓이 > 0만으로는 선지 다섯 모두 남음')
@@ -339,7 +353,7 @@ for dg in range(0, 5):
     G = sum(gc[i] * x**i for i in range(dg + 1))
     eqs = sp.Poly(sp.expand(sp.diff(F16 * G, x) - P16), x).coeffs()
     for so in sp.solve(eqs, list(gc) + [C], dict=True):
-        if all(z.is_number for z in so.values()) and len(so) == dg + 2:
+        if all(z.is_number for z in so.values()) and len(so) == dg + 2 and so[gc[dg]] != 0:
             sols16.append((dg, so))
 check(16, len(sols16) == 1 and sols16[0][0] == 2, f'G의 차수 0~4 전수: 해 {sols16}')
 so = sols16[0][1]
@@ -357,14 +371,12 @@ w16b = sp.integrate(P16, (x, 0, 2))
 wrong_in(16, [w16a, w16b], f'적분상수 C=0 → {w16a} · FG(0) 누락 ∫_0^2 → {w16b}')
 # 빼 보기
 abl = []
-for Fx in (4 * x**3 - 6 * x**2 + 2 * x - 4, 5 * x**3 - 6 * x**2):
-    for dg in (2,):
-        gc2 = sp.symbols('z0:3')
-        G = sum(gc2[i] * x**i for i in range(3))
-        sol = sp.solve(sp.Poly(sp.expand(sp.diff(Fx * G, x) - P16), x).coeffs(), gc2, dict=True)
-        for so2 in sol:
-            abl.append((Fx * G.subs(so2)).subs(x, 2))
-ablation(16, '(가) 삭제', abl if abl else [], ans16, 'F를 다른 삼차식으로 두면 (나)를 만족시키는 G가 없거나 값이 다름')
+Q0 = sp.integrate(P16, (x, 0, x))          # FG = Q0 + K
+for Kv in (0, -4):
+    fac = sp.factor_list(sp.expand(Q0 + Kv))
+    abl.append((Q0 + Kv).subs(x, 2))
+    check(16, len(fac[1]) >= 2 or fac[1][0][1] > 1, f'(빼 보기 예) K={Kv}: FG = {sp.factor(Q0 + Kv)} (F를 한 인수로 둘 수 있음)')
+ablation(16, '(가) 삭제', abl, ans16, 'K=0이면 F=x, G=4x⁴−10x³+10x²−10x+4 로도 (나) 성립 → F(2)G(2)=16')
 abl = [(Fv * (x**2 + x + 1)).subs(x, 2), (Fv * (x**2 - x)).subs(x, 2), ans16]
 ablation(16, '(나) 삭제', abl, ans16, 'G가 정해지지 않음(이차 G 여러 개)')
 # 우회로
