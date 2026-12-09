@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# A18 1판 (23회 18번 후보, 원문 J43, db_ref 'J43 킬러 설계A') 검증
+# A18 2판 (23회 18번 후보, 원문 J43, db_ref 'J43 킬러 설계A') 검증
 # 원문 값 · 후보 a(조건마다 따로) · 갈래별 판정 · 증거 f · 정답 유일 · 선지 등차
 # · 우회로 여섯(정수 짐작 · 범위 논법 · 구간 끝 일치 · 선지 소거 · 선지 역대입 · 첫 갈래) · 조건 빼 보기 · 형식
 import os, re, sys
@@ -15,129 +15,126 @@ assert it['cand'] == 'A18' and it['key'] == 'J43' and it['ans'] == 1 and it['db_
 assert it['core']['axis'] == '②' and set(it['core']) == {'axis', 'setting', 'principle', 'new'}
 assert it['bunseok'] is False and set(it['ops']) & {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 assert [c[0] for c in it['cond']] == ['가', '나', '다'] and len(it['wrongs']) >= 2
-assert "판='J43-1'" in it['note'] and '예상 체감' in it['note'] and '겹침 점검' in it['note'] and 'd_step' in it['note']
+assert "판='J43-2'" in it['note'] and '예상 체감' in it['note'] and '겹침 점검' in it['note'] and 'd_step' in it['note']
 for w_ in ('정수 짐작', '범위 논법', '구간 끝 일치', '선지 소거', '선지 역대입', '첫 갈래'):
     assert w_ in it['note'], w_
-for w_ in ('13번', '14번', '15번', '16번', '4번', 'S2', '12번', '17번', '8번'):
+for w_ in ('13번', '14번', '15번', '16번', '4번', 'S2', '12번', '17번', '9번'):
     assert w_ in it['note'], w_
 full = it['body'] + ' ' + ' '.join(c[1] for c in it['cond'])
-for w_ in ('오직', '<img', '<br', '<div', 'style=', '값의 합', r'\sum', 'Σ', '최솟값', '최댓값', '역함수', '대칭', 'x=3', 'dy', '보기', '경우'):
+for w_ in ('오직', '<img', '<br', '<div', 'style=', '값의 합', r'\sum', 'Σ', '최솟값', '최댓값', '역함수', '대칭', '넓이', '평행이동', 'dy', '보기', '경우'):
     assert w_ not in full, w_
 for m_ in re.findall(r'\\\(.*?\\\)|\\\[.*?\\\]', full, re.S):
     assert '<' not in m_ and '>' not in m_, m_
 assert it['body'].rstrip().endswith('값은?')
 
-# ---------- 원문 J43: 대칭 g(예: g(x)=-x+12 꼴이 아닌 일반 대칭이라도) f 소거 후 ∫0^6 g - ∫6^8 g = 36 ----------
-# 원문 g의 한 예: y=x에 대칭, (0,8), (6,6), (8,0)을 지나는 꺾인 직선 → 소거 후 값 36
-go = sp.Piecewise((8 - x/3, x <= 6), (24 - 3*x, True))
+# ---------- 원문 J43 ----------
+go = sp.Piecewise((8 - x/3, x <= 6), (24 - 3*x, True))     # y=x 대칭인 g의 한 예
 assert go.subs(x, 0) == 8 and go.subs(x, 6) == 6 and go.subs(x, 8) == 0
-assert sp.integrate(8 - x/3, (x, 0, 6)) - sp.integrate(24 - 3*x, (x, 6, 8)) == 36
-assert F.I['J43'][2] == '36'
-print('원문 J43: f 소거 후 ∫0^6 g - ∫6^8 g = 36 (대칭 → 정사각형) OK')
+assert sp.integrate(8 - x/3, (x, 0, 6)) - sp.integrate(24 - 3*x, (x, 6, 8)) == 36 and F.I['J43'][2] == '36'
+print('원문 J43: f 소거 후 ∫0^6 g - ∫6^8 g = 36 OK')
 
 # ---------- 변형 ----------
-h = x**3/4 - R(3, 2)*x**2 + 2*x + 20
-assert sp.expand(h - 20 - x*(x - 2)*(x - 4)/4) == 0
-assert r'y=\dfrac14x^3-\dfrac32x^2+2x+20' in it['body'] and r'f(4)=20' in it['cond'][0][1] and r'f(6)=24' in it['cond'][0][1]
-g = h.subs(x, x - A)
-Ival = sp.expand(sp.integrate(g, (x, 0, 4)) - sp.integrate(g, (x, 4, 6)))   # f 소거 후 넓이 식
-assert sp.expand(Ival - (-A**3/2 - R(9, 2)*A**2 + 12*A + 31)) == 0 and sp.degree(Ival, A) == 3
-F4, F6 = 20, 24
+g = R(1, 2)*(x - A)*(x - A - 1)*(x - 6) + 16
+assert r'g(x)=\dfrac12(x-a)(x-a-1)(x-6)+16' in it['body'] and r'f(3)=13' in it['cond'][0][1]
+assert r'(x-1)(x-3)\{f(x)-g(x)\}\le0' in it['cond'][1][1] and r'\int_0^6 f(x)\,dx=2\int_1^3 f(x)\,dx' in it['cond'][2][1]
+P, Q, L, BETA = 1, 3, 6, 13
+# (나)의 곱 부호 → 세 조각: (0,1) f<=g, (1,3) f>=g, (3,6) f<=g
+sgn = lambda t: sp.sign((t - P)*(t - Q))
+assert [sgn(t) for t in (R(1, 2), 2, 5)] == [1, -1, 1]
+# (다) ⇔ ∫0^1 f + ∫3^6 f = ∫1^3 f  (∫0^6 = ∫0^1+∫1^3+∫3^6)
+Ival = sp.expand(sp.integrate(g, (x, 0, P)) - sp.integrate(g, (x, P, Q)) + sp.integrate(g, (x, Q, L)))
+assert sp.expand(Ival - (-A**2 + R(13, 3)*A + R(38, 3))) == 0 and sp.degree(Ival, A) == 2
 
-def lin_pieces(av):
-    """증거 f 찾기: [0,4], [4,6] 각각 꺾인 직선 두 조각까지 허용해 (나)·(다)를 만족시키는 f를 격자로 찾는다."""
-    gg = sp.lambdify(x, g.subs(A, av)); I2 = None
-    xs_l = [4*i/200 for i in range(1, 200)]; xs_r = [4 + 2*i/200 for i in range(1, 200)]
-    if gg(6) > F6: return None                         # x→6에서 f>g 불가
-    # 오른쪽: f = 20 + (F6-20)(x-4)/2 위에 볼록한 꺾임 허용 → 적분 범위 [lo, hi]
-    for kr in range(0, 41):
-        c = 20 + (F6 - 20)*kr/40.0                     # x=5에서의 값
-        fr = lambda t: (20 + (c - 20)*(t - 4)) if t <= 5 else (c + (F6 - c)*(t - 5))
-        if not all(fr(t) > gg(t) for t in xs_r): continue
-        S = (20 + c)/2 + (c + F6)/2
-        # 왼쪽: f(0)=b, f(2)=d 꺾인 직선, 적분 = (b+d) + (d+20) = S
-        for kd in range(-100, 101):
-            d = kd/5.0; b = S - 2*d - 20
-            fl = lambda t: (b + (d - b)*t/2) if t <= 2 else (d + (20 - d)*(t - 2)/2)
-            if all(fl(t) < gg(t) for t in xs_l): return (b, d, c, S)
-    return None
+def chain_ok(av):
+    """증가하는 f로 (나)를 맞추려면: g(1)=f(1) < f(3)=g(3), (1,3)에서 g <= f < g(3), (3,6)에서 g >= f > g(3)."""
+    gv = g.subs(A, av); b = gv.subs(x, Q)
+    if not gv.subs(x, P) < b: return False
+    if not all(gv.subs(x, Q + (L - Q)*R(i, 120)) > b for i in range(1, 121)): return False
+    if not all(gv.subs(x, P + (Q - P)*R(i, 80)) < b for i in range(0, 80)): return False
+    return True
 
 # 조건마다 따로 적용한 후보표
-cand_N = sorted({sp.nsimplify(r) for r in sp.solve(sp.Eq(g.subs(x, 4), F4), A)})   # (가)의 f(4)=20 + (나)의 연속성
-assert cand_N == [0, 2, 4], cand_N
-pos_D = [av for av in cand_N if Ival.subs(A, av) > 0]                            # (다): 소거된 식이 양수여야 f 존재
-end_F6 = [av for av in cand_N if g.subs({A: av, x: 6}) <= F6]                     # (가)의 f(6)=24 + (나): f(6) >= g(6)
-both = [av for av in cand_N if av in pos_D and av in end_F6]
-assert pos_D == [0, 2] and end_F6 == [2, 4] and both == [2]
-print('후보표: (가)f(4)+(나) → a=0,2,4 | +(다)만 → 0,2 | +f(6)만 → 2,4 | 모두 → 2')
-for av in cand_N:
-    print(f'  a={av}: 소거 식 {Ival.subs(A, av)}, g(6)={g.subs({A: av, x: 6})}, g(0)={g.subs({A: av, x: 0})}')
-# 증거 f (정답 갈래) — sol의 f
-fs = sp.Piecewise((R(9, 2)*x + 2, x <= 4), (2*x + 12, True))
-g2 = sp.expand(g.subs(A, 2))
-assert sp.expand(g2 - (x**3/4 - 3*x**2 + 11*x + 8)) == 0
-assert fs.subs(x, 4) == 20 and fs.subs(x, 6) == 24
-assert sp.integrate(R(9, 2)*x + 2, (x, 0, 4)) == sp.integrate(2*x + 12, (x, 4, 6)) == 44
-dl = sp.factor(g2 - (R(9, 2)*x + 2)); dr = sp.factor((2*x + 12) - g2)
-assert sp.expand(dl - (x - 4)*(x**2 - 8*x - 6)/4) == 0 and sp.expand(dr + (x - 4)*(x**2 - 8*x + 4)/4) == 0
-assert all(dl.subs(x, R(i, 50)) > 0 for i in range(1, 200)) and all(dr.subs(x, 4 + R(i, 50)) > 0 for i in range(1, 100))
-assert sp.integrate(g2 - (R(9, 2)*x + 2), (x, 0, 4)) + sp.integrate(2*x + 12 - g2, (x, 4, 6)) == Ival.subs(A, 2)
-assert lin_pieces(2) is not None and lin_pieces(0) is None and lin_pieces(4) is None
-# a=4: 소거 식 음수 → 어떤 f로도 (다) 불가 (왼쪽 적분 < ∫g, 오른쪽 적분 > ∫g 인데 ∫0^4 g < ∫4^6 g)
-g4 = g.subs(A, 4); assert sp.integrate(g4, (x, 0, 4)) == 16 and sp.integrate(g4, (x, 4, 6)) == 41 and Ival.subs(A, 4) == -25
-# a=0: g(6)=32 > 24
-assert g.subs({A: 0, x: 6}) == 32 and Ival.subs(A, 0) == 31
-ansv = Ival.subs(A, 2)
+cand = sorted(sp.solve(sp.Eq(g.subs(x, Q), BETA), A))          # 연속성 f(3)=g(3) + (가)의 f(3)=13
+assert cand == [1, 4] and sp.factor(sp.expand(g.subs(x, Q) - BETA)) == sp.factor(-R(3, 2)*(A - 1)*(A - 4))
+inc = [av for av in cand if chain_ok(av)]                       # (가)의 증가
+posD = [av for av in cand if Ival.subs(A, av) > 0]              # (다): 소거 식 양수
+assert inc == [4] and posD == [1, 4]
+print('후보표: 연속+f(3)=13 → a=1,4 | +증가 → 4 | +(다) 소거 식 양수 → 1,4 (버리지 못함)')
+for av in cand:
+    gv = g.subs(A, av)
+    print(f'  a={av}: 소거 식 {Ival.subs(A, av)}, g(1)={gv.subs(x, 1)}, g(3)={gv.subs(x, 3)}, g\'(3)={sp.diff(gv, x).subs(x, 3)}')
+# a=1 탈락 근거: g(1)=16 > 13, 그리고 (3, 3+√7)에서 g < 13
+g1 = sp.expand(g.subs(A, 1))
+assert g1.subs(x, 1) == 16 and sp.diff(g1, x).subs(x, 3) < 0
+assert sp.expand(g1 - 13 - R(1, 2)*(x - 3)*(x**2 - 6*x + 2)) == 0 and g1.subs(x, R(7, 2)) < 13
+# a=1에서 증가 조건을 빼면 f가 존재 (빼 보기용): f = g - h1 (0,1), g + h2 (1,3), g - h3 (3,6), 소거 식 16 > 0이면 가능
+h_tot = Ival.subs(A, 1); assert h_tot == 16
+# 계수를 맞춰 (다)를 정확히 만족시키는 f: g - u*x(1-x), g + v*(x-1)(3-x), g - w*(x-3)(6-x),  u/6 + 4v/3 + 9w/2 = 16
+u_, v_, w_ = R(6), R(3), (16 - 1 - 4)*R(2, 9)
+assert u_/6 + 4*v_/3 + 9*w_/2 == 16
+S1 = sp.integrate(g1 - u_*x*(1 - x), (x, 0, 1)); S2 = sp.integrate(g1 + v_*(x - 1)*(3 - x), (x, 1, 3)); S3 = sp.integrate(g1 - w_*(x - 3)*(6 - x), (x, 3, 6))
+assert S1 + S3 == S2
+# 증거 f (정답 갈래 a=4) — sol의 f
+g4 = sp.expand(g.subs(A, 4))
+assert sp.expand(g4 - (x**3/2 - R(15, 2)*x**2 + 37*x - 44)) == 0 and g4.subs(x, 3) == 13 and g4.subs(x, 1) == -14
+f1 = g4 - R(51, 4)*(1 - x); f2 = g4 + R(3, 2)*(x - 1)*(3 - x); f3 = 13 + (x - 3)/2
+assert f1.subs(x, 1) == f2.subs(x, 1) == -14 and f2.subs(x, 3) == f3.subs(x, 3) == 13
+assert sp.integrate(f1, (x, 0, 1)) + sp.integrate(f3, (x, 3, 6)) == sp.integrate(f2, (x, 1, 3)) == 7
+for fi, lo, hi in ((f1, 0, 1), (f2, 1, 3), (f3, 3, 6)):
+    dfi = sp.diff(fi, x)
+    assert all(dfi.subs(x, lo + (hi - lo)*R(i, 100)) > 0 for i in range(0, 101))          # 증가
+assert all(f1.subs(x, R(i, 100)) < g4.subs(x, R(i, 100)) for i in range(0, 100))
+assert all(f2.subs(x, 1 + R(i, 50)) > g4.subs(x, 1 + R(i, 50)) for i in range(1, 100))
+assert all(f3.subs(x, 3 + R(i, 50)) < g4.subs(x, 3 + R(i, 50)) for i in range(1, 151))
+assert sp.expand(g4 - 13 - R(1, 2)*(x - 3)*(x**2 - 12*x + 38)) == 0
+abs_int = sp.integrate(g4 - f1, (x, 0, 1)) + sp.integrate(f2 - g4, (x, 1, 3)) + sp.integrate(g4 - f3, (x, 3, 6))
+ansv = Ival.subs(A, 4); assert abs_int == ansv
+assert [sp.integrate(g4, (x, u, v)) for u, v in ((0, 1), (1, 3), (3, 6))] == [R(-223, 8), 5, R(375, 8)]
 CH = [sp.Integer(int(c)) for c in it['choices']]
 d = [CH[i + 1] - CH[i] for i in range(4)]; assert len(set(CH)) == 5 and len(set(d)) == 1
 assert CH[it['ans'] - 1] == ansv
 assert all(w in it['choices'] for w in it['wrongs']) and it['choices'][it['ans'] - 1] not in it['wrongs']
-assert CH.index(Ival.subs(A, 0)) == 1 and CH.index(-Ival.subs(A, 4)) == 4
+assert Ival.subs(A, 1) == 16 and CH.index(16) == 2
+assert abs(ansv - 16*(1 - 2 + 3)) == 18 and CH.index(18) == 4                  # 상수항 누락 실수
+assert ansv not in {1, 3, 6, 16, 13, 2}
 for f_ in ('p4.py', 'p5.py'):
     if os.path.exists(os.path.join(HERE, f_)):
         n_ = {}; exec(open(os.path.join(HERE, f_)).read(), n_)
         for k_, v_ in n_['ITEMS'].items():
-            if k_ in (16, 17): assert not set(it['choices']) & set(v_['choices']), k_
-print('정답 유일: a =', 2, '→ 선지', it['ans'])
-print('갈래: a=0(먼저 잡힘, f(6)=24 끝점 비교가 버림) → ② / a=4(소거 식 음수, (다)가 버림, 절댓값) → ⑤ / a=2 정답 ① · ③④ 채움')
+            if k_ in (16, 17): assert v_['choices'][v_['ans'] - 1] != it['choices'][it['ans'] - 1], k_   # 정답 값은 16·17번 정답과 다름
+print('정답 유일: a = 4 → 선지', it['ans'])
+print('갈래: a=1(먼저 잡힘, x=1의 숨은 값 g(1)=16 > f(3)=13, 증가가 버림) → ③ / a=4 정답 ① / ⑤ 상수항 누락 / ②④ 채움')
 
 # ---------- 우회로 여섯 ----------
-# ① 정수 짐작: 평행이동 없음(a=0)이 가장 쉬운 짐작 → 오답
-assert Ival.subs(A, 0) != ansv and Ival.subs(A, 0) in CH
-# 직선 짐작: f(4), f(6)을 지나는 직선은 (다)를 만족시키지 않음
-fl_ = 2*x + 12; assert sp.integrate(fl_, (x, 0, 4)) == 64 and sp.integrate(fl_, (x, 4, 6)) == 44
-# ② 범위 논법: Ival>0 이고 g(6)<=24 인 a의 범위에서 Ival의 값 범위가 선지를 모두 품음
-gs = [R(i, 200) for i in range(-2000, 2001)]
-ok_a = [av for av in gs if Ival.subs(A, av) > 0 and g.subs({A: av, x: 6}) <= F6]
-vals = [Ival.subs(A, av) for av in ok_a]
-assert min(vals) < min(CH) and max(vals) > max(CH), (float(min(vals)), float(max(vals)))
-# ③ 구간 끝 일치: g(6)=24인 a(무리수), Ival=0인 a에서의 Ival 값은 선지에 없음
-for r_ in sp.Poly(sp.expand(g.subs(x, 6) - F6), A).real_roots():
-    assert not r_.is_rational and all(abs(float(Ival.subs(A, r_)) - float(c)) > 0.1 for c in CH)
-for r_ in sp.Poly(sp.expand(2*Ival), A).real_roots():
-    assert abs(float(g.subs({A: r_, x: 4})) - F4) > 0.01   # 넓이 식이 0인 경계 a는 후보가 아님
-assert 0 not in CH
-# ④ 선지 소거: 다섯 값 모두 어떤 실수 a에서 나옴
-roots = {c: sp.Poly(sp.expand(Ival - c), A).real_roots() for c in CH}
-assert all(len(rs) >= 1 for rs in roots.values())
-# ⑤ 선지 역대입: 선지마다 삼차방정식, 29와 27은 유리근 없음, 근에서 g(4)=20인 것은 33(a=2), 31(a=0)뿐
-assert all(sp.Poly(sp.expand(2*(Ival - c)), A).is_irreducible for c in (29, 27))
-for c, rs in roots.items():
-    okr = [r for r in rs if sp.simplify(g.subs({A: r, x: 4}) - F4) == 0]
-    assert okr == ([2] if c == 33 else [0] if c == 31 else []), (c, okr)
-# ⑥ 첫 갈래: 인수분해 a(a-2)(a-4)=0에서 먼저 보이는 a=0(주어진 곡선 그대로)은 오답
-assert min(cand_N, key=abs) == 0 and 0 != 2
-print('우회로: 정수 짐작 a=0 오답 / 직선 짐작은 (다) 불가 / 범위 논법은 지우는 선지 없음 / 구간 끝 값 선지 없음 / 선지 소거 없음 / 역대입은 선지마다 삼차방정식 / 첫 갈래 a=0 오답')
+# ① 정수 짐작: 후보 모두 정수, 먼저 보이는 a=1은 오답
+assert min(cand) == 1 and Ival.subs(A, 1) in CH and Ival.subs(A, 1) != ansv
+# ② 범위 논법: f(3)=13을 쓰지 않고 증가성만으로 허용되는 a의 범위에서 소거 식 값 범위가 14와 16을 함께 품음
+grid = [R(i, 20) for i in range(-60, 161)]
+okA = [av for av in grid if chain_ok(av)]
+vals = [Ival.subs(A, av) for av in okA]
+left = [c for c in CH if min(vals) <= c <= max(vals)]
+assert okA and len(left) >= 2 and ansv in left, left   # 범위만으로는 선지가 둘 이상 남음(그 범위를 얻는 데 증가성 판정이 이미 필요)
+# ③ 구간 끝 일치: g(1)=g(3)이 되는 a, g'(3)=0이 되는 a에서의 값은 선지에 없음
+for e_ in (sp.expand(g.subs(x, 1) - g.subs(x, 3)), sp.expand(sp.diff(g, x).subs(x, 3))):
+    for r_ in sp.Poly(e_, A).real_roots():
+        assert all(abs(float(Ival.subs(A, r_)) - float(c)) > 0.05 for c in CH), r_
+# ④ 선지 소거: 소거 식 최댓값 625/36 → 18만 지워짐(넷 남음)
+amax = sp.solve(sp.diff(Ival, A), A)[0]; assert Ival.subs(A, amax) == R(625, 36)
+reach = [c for c in CH if c <= R(625, 36)]; assert len(reach) == 4
+# ⑤ 선지 역대입: 선지마다 이차방정식, g(3)=13인 근은 14(a=4), 16(a=1)뿐
+for c in CH:
+    rs = [r for r in sp.solve(sp.Eq(Ival, c), A) if r.is_real]
+    okr = [r for r in rs if sp.simplify(g.subs({A: r, x: 3}) - 13) == 0]
+    assert okr == ([4] if c == 14 else [1] if c == 16 else []), (c, okr)
+# ⑥ 첫 갈래: (a-1)(a-4)=0의 먼저 보이는 근 a=1은 오답
+print('우회로: 정수 짐작 a=1 오답 / 범위 논법은 14·15가 남음 / 구간 끝 값 선지 없음 / 선지 소거는 18만 / 역대입은 선지마다 이차방정식 / 첫 갈래 a=1 오답')
 
 # ---------- 조건 빼 보기 ----------
-assert sorted(pos_D) == [0, 2] and len({Ival.subs(A, v) for v in pos_D}) == 2
-print('ABLATION 18 (가)의 f(6)=24: 필요(빼면 a=0, 2 둘 → 31, 33)')
-print('ABLATION 18 (다): 필요(빼면 넓이가 f에 따라 달라지고 a=4도 남음)')
-# (다) 없이 a=2에서 넓이가 f에 따라 다름: 오른쪽 f를 위로 올리면 넓이 증가
-f_alt = sp.Piecewise((R(9, 2)*x + 2, x <= 4), (20 + 2*(x - 4) + (x - 4)*(6 - x), True))
-a1 = sp.integrate(g2 - (R(9, 2)*x + 2), (x, 0, 4)) + sp.integrate(20 + 2*(x - 4) + (x - 4)*(6 - x) - g2, (x, 4, 6))
-assert a1 != ansv
-print('ABLATION 18 (가)의 f(4)=20: 필요(빼면 a가 정해지지 않음, 소거 식이 a마다 다름)')
-assert len({Ival.subs(A, v) for v in (R(1, 2), 1, R(3, 2))}) == 3
+print('ABLATION 18 (가)의 증가: 필요(빼면 a=1도 f가 존재 → 16, 14 둘)')
+assert len({Ival.subs(A, v) for v in (R(1, 2), 2, 3)}) == 3
+print('ABLATION 18 (가)의 f(3)=13: 필요(빼면 a가 정해지지 않음, 소거 식이 a마다 다름)')
+alt = sp.integrate(g4 - f1, (x, 0, 1)) + sp.integrate(f2 - g4, (x, 1, 3)) + sp.integrate(g4 - (13 + (x - 3)/4), (x, 3, 6))
+assert alt != ansv
+print('ABLATION 18 (다): 필요(빼면 값이 f에 따라 달라짐)')
 print('ABLATION 18 (나): 필요(빼면 부호 구간이 없어 f가 지워지지 않음)')
 print('ALL OK')
