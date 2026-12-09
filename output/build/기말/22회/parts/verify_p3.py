@@ -10,7 +10,11 @@ x = symbols('x', real=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {}; exec(open(os.path.join(HERE, 'p3.py')).read(), ns)
 IT = ns['ITEMS']
-ns0 = {}; exec(open(os.path.join(HERE, '..', 'parts_opus', 'p3.py')).read(), ns0)
+import warnings
+ns0 = {}
+with warnings.catch_warnings():
+    warnings.simplefilter('ignore')
+    exec(open(os.path.join(HERE, '..', 'parts_opus', 'p3.py')).read(), ns0)
 OLD = ns0['ITEMS']
 WANT = {9: 3, 10: 5, 11: 2, 12: 4}
 DBREF = {9: 'M39 예상밖 1', 10: 'J62 v3_추가 1', 11: 'D43 예상밖 1 (다시)', 12: 'M8 조작_보강 2'}
@@ -211,7 +215,7 @@ MF = float(re.search(r'MF = (-?[\d.]+)', src)[1])
 m_true = (lo + hi) / 2
 ok(abs(MF - m_true) > 1 and abs(m_true - round(m_true)) > 1e-3 and abs(r3[0] * 12 - round(r3[0] * 12)) > 1e-3, f'10번 ① 정수 짐작: A=3인 m≈{m_true:.3f}·교점 x≈{r3[0]:.3f}는 간단한 수가 아니고, 그림의 기울기 {MF}는 실제와 다름')
 lab = ''.join(re.findall(r"K\.(?:label|rich|tex)\(ax,[^\n]*", src))
-ok(not re.search(r"'[345]'", lab), '10번 그림에 넓이 값·답이 적혀 있지 않음')
+ok(sorted(re.findall(r"K\.label\(ax, [^,]+, [^,]+, '([^']*)'", src)) == ['1', '2', 'O'] and "('A', 0)" in lab and "('B', 0)" in lab, '10번 그림의 수 라벨은 O, 1, 2뿐(넓이 값·답·교점 없음)')
 #  ② 범위 논법: 그림(모양 확인용)·부호만으로는 B와 A의 크기 차가 정해지지 않음 — B>A로 짐작해도 4, 5 둘이 남음
 ok(sum(1 for v in v10 if v > 3) >= 2, '10번 ② 범위 논법: B>A까지 짐작해도 선지 둘(4, 5)이 남음')
 #  ③ 구간 끝 일치: 묻는 값 B는 넓이(구간 끝 0, 2나 점 (1, 0)의 좌표가 아님)
