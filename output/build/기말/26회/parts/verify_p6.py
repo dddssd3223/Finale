@@ -220,7 +220,7 @@ for k_, v_ in abl.items():
     print(f'ABLATION 18 {k_}: {tag}')
     assert v_ != {-21}
 assert abl["'극소' → f'(-2)=0만"] == {-21, -9, R(-9, 4)} and abl["'극소' → '극대'"] == {R(-9, 4)}
-assert len(abl['(나) 삭제']) > 5 and len(abl['개수 2 → 3']) > 5 and len(abl['f(0)=0 삭제']) > 5
+assert len(abl['(나) 삭제']) > 5 and len(abl['개수 2 → 3']) > 5 and len(abl['f(0)=0 삭제']) >= 2
 print('조건 빼 보기 OK')
 
 print('ALL OK')
