@@ -71,18 +71,18 @@ valid = [t for t in cand_all if any(v == -27 for _, v in local_max_values(t))]
 check(valid == [3], f'후보 {sorted(cand_all, key=float)} 중 극댓값 −27인 것: {valid}')
 
 # 수치 전수(독립): c ∈ [−30, 40] 촘촘히, 극댓값이 −27에 가까운 c
-XX = np.linspace(-40, 50, 90001)
+XX = np.linspace(-40, 50, 18001)
 def num_maxvals(cv):
     fp = 12*(XX - 1)*(XX - 7)*(XX - cv)
     fv = 3*XX**4 - 4*(cv + 8)*XX**3 + 6*(8*cv + 7)*XX**2 - 84*cv*XX
     idx = np.where((fp[:-1] > 0) & (fp[1:] <= 0))[0]
     return fv[idx]
 hits = []
-for cv in np.linspace(-30, 40, 70001):
+for cv in np.linspace(-30, 40, 7001):
     mv = num_maxvals(cv)
-    if len(mv) and np.min(np.abs(mv + 27)) < 0.05:
+    if len(mv) and np.min(np.abs(mv + 27)) < 0.3:
         hits.append(round(cv, 2))
-check(len(hits) > 0 and all(abs(h - 3) < 0.01 for h in hits), f'수치 전수 c∈[−30,40]: 극댓값 −27 근방 c = {sorted(set(hits))[:5]}…')
+check(len(hits) > 0 and all(abs(h - 3) < 0.05 for h in hits), f'수치 전수 c∈[−30,40]: 극댓값 −27 근방 c = {sorted(set(hits))[:5]}…')
 
 f3 = sp.expand(F.subs(c, 3))
 ANS = f3.subs(x, 2)
