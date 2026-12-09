@@ -115,11 +115,11 @@ labs = re.findall(r"K\.(?:label|rich|tex)\(ax,[^']*'([^']*)'", figsrc)
 check(13, sorted(labs) == sorted(['O', 'y=f(x)', 'y=2x']), f'그림 라벨은 O, y=f(x), y=2x뿐(교점·눈금·수치 없음): {labs}')
 
 # ================= 13번 (J45: 기함수, ∫_{−7}^5 f=−25, ∫_0^7 f=26, f(x)=2x인 양수 x는 5·7뿐 → 곡선과 y=2x 사이 넓이) =================
-A1, A2, K13 = -25, 26, 2
+A1, A2, K13 = -25, 24, 2
 # 일반 풀이(기함수만으로): ∫_{−5}^5 f=0 → ∫_5^7 f = −A1, ∫_0^5 f = A2 + A1
 I57f, I05f = -A1, A2 + A1
 I05g, I57g = I05f - sp.integrate(K13 * x, (x, 0, 5)), I57f - sp.integrate(K13 * x, (x, 5, 7))
-check(13, (I57f, I05f, I05g, I57g) == (25, 1, -24, 1), f'∫_5^7 f={I57f}, ∫_0^5 f={I05f}, ∫_0^5(f−2x)={I05g}, ∫_5^7(f−2x)={I57g}')
+check(13, (I57f, I05f, I05g, I57g) == (25, -1, -26, 1), f'∫_5^7 f={I57f}, ∫_0^5 f={I05f}, ∫_0^5(f−2x)={I05g}, ∫_5^7(f−2x)={I57g}')
 ans13 = 2 * (abs(I05g) + abs(I57g))
 B = -x * (x**2 - 25) * (x**2 - 49)          # (0,5)에서 음, (5,7)에서 양, x>7에서 음
 
@@ -154,11 +154,11 @@ for w1 in ((49 - x**2)**2, (36 - x**2)**2):
     ex13.append(ar)
     check(13, oddok and c_ok and pr == [5, 7] and wpos and abs(ar - ans13) < 1e-9,
           f'예시 f=2x+B·(c1·{w1}+c2) (c1,c2&gt;0): 기함수 {oddok}, (나) {c_ok}, f=2x인 양수 x {pr}, 넓이 {ar:.6f}')
-check(13, ans13 == 50, f'넓이 = 2(|−24|+|1|) = {ans13} (예시 둘 모두 같음)')
+check(13, ans13 == 54, f'넓이 = 2(|−26|+|1|) = {ans13} (예시 둘 모두 같음)')
 ans_ok(13, ans13)
 w13a = 2 * (abs(I05f) + abs(I57f))                # x축 기준(원문 습관)
 w13b = 2 * abs(I05g + I57g)                       # 부호가 다른 두 조각 상쇄
-wrong_in(13, [w13a, w13b], 'x축 기준 52 · 상쇄 46')
+wrong_in(13, [w13a, w13b], 'x축 기준 52 · 상쇄 50')
 # 빼 보기
 g0, _ = make_g((49 - x**2)**2, sp.Integer(1), I05g, I57g)
 f0 = g0 + K13 * x
@@ -173,7 +173,7 @@ for eps in (R(1, 10**5), R(-1, 10**5)):
     if keep:
         abl.append(area_between(f2 - K13 * x))
 ablation(13, '(가) 삭제', abl + [ans13], ans13, '기함수가 아닌 f = f₀ + ε·(우함수) — (나)·(다) 그대로')
-g1, _ = make_g((49 - x**2)**2, sp.Integer(1), -25, 2)      # ∫_0^7 f = 26 유지, ∫_{−7}^5 f 바뀜
+g1, _ = make_g((49 - x**2)**2, sp.Integer(1), -27, 2)      # ∫_0^7 f = 24 유지, ∫_{−7}^5 f 바뀜
 g2, _ = make_g((49 - x**2)**2, sp.Integer(1), -20, 1)      # ∫_{−7}^5 f = −25 유지, ∫_0^7 f 바뀜
 chk1 = sp.integrate(g1 + 2 * x, (x, 0, 7)) == 26 and pos_roots(g1) == [5, 7]
 chk2 = sp.integrate(g2 + 2 * x, (x, -7, 5)) == -25 and pos_roots(g2) == [5, 7]
@@ -194,12 +194,10 @@ naive = {2 * (abs(A1) + abs(A2)), abs(A1) + abs(A2), 2 * abs(A1), 2 * abs(A2), 2
 check(13, ans13 not in naive and 0 not in (I05f - I05g, I57f - I57g), f'13번 ③ 구간 끝 일치: 주어진 적분 구간 [−7,5]·[0,7]은 넓이 조각 [0,5]·[5,7]과 다르고, 주어진 값을 그대로 엮은 {sorted(naive)}에 정답 없음')
 check(13, w13a in ch(13) and w13b in ch(13), '13번 ④ 선지 소거: 갈래 없이 f−2x의 부호 구간이 정해짐. 습관 값(x축 기준 52, 상쇄 46)은 모두 선지에 있음')
 check(13, True, '13번 ⑤ 선지 역대입: 묻는 넓이에 매개변수가 없어 선지에서 거꾸로 세울 식이 없음')
-check(13, w13a != ans13 and w13b != ans13, "13번 ⑥ 첫 갈래 정답 금지: 먼저 잡는 '원문처럼 x축 기준'(52)·'∫_0^7 한 번에'(46)는 오답 선지")
+check(13, w13a != ans13 and w13b != ans13, "13번 ⑥ 첫 갈래 정답 금지: 먼저 잡는 '원문처럼 x축 기준'(52)·'∫_0^7 한 번에'(50)는 오답 선지")
 # 원문 J45: 넓이 22
-go, _ = make_g((49 - x**2)**2, sp.Integer(1), -8, 3)
-go = -go                                    # 원문은 (0,5)에서 f&lt;0? ∫_0^5 f=−8 → B·w 꼴 그대로(부호 확인)
-go, _ = make_g((49 - x**2)**2, sp.Integer(1), -8, 3)
-check(13, sp.integrate(go, (x, -5, 7)) == 3 and sp.integrate(go, (x, -7, 0)) == 5 and pos_roots(go) == [5, 7] and abs(area_between(go) - 22) < 1e-9 and orig_ans('J45') == '22',
+go, so_ = make_g(x**4, sp.Integer(1), -8, 3)   # 원문 J45의 f 자체(∫_0^5 f=−8, ∫_5^7 f=3), 가중치 c1·x⁴+c2 (c1,c2&gt;0)
+check(13, sp.integrate(go, (x, -5, 7)) == 3 and sp.integrate(go, (x, -7, 0)) == 5 and pos_roots(go) == [5, 7] and all(v_ > 0 for v_ in so_.values()) and abs(area_between(go) - 22) < 1e-9 and orig_ans('J45') == '22',
       f'원문 J45: 예시 기함수에서 ∫_{{−5}}^7 f=3, ∫_{{−7}}^0 f=5, 넓이 {area_between(go):.6f} = 원문 답 {orig_ans("J45")}')
 
 # ================= 14번 (I38: 두 적분 범위, ∫_0^2 f의 최댓값) =================
