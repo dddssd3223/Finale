@@ -114,7 +114,7 @@ figsrc = open(os.path.join(HERE, '..', 'figs', 'fig13.py'), encoding='utf-8').re
 labs = re.findall(r"K\.(?:label|rich|tex)\(ax,[^']*'([^']*)'", figsrc)
 check(13, sorted(labs) == sorted(['O', 'y=f(x)', 'y=2x']), f'그림 라벨은 O, y=f(x), y=2x뿐(교점·눈금·수치 없음): {labs}')
 
-# ================= 13번 (J45: 기함수, ∫_{−7}^5 f=−25, ∫_0^7 f=26, f(x)=2x인 양수 x는 5·7뿐 → 곡선과 y=2x 사이 넓이) =================
+# ================= 13번 (J45: 기함수, ∫_{−7}^5 f=−25, ∫_0^7 f=24, f(x)=2x인 양수 x는 5·7뿐 → 곡선과 y=2x 사이 넓이) =================
 A1, A2, K13 = -25, 24, 2
 # 일반 풀이(기함수만으로): ∫_{−5}^5 f=0 → ∫_5^7 f = −A1, ∫_0^5 f = A2 + A1
 I57f, I05f = -A1, A2 + A1
@@ -175,10 +175,10 @@ for eps in (R(1, 10**5), R(-1, 10**5)):
 ablation(13, '(가) 삭제', abl + [ans13], ans13, '기함수가 아닌 f = f₀ + ε·(우함수) — (나)·(다) 그대로')
 g1, _ = make_g((49 - x**2)**2, sp.Integer(1), -27, 2)      # ∫_0^7 f = 24 유지, ∫_{−7}^5 f 바뀜
 g2, _ = make_g((49 - x**2)**2, sp.Integer(1), -20, 1)      # ∫_{−7}^5 f = −25 유지, ∫_0^7 f 바뀜
-chk1 = sp.integrate(g1 + 2 * x, (x, 0, 7)) == 26 and pos_roots(g1) == [5, 7]
+chk1 = sp.integrate(g1 + 2 * x, (x, 0, 7)) == A2 and pos_roots(g1) == [5, 7]
 chk2 = sp.integrate(g2 + 2 * x, (x, -7, 5)) == -25 and pos_roots(g2) == [5, 7]
-ablation(13, '(나) ∫_{−7}^5 f=−25 삭제', [area_between(g1), ans13] if chk1 else [], ans13, '∫_0^7 f=26·(가)·(다) 유지')
-ablation(13, '(나) ∫_0^7 f=26 삭제', [area_between(g2), ans13] if chk2 else [], ans13, '∫_{−7}^5 f=−25·(가)·(다) 유지')
+ablation(13, '(나) ∫_{−7}^5 f=−25 삭제', [area_between(g1), ans13] if chk1 else [], ans13, '∫_0^7 f=24·(가)·(다) 유지')
+ablation(13, '(나) ∫_0^7 f=24 삭제', [area_between(g2), ans13] if chk2 else [], ans13, '∫_{−7}^5 f=−25·(가)·(다) 유지')
 a_, b_ = sp.symbols('a_ b_')
 g3 = B * (a_ + b_ * x**2)
 s3 = sp.solve([sp.integrate(g3, (x, 0, 5)) - I05g, sp.integrate(g3, (x, 5, 7)) - I57g], [a_, b_], dict=True)[0]
