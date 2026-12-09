@@ -73,15 +73,17 @@ assert fI.subs(s).subs(x, 2) == 11                                              
 print('원문 풀이 OK (J53, M43, D56, I26)')
 
 # ===== 1번 =====
-v1, v2 = 3*t**2 + 2*t, 4*t - 5
+v1, v2 = 3*t**2 - 4*t, 2*t - 4
+T1 = 3
 for v in (v1, v2):
-    assert str(sp.latex(v)).replace(' ', '') in IT[1]['body'].replace(' ', ''), v
+    assert str(sp.latex(v)).replace(' ', '').replace('^{2}', '^2') in IT[1]['body'].replace(' ', ''), v
 xP, xQ = integrate(v1, (t, 0, t)), integrate(v2, (t, 0, t))                                        # 원점 출발
-pP, pQ = xP.subs(t, 2), xQ.subs(t, 2)
+pP, pQ = xP.subs(t, T1), xQ.subs(t, T1)
+assert r't=3' in IT[1]['body']
 val1 = abs(pP - pQ)
-assert val1 == integrate(v1 - v2, (t, 0, 2)) and pQ < 0 < pP
+assert val1 == integrate(v1 - v2, (t, 0, T1)) and pQ < 0 < pP
 w1a = pP                                                                                            # P의 위치만
-w1b = v1.subs(t, 2) - v2.subs(t, 2)                                                                 # 속도의 차
+w1b = v1.subs(t, T1) - v2.subs(t, T1)                                                                 # 속도의 차
 chk(1, val1, [w1a, w1b])
 assert abs(pP) - abs(pQ) not in [num(s) for s in IT[1]['choices']]                                  # 절댓값끼리 빼는 값은 선지 밖
 assert pP != val1
@@ -89,8 +91,8 @@ print('ABLATION 1 점 Q의 속도: 필요(빼면 점 P의 위치만 남아 값�
 u = symbols('u')
 assert (pP - (u + pQ)).has(u)
 print('ABLATION 1 동시에 원점을 출발: 필요(출발 위치가 다르면 거리가 출발 위치에 따라 달라짐)')
-assert abs(xP.subs(t, 3) - xQ.subs(t, 3)) != val1
-print('ABLATION 1 시각 t=2: 필요(다른 시각이면 값이 달라짐)')
+assert abs(xP.subs(t, 2) - xQ.subs(t, 2)) != val1
+print('ABLATION 1 시각 t=3: 필요(다른 시각이면 값이 달라짐)')
 
 # ===== 2번 =====
 f2 = 2*x**3 - 12*x**2 + k*x

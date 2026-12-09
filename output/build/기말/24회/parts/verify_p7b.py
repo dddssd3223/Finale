@@ -23,19 +23,17 @@ for fld in [S2['sol'], S2['rubric'], [S2['fast'], S2['wrong']]]:
 def gval(f, k, a): return -f.subs(x, a) if abs(a) <= 1 else f.subs(x, a) + k
 
 
-def ok_cond(f, k, lo=-4, hi=4, n=80, side='-'):
-    """모든 a에서 한쪽(side) 미분계수 존재·<=0. 다항식 조각이라 그쪽 조각이 a에서 g(a)로 이어지면
-    그 조각의 도함수 값, 이어지지 않으면 존재하지 않는다."""
+def ok_cond(f, k, side='-'):
+    """모든 a에서 한쪽(side) 미분계수 존재·<=0 (정확 판정). 다항식 조각이라 그쪽 조각이 a에서 g(a)로
+    이어지면 그 조각의 도함수 값이고, 이어지지 않으면 존재하지 않는다. 이어짐이 문제 되는 점은
+    side='-'이면 a=-1(왼쪽이 바깥 조각, g(-1)은 안쪽 값), side='+'이면 a=1뿐이다.
+    부호: 안쪽 구간에서 f'>=0, 바깥 구간에서 f'<=0 (f'이 연속이라 구간 끝의 개폐는 닫아서 판정해도 같다)."""
     fp = sp.diff(f, x)
-    def piece(a):
-        if side == '-': return (-f, -fp) if -1 < a <= 1 else (f + k, fp)
-        return (-f, -fp) if -1 <= a < 1 else (f + k, fp)
-    pts = sorted(set([R(lo) + (hi - lo) * R(i, n) for i in range(n + 1)] + [R(-1), R(1)]))
-    for a in pts:
-        e, d = piece(a)
-        if sp.simplify(e.subs(x, a) - gval(f, k, a)) != 0: return False
-        if d.subs(x, a) > 0: return False
-    return sp.Poly(fp, x).LC() < 0                       # 끝없는 바깥 구간에서 f'<=0
+    c = -1 if side == '-' else 1
+    if sp.simplify(f.subs(x, c) + k + f.subs(x, c)) != 0: return False
+    if sp.Poly(fp, x).LC() > 0: return False
+    if sp.minimum(fp, x, sp.Interval(-1, 1)) < 0: return False
+    return sp.maximum(fp, x, sp.Interval(-sp.oo, -1)) <= 0 and sp.maximum(fp, x, sp.Interval(1, sp.oo)) <= 0
 
 
 # ---- 조건이 f와 k를 하나로 정함: f = p x^3 + q x^2 + 9x - 2 격자 전수, k 격자
