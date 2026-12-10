@@ -167,9 +167,9 @@ check(len(IT['wrongs']) >= 2 and all(w in IT['choices'] for w in IT['wrongs']), 
 check(all(f'\\({c}\\)' in IT['wrong'] for c in IT['choices'] if c != str(ANS)), 'wrong에 오답 선지 네 값 모두 설명')
 
 # ---------- 조건 빼 보기
-print("ABLATION 17 '거리가 5': 필요(빼면 k가 정해지지 않음 — k=4 → 32, k=5 →", end=' ')
-v15 = v1.subs(k, 5)
-print(f'{sp.Integral(sp.Abs(v15), (t, 0, 5)).evalf(6)} 등 값이 달라짐)')
+v15 = sp.expand(v1.subs(k, 5))
+opp5 = sp.Integral(sp.Abs(v15)*sp.Heaviside(-v15*v2), (t, 0, 5)).evalf(6)
+check(abs(opp5 - 29) > 1e-3, f"ABLATION 17 '거리가 5': 필요(빼면 k가 정해지지 않음 — k=4 → 29, k=5 → {opp5} 등 값이 달라짐)")
 disp = lambda kv: abs(h(meets(kv)[1]) - h(meets(kv)[0]))
 check(all(disp(kv) == 5 for kv in (R(-2), R(0), R(6), R(9))), "ABLATION 17 '움직인 거리' → '위치의 변화량': 필요(k≤0, k≥6이 모두 되어 정해지지 않음)")
 print("ABLATION 17 '움직인 거리': 필요(위치의 변화량으로 바꾸면 k≤0, k≥6 모두 가능)")
