@@ -23,7 +23,7 @@ for n_, it in IT.items():
         assert it[f_]
     assert 'class="fig"' not in it['body'] and 'bogi' not in it          # 그림·보기형 없음
     full = it['body'] + ''.join(v for _, v in it.get('cond', []))
-    assert '<br' not in full and '<div' not in full and '\n' not in full
+    assert ('<br' not in full or n_ == 8) and '<div' not in full and '\n' not in full   # 8번(시험지 7번) (가): 긴 식을 둘째 줄로(2026-12-10 겹침 수정)
     for w in it['wrongs']:
         assert f'{CIRC[it["choices"].index(w)]} \\({w}\\)' in it['wrong'], (n_, w)
     for bad in ('log', '이러한', '이와 같은', '합은?', '중근', '접', '마다', '속한', '오직', '판별', '모든 값', '보기', '\\sqrt', '수직선', '속도', '넓이'):

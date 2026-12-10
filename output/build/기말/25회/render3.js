@@ -8,7 +8,7 @@ const b=await chromium.launch({executablePath:(()=>{for(const c of ['/opt/pw-bro
 await p.goto('file://'+path.resolve(inp.replace('_src','')),{waitUntil:'networkidle'});await p.evaluate(()=>document.fonts.ready);
 await p.evaluate(require('./eqfont.js'));await p.evaluate(()=>document.fonts.ready);
 // 한글(HWP) '글자에 따라' 줄 간격 흉내: 키 큰 인라인 수식(분수·극한)은 위아래 여백을 높이에 비례해 준다
-await p.evaluate((K)=>{for(const k of document.querySelectorAll('.katex')){if(k.closest('.katex-display')||k.closest('.s1'))continue;const h=(()=>{let t=1e9,b=-1e9;for(const e of k.querySelectorAll('*')){const r=e.getBoundingClientRect();if(r.height>0&&r.width>0){t=Math.min(t,r.top);b=Math.max(b,r.bottom)}}return b-t})(),fs=parseFloat(getComputedStyle(k).fontSize);if(h>2.1*fs){k.style.display='inline-block';k.style.padding=(K*h)+'px 0'}}},0.16);
+await p.evaluate((K)=>{for(const k of document.querySelectorAll('.katex')){if(k.closest('.katex-display'))continue;const h=(()=>{let t=1e9,b=-1e9;for(const e of k.querySelectorAll('*')){const r=e.getBoundingClientRect();if(r.height>0&&r.width>0){t=Math.min(t,r.top);b=Math.max(b,r.bottom)}}return b-t})(),fs=parseFloat(getComputedStyle(k).fontSize);if(h>2.1*fs){k.style.display='inline-block';k.style.padding=(K*h)+'px 0'}}},0.16);
 // 원본 줄 너비보다 긴 줄은 낱말 간격을 줄여 한 줄에 맞춤
 await p.evaluate(()=>{for(const e of document.querySelectorAll('.jl[style*=width]')){let ws=parseFloat(getComputedStyle(e).wordSpacing)||0;let n=0;while(e.scrollWidth>e.clientWidth+0.5&&n<60){ws-=0.25;e.style.wordSpacing=ws+'px';n++}}});
 const ov=await p.evaluate(()=>[...document.querySelectorAll('.blk')].map(e=>{const r=e.getBoundingClientRect();return {k:e.dataset.k,top:r.top*0.75,bottom:r.bottom*0.75}}));
