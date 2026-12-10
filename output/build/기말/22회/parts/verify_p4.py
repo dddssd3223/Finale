@@ -148,7 +148,7 @@ for rv in (R(-1), R(0), R(3), R(5)):               # 극값 조건을 빼면 f�
     ar = area13(fv.subs(C, cv))
     if ar:
         fam.append(sp.Float(sp.N(ar[1], 12), 6))
-ablation(13, "'극값을 갖지 않고' 삭제", [ans13] + fam, ans13, 'f′=12(x−1)(x−r), r=−1, 0, 3, 5 표본')
+ablation(13, "'극값을 갖지 않는다' 삭제", [ans13] + fam, ans13, 'f′=12(x−1)(x−r), r=−1, 0, 3, 5 표본')
 fam = []
 for cv_ in (R(0), R(2), R(3)):                     # f′(1)=0을 빼면 f=4(x−c)³+C
     fv = 4 * (x - cv_)**3 + C
@@ -330,7 +330,7 @@ v_noga = []
 for rv in (R(0), R(3), R(-1), R(1), R(2)):
     fv = 2 * (x - 1) * (x - 2) * (x - rv)
     v_noga += [kv for kv in gridK if kv != 0 and cnt16(fv, kv) == 3]
-ablation(16, "(가) 삭제", v_noga, ans16, 'f=2(x−1)(x−2)(x−r), r=0, 3, −1, 1, 2 표본에서 실근 3개인 k(격자)')
+ablation(16, "(가)의 '실근의 개수는 2' 삭제", v_noga, ans16, 'f=2(x−1)(x−2)(x−r), r=0, 3, −1, 1, 2 표본에서 실근 3개인 k(격자)')
 v_nolead = []
 for L_ in (1, 2, 4):
     fv = L_ * (x - 1) * (x - 2)**2
@@ -340,7 +340,7 @@ v_noroot = []
 for (r1_, r2_) in ((1, 2), (1, 3), (0, 4)):
     fv = 2 * (x - r1_) * (x - r2_)**2
     v_noroot += [kv for kv in [R(i, 8) for i in range(-96, 1)] if cnt16(fv, kv) == 3]
-ablation(16, "'f(1)=f(2)=0' 삭제", v_noroot, ans16, '두 근 (1,2), (1,3), (0,4)')
+ablation(16, "(가)의 'f(1)=f(2)=0' 삭제", v_noroot, ans16, '두 근 (1,2), (1,3), (0,4)')
 # 우회로
 check(16, all(cnt16(FORMS[0], kv) != 3 for kv in (1, -1)), f'16번 ① 정수 짐작: k=1, −1로 짐작하면 실근 {[cnt16(FORMS[0], kv) for kv in (1, -1)]}개 — 조건에 맞지 않음')
 check(16, all(v_ < 0 for v_ in ch(16)), '16번 ② 범위 논법: k<0을 알아도 선지 5개가 모두 음수라 줄지 않음')
