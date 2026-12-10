@@ -211,7 +211,7 @@ def round_(d):
     except Exception as e: out.append(('이웃·같은 쪽 소재', False, f'검사 실패 {e}'))
     # 2026-12-10 사용자(26회 6·12·13번): "주기 + 평행이동 2-3개". 소재 상한은 원문 키로만 세어 변형에서 얹은 이동·주기를 못 봄 → 본문 글자로 센다.
     SHIFT = [r"[fgh]'?\\?\(x\s*[+-]\s*(?:\d+|[a-z])\)",            # f(x-2), g'(x-4)
-             r"\((?:x-[a-z]|x\+[a-z])\)\^",                           # 3(x-k)^2: 꼭짓점 이동 매개변수
+             r"y=\s*-?\d*\((?:x-[a-z]|x\+[a-z])\)\^",                  # y=3(x-k)^2: 곡선 꼭짓점 이동 매개변수(가중 인수 (x+k)^2 f(x)는 아님)
              r"주기"]
     sh = [n for n, it in list(its.items()) + list(S.items()) if any(re.search(p_, body(it) if 'body' in it else '') for p_ in SHIFT)]
     out.append(('주기·평행이동(본문 글자) ≤2 (26회 지적)', len(sh) <= 2, sh))

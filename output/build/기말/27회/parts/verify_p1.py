@@ -8,7 +8,7 @@ ns = {}
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), encoding='utf-8') as fh:
     exec(fh.read(), ns)
 IT = ns['ITEMS']
-WANT = {1: 3, 2: 1, 3: 4, 4: 2}            # 분담표 ③ ① ④ ②
+WANT = {1: 3, 2: 2, 3: 4, 4: 2}   # 2번 ①→②(회차 정답 분포, 진행자)            # 분담표 ③ ① ④ ②
 KEY = {1: ('I20', 'I20 후보_순위 4'), 2: ('J53', 'J53 후보_순위 4'), 3: ('I54', 'I54 후보_순위 2'), 4: ('D59', 'D59 후보_순위 2')}
 DIFF = {1: 2, 2: 1, 3: 1, 4: 1}
 assert sorted(IT) == [1, 2, 3, 4]
@@ -94,7 +94,7 @@ v = 3 * t**2 - 2 * t - 5
 assert factor(v) == (t + 1) * (3 * t - 5)
 dx = integrate(v, (t, 1, 3)); assert dx == 8
 val2 = -2 + dx; assert val2 == 6
-chk(2, val2, [dx, 2 + dx])
+chk(2, val2, [dx])
 print('ABLATION 2 x(1)=-2: 필요(빼면 적분상수가 정해지지 않음)')
 
 # ===== 3번 =====
