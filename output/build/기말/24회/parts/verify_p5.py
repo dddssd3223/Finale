@@ -168,7 +168,8 @@ check(all(f'\\({c}\\)' in IT['wrong'] for c in IT['choices'] if c != str(ANS)), 
 
 # ---------- 조건 빼 보기
 v15 = sp.expand(v1.subs(k, 5))
-opp5 = sp.Integral(sp.Abs(v15)*sp.Heaviside(-v15*v2), (t, 0, 5)).evalf(6)
+_g1 = sp.lambdify(t, v15); _g2 = sp.lambdify(t, v2)
+opp5 = round(sum(abs(_g1(5*(i + 0.5)/20000))*5/20000 for i in range(20000) if _g1(5*(i + 0.5)/20000)*_g2(5*(i + 0.5)/20000) < 0), 4)
 check(abs(opp5 - 29) > 1e-3, f"ABLATION 17 '거리가 5': 필요(빼면 k가 정해지지 않음 — k=4 → 29, k=5 → {opp5} 등 값이 달라짐)")
 disp = lambda kv: abs(h(meets(kv)[1]) - h(meets(kv)[0]))
 check(all(disp(kv) == 5 for kv in (R(-2), R(0), R(6), R(9))), "ABLATION 17 '움직인 거리' → '위치의 변화량': 필요(k≤0, k≥6이 모두 되어 정해지지 않음)")
@@ -184,7 +185,7 @@ rb = sorted(r for r in sp.Poly(Db, t).nroots() if abs(sp.im(r)) < 1e-12 and sp.r
 check(not (len(rb) >= 2 and abs(sp.Integral(sp.Abs(v2), (t, rb[0], rb[1])).evalf() - 5) < 1e-9) and sp.expand(x1 - x2b).subs(t, 1) != 0,
       'B(2k)로 바꾸면 t=1이 늘 만나는 시각이 아니고 k=4가 조건에 맞지 않음')
 print("ABLATION 17 '출발점 B(7k)': 필요(B(2k)로 바꾸면 인수 구조가 깨지고 k=4가 맞지 않음)")
-check(sp.integrate(sp.Abs(v1k), (t, 0, 4)) == 32, "ABLATION 17 '서로 반대 방향으로 움직이는 동안': 필요(빼면 32 — 1판 묻는 값, 3번 장치로 돌아감)")
+check(sp.integrate(sp.Abs(v1k), (t, 0, 4)) == 32, "ABLATION 17 '운동 방향이 서로 다른 동안': 필요(빼면 32 — 1판 묻는 값, 3번 장치로 돌아감)")
 check(sp.integrate(sp.Abs(v1k), (t, 2, 3)) == 3, "ABLATION 17 '반대' → '같은': 3(한 토막 계산으로 줄어듦)")
 hit8 = [kv for kv in grid if cond_val(kv) == 8]
 check(hit8 == [5], '거리 5 → 8: k=5로 바뀜')
