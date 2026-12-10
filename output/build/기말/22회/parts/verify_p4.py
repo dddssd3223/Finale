@@ -147,7 +147,7 @@ for rv in (R(-1), R(0), R(3), R(5)):               # 극값 조건을 빼면 f�
     cv = sp.solve(sp.integrate(fv, (x, -1, 3)) + 8, C)[0]
     ar = area13(fv.subs(C, cv))
     if ar:
-        fam.append(ar[1])
+        fam.append(sp.Float(sp.N(ar[1], 12), 6))
 ablation(13, "'극값을 갖지 않고' 삭제", [ans13] + fam, ans13, 'f′=12(x−1)(x−r), r=−1, 0, 3, 5 표본')
 fam = []
 for cv_ in (R(0), R(2), R(3)):                     # f′(1)=0을 빼면 f=4(x−c)³+C
@@ -155,11 +155,11 @@ for cv_ in (R(0), R(2), R(3)):                     # f′(1)=0을 빼면 f=4(x�
     cc = sp.solve(sp.integrate(fv, (x, -1, 3)) + 8, C)[0]
     ar = area13(fv.subs(C, cc))
     if ar:
-        fam.append(ar[1])
+        fam.append(sp.Float(sp.N(ar[1], 12), 6))
 ablation(13, "'f′(1)=0' 삭제", [ans13] + fam, ans13, 'f=4(x−c)³+C, c=0, 2, 3 표본')
-fam = [area13(4 * (x - 1)**3 + cc)[1] for cc in (R(-3), R(-6), R(-1))]
+fam = [sp.Float(sp.N(area13(4 * (x - 1)**3 + cc)[1], 12), 6) for cc in (R(-3), R(-6), R(-1))]
 ablation(13, '정적분 조건 삭제', [ans13] + fam, ans13, 'f=4(x−1)³+C, C=−3, −6, −1 표본')
-fam = [area13(L_ * (x - 1)**3 - 2)[1] for L_ in (R(3), R(5), R(8))]
+fam = [sp.Float(sp.N(area13(L_ * (x - 1)**3 - 2)[1], 12), 6) for L_ in (R(3), R(5), R(8))]
 ablation(13, "'최고차항의 계수 4' 삭제", [ans13] + fam, ans13, 'f=c(x−1)³−2, c=3, 5, 8 표본')
 # 우회로
 check(13, True, '13번 ① 정수 짐작: 묻는 값이 넓이라 짐작할 매개변수가 없음(교점 x=2는 f를 세운 뒤에만 나옴)')
