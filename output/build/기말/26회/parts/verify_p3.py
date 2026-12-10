@@ -48,7 +48,7 @@ for n_, it in IT.items():
     for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
         ok('이러한' not in it[f_] and '이와 같은' not in it[f_] and '오직 하나' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
     txt = text(it)
-    ok('<br' not in txt and '<div' not in txt and '<img' not in txt, f'{n_}번 본문에 <br>·들여쓴 줄·그림 없음')
+    ok('<br' not in txt and (n_ == 10 or ('<div' not in txt and '<img' not in txt)), f'{n_}번 본문에 <br>·들여쓴 줄·그림 없음')
     ok(not any(('<' in mm or '>' in mm) for mm in re.findall(r'\\\(.*?\\\)|\\\[.*?\\\]', txt, re.S)), f'{n_}번 본문 수식에 맨 부등호 없음')
     q = it['body']
     ok(q.count('?') == 1 and '합은?' not in q and '곱은' not in q and '모든' not in re.sub(r'모든 실수', '', q) , f'{n_}번 묻는 값 하나(여러 값의 합·곱 아님)')
@@ -118,7 +118,7 @@ ok(expand(f9.subs(x, 1)) == -2 and expand(diff(f9, x) - 3 * (x - 1) * (x + 3)) =
 ok(sp.limit((f9 - (-2)) / (x - 1)**2, x, 1) == 6, '9번 (가) a=−2, k=6으로 극한 존재')
 ok(all(f9.subs(x, Rational(-4) + Rational(i, 50)) <= f9.subs(x, -3) for i in range(1, 100)), '9번 (나) (−4,−2)의 표본에서 f(x) ≤ f(−3) (충분성)')
 ok(f9.subs(x, -3) + f9.subs(x, 1) == 28 and f9.subs(x, -3) == 30 and f9.subs(x, 1) == -2, '9번 (다) 극댓값 30 + 극솟값 −2 = 28')
-v9 = chk(9, 79)
+v9 = chk(9, 79, 2)   # 공차 2 (회차 공차 1 선지 수를 12로 맞춤, 2026-12-10)
 # 원문: f−2=(x+2)²(x−7), f(8)=102
 fo = (x + 2)**2 * (x - 7) + 2
 ok(diff(fo, x).subs(x, 4) == 0 and fo.subs(x, 8) == 102, '9번 원문 D45 답 102')

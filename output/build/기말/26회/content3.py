@@ -16,7 +16,7 @@ for _f in sorted(_os.listdir(_P)):
         _ns = {'_P': _P}; exec(open(_os.path.join(_P, _f)).read(), _ns)
         ITEMS.update(_ns.get('ITEMS', {})); SITEMS.update(_ns.get('SITEMS', {}))
 # 측정 뒤 자리 바꾸기: parts 파일의 번호(출제 때 번호) → 시험지 번호 (4회: 아직 없음)
-RENUM = {}
+RENUM = {2: 1, 1: 2, 8: 7, 7: 8, 10: 9, 9: 10, 15: 13, 13: 14, 14: 15, 17: 18, 18: 17}   # 측정 26회 A–D(Opus 측정, 2026-12-10) 체감순, I76→18·D23→17
 LEVEL_FIX = {}
 for _n, _lv in LEVEL_FIX.items(): ITEMS[_n] = {**ITEMS[_n], 'level': _lv}
 ITEMS = {RENUM.get(n, n): it for n, it in ITEMS.items()}
