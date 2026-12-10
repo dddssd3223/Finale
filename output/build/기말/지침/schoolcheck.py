@@ -215,6 +215,14 @@ def round_(d):
              r"주기"]
     sh = [n for n, it in list(its.items()) + list(S.items()) if any(re.search(p_, body(it) if 'body' in it else '') for p_ in SHIFT)]
     out.append(('주기·평행이동(본문 글자) ≤2 (26회 지적)', len(sh) <= 2, sh))
+    # 2026-12-10 사용자: "꼭 주기 평행이동 말하는 게 아니라 같은 소재 여러 번 나오는 걸 2개 정도까지만". 생성된 본문 글자로 소재를 세어 모두 ≤2.
+    TOPIC_RX = {'넓이': r'넓이', '실근·교점 개수': r'실근|만나|교점', '수직선 운동': r'수직선 위를 움직이는|속도',
+                '접선·접함': r'접선|접하', '적분으로 정의된 함수': r'\\int_\{?[^}]{0,8}\}?\^\{?x|\\int_x',
+                '절댓값 함수': r'\|\s*[fgh]\(|\\left\|', '부정적분 관계': r'부정적분', '증가·감소 조건': r'증가|감소',
+                '역함수': r'역함수', '부등식 성립': r'부등식'}
+    tcnt = {t: [n for n, it in list(its.items()) + list(S.items()) if re.search(rx, body(it) if 'body' in it else '')] for t, rx in TOPIC_RX.items()}
+    over = {t: v for t, v in tcnt.items() if len(v) > 2}
+    out.append(('같은 소재(본문 글자) 회차 ≤2 (넓이·실근·속도·접선·적분함수·절댓값·부정적분·증감·역함수·부등식)', not over, over or {t: v for t, v in tcnt.items() if v}))
     # 2026-12-10 사용자(26회 15·9번): "근의 곱 P 문자 어색". 교점 좌표를 문자로 두고 곱의 부호를 조건으로 거는 꼴, 한 매개변수를 곡선·직선 식에 함께 쓰는 꼴 금지.
     def _awk(t):
         if re.search(r"(?<![a-z\\])([a-z])([a-z])([a-z])\s*(?:&lt;|&gt;|<|>)\s*0", t) or re.search(r"\\alpha\s*\\beta\s*(?:\\gamma)?\s*(?:&lt;|&gt;|<|>)", t): return '근의 곱 부호 조건'
