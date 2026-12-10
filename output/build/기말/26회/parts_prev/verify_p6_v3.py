@@ -9,7 +9,7 @@ sys.path.insert(0, '/home/user/Finale/output/build/부교재_기말')
 import items_final as F
 x, a, b, d = sp.symbols('x a b d', real=True)
 R = sp.Rational
-SRC = open(os.path.join(HERE, 'p6.py'), encoding='utf-8').read()
+SRC = open(os.path.join(HERE, 'p6_v3.py'), encoding='utf-8').read()
 ns = {}; exec(SRC, ns)
 it = ns['ITEMS'][18]
 
