@@ -8,9 +8,9 @@ ns = {}
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py'), encoding='utf-8') as fh:
     exec(fh.read(), ns)
 IT = ns['ITEMS']
-WANT = {5: 5, 6: 2, 7: 1, 8: 3}            # 분담표 ⑤ ② ① ③
+WANT = {5: 1, 6: 2, 7: 1, 8: 3}            # 분담표 ⑤ ② ① ③
 KEY = {5: ('I29', 'I29 후보_순위 3'), 6: ('D36', 'D36 후보_순위 4'), 7: ('D42', 'D42 v3_추가 1'), 8: ('D10', 'D10 결합 1')}
-DIFF = {5: -1, 6: 5, 7: 1, 8: 1}
+DIFF = {5: 1, 6: 5, 7: 1, 8: 1}
 assert sorted(IT) == [5, 6, 7, 8]
 for no, it in IT.items():
     assert (it['key'], it['db_ref']) == KEY[no], no

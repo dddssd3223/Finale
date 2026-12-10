@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# A18 1판 (27회 18번, 원문 M26, db_ref 'M26 후보_순위 5') 검증
+# A18 2판 (27회 18번, 원문 M26, db_ref 'M26 후보_순위 5') 검증
 # 원문 풀이 · 정답 유일(실수 m 전수) · 선지 등차 · 오답 경로 · 조건마다 따로 적용한 후보표 · 우회로 여섯 · 조건 빼 보기 · 형식
 import os, re, sys
 import sympy as sp
@@ -83,65 +83,70 @@ assert all(changes(mv) == 2 for mv in (0, sp.Rational(1, 100), 3, 10, M6 - sp.Ra
 assert all(changes(mv) != 2 for mv in (-sp.Rational(1, 100), M6, M6 + 1, -M6, -6))
 print('(가) 횟수표: m<-6√3:1, m=-6√3:1(중근), (-6√3,0):3, m=0:2(출발 시각 근), (0,6√3):2, m=6√3:0(중근), 그 위:0 OK')
 
+# (가) '세 번' 만족 집합 = (-6√3, 0): 경계 판정
+assert all(changes(mv) == 3 for mv in (-sp.Rational(1, 100), -1, -8, -10, -M6 + sp.Rational(1, 100)))
+assert all(changes(mv) != 3 for mv in (0, -M6, -M6 - 1, sp.Rational(1, 2), M6))
+print("(가) '세 번' ⇔ -6√3<m<0 (m=0은 출발 시각 근이라 두 번, m=-6√3은 중근이라 한 번) OK")
+
 # ---------- 정답 ----------
-fin = [(sv, mv) for sv, mv in cand if changes(mv) == 2]
-assert fin == [(6, 0)]
-ANS = A.subs(t, 6)
-assert ANS == 18 and sp.factor(X.subs(m, 0)) == t**2*(t - 6)**2/4
+fin = [(sv, mv) for sv, mv in cand if changes(mv) == 3]
+assert fin == [(2, -8)]
+ANS = A.subs(t, 2)
+assert ANS == -6 and sp.factor(X.subs(m, -8)) == t*(t - 8)*(t - 2)**2/4
 ch = [sp.Integer(int(c)) for c in it['choices']]
-assert ch[it['ans'] - 1] == ANS and it['ans'] == 1
+assert ch[it['ans'] - 1] == ANS and it['ans'] == 5
 assert len(set(ch)) == 5 and len({ch[i + 1] - ch[i] for i in range(4)}) == 1 and abs(ch[1] - ch[0]) == 6
-print('정답 a(6) = 18 (①) 유일 OK')
+print('정답 a(2) = -6 (⑤) 유일 OK')
 
 # ---------- 오답 경로 ----------
-W = {'-6': A.subs(t, 2), '0': 0}
-assert W['-6'] == -6 and changes(-8) == 3
-# m=0에서 근 0,3,6을 모두 세면 세 번 → 두 갈래 모두 탈락 → s=2로 가면 -6
-naive = lambda mv: len([r for r in set(sp.real_roots(sp.Poly(V.subs(m, mv), t))) if r >= 0])
-assert naive(0) == 3 and naive(-8) == 3
+naive = lambda mv: len([r for r in set(sp.real_roots(sp.Poly(V.subs(m, mv), t))) if r >= 0])   # t=0 근도 셈
+W = {'18': A.subs(t, 6), '0': 0}
+assert W['18'] == 18 and A.subs(t, 0) == 18          # m=0 갈래 · t=0 정지 오독 모두 18
+assert naive(0) == 3 and naive(-8) == 3              # t=0 근을 세면 두 갈래 모두 (가) 통과 → 18 고를 여지
+assert sp.factor(X.subs(m, 0) - t**2*(t - 6)**2/4) == 0   # 완전제곱 → m=0 짐작
+assert all(sp.simplify(A.subs(t, c)) == 0 for c in sp.solve(sp.diff(V, t), t))   # v의 극값 시각에서 a=0 (오답 0)
 for w_ in it['wrongs']:
     assert w_ in it['choices'] and sp.Integer(int(w_)) == W[w_]
-print('오답 경로 OK: -6(s=2 갈래, 세 번) · 0(방향 전환 순간 가속도 0 착각)')
+print('오답 경로 OK: 18(m=0 갈래: 완전제곱 짐작 · t=0 근 셈 · t=0 정지 오독) · 0(방향 전환 순간 a=0 착각)')
 
 # ---------- 후보표 (조건마다 따로) ----------
-print('후보표: (가)만 → 0≤m<6√3 (원점 방향 전환이 있는 m은 0뿐; 나머지는 묻는 시각 없음)')
-for mv in (sp.Rational(1, 2), 3, 5, 10):
+print('후보표: (가)만 → -6√3<m<0 (원점 방향 전환이 있는 m은 -8뿐; 나머지는 묻는 시각 없음)')
+for mv in (-1, -3, -5, -10):
     assert origin_turns(mv) == []
-print('        (나)만 → m=-8 (가속도 -6), m=0 (가속도 18) · 둘 다 → m=0')
+print('        (나)만 → m=0 (가속도 18), m=-8 (가속도 -6) · 둘 다 → m=-8')
 assert {A.subs(t, sv) for sv, _ in cand} == {-6, 18}
 
 # ---------- 우회로 여섯 ----------
-# ① 정수 짐작: (가)를 v(0)>0으로 풀어 첫 정수 m=1 → 원점 방향 전환 없음
-assert origin_turns(1) == []
+# ① 정수 짐작: (가) 범위 첫 정수 m=-1, 끝 정수 -10 → 원점 방향 전환 없음; 먼저 넣는 m=0은 오답
+assert origin_turns(-1) == [] and origin_turns(-10) == [] and A.subs(t, 6) != ANS
 # ② 범위 논법: 가속도는 m과 무관, 후보 시각 값 둘이 모두 선지에
 assert sp.diff(A, m) == 0 and all(v in ch for v in (-6, 18))
-# ③ 구간 끝 일치: 답의 시각 6은 본문 수가 아님
-nums = set(re.findall(r'\d+', re.sub(r'<[^>]+>', '', full)))
-assert '6' not in nums and '18' not in nums
+# ③ 구간 끝 일치: 답의 시각 2는 본문 수가 아님
+nums = set(re.findall(r'\d+', re.sub(r'\^\d+|<[^>]+>', '', full)))
+assert '2' not in nums and '6' not in nums
 # ④ 선지 소거: 탈락 갈래 값이 선지에
-assert sp.Integer(-6) in ch
+assert sp.Integer(18) in ch
 # ⑤ 선지 역대입: 선지 → 시각 후보
-rev = {int(v): [r for r in sp.solve(A - v, t) if r.is_real and r > 0] for v in ch}
-assert rev[18] == [6] and sorted(rev[-6]) == [2, 4]
+rev = {int(v): [r for r in sp.solve(A - v, t) if r.is_real and r >= 0] for v in ch}
+assert sorted(rev[18]) == [0, 6] and sorted(rev[-6]) == [2, 4]
 assert all(not r.is_rational for v in (12, 6, 0) for r in rev[v])
-m4 = sp.solve(V.subs(t, 4), m)[0]; assert m4 == 8 and origin_turns(m4) == []   # s=4로 v(4)=0인 m=8: 원점 아님
-# 역대입 후에도 s=2, s=6의 (가) 판정이 그대로 필요
-assert changes(-8) == 3 and changes(0) == 2
-# ⑥ 첫 갈래: g'=0의 작은 근 s=2는 오답
-assert A.subs(t, cand[0][0]) == -6 != ANS
+m4 = sp.solve(V.subs(t, 4), m)[0]; assert m4 == 8 and origin_turns(m4) == []   # s=4: 원점 아님
+assert changes(-8) == 3 and changes(0) == 2   # 역대입 후에도 (가) 판정(숨은 경우) 필요
+# ⑥ 첫 갈래: 먼저 잡는 m=0(완전제곱 · t=0)은 오답
+assert A.subs(t, 6) == 18 != ANS
 print('우회로 여섯 OK')
 
 # ---------- 조건 빼 보기 ----------
 vals = {A.subs(t, sv) for sv, mv in cand}
 assert len(vals) == 2
 print('ABLATION 18 (가): 필요(가속도', sorted(vals), ')')
-assert len([mv for mv in (0, sp.Rational(1, 2), 3, 10) if changes(mv) == 2]) == 4
-print('ABLATION 18 (나): 필요(0≤m<6√3 무수히 많음, 원점 방향 전환 시각 없음 → 값 안 정해짐)')
-assert [mv for sv, mv in cand if naive(mv) == 2] == []
-print("ABLATION 18 '출발한 후'(t=0 근 제외): 필요(t=0도 세면 조건을 만족시키는 m 없음)")
+assert len([mv for mv in (-1, -3, -5, -10) if changes(mv) == 3]) == 4
+print('ABLATION 18 (나): 필요(-6√3<m<0 무수히 많음, 원점 방향 전환 시각 없음 → 값 안 정해짐)')
+assert sorted(A.subs(t, sv) for sv, mv in cand if naive(mv) == 3) == [-6, 18]
+print("ABLATION 18 '출발한 후'(t=0 근 제외): 필요(t=0도 세면 m=0, -8 둘 다 → 가속도 18, -6)")
 
 # ---------- sol 대조 ----------
-for s_ in (r'\dfrac34(t-2)(t-6)', '(t-2)(t^2-7t+4)', 't(t-3)(t-6)', 'a(6)=108-108+18=18', 'm=-8'):
+for s_ in (r'\dfrac34(t-2)(t-6)', '(t-2)(t^2-7t+4)', 't(t-3)(t-6)', 'a(2)=12-36+18=-6', 'm=-8'):
     assert s_ in it['sol'], s_
 assert ANS != 15
 print('sol 대조 OK')
