@@ -200,7 +200,11 @@ def round_(d):
     try:
         sys.path.insert(0, HERE); import predict as _P
         for n, it in list(its.items()) + list(S.items()):
-            if it.get('key') in _P.F.I: tc.update(_P.topics(it['key']))
+            if it.get('key') in _P.F.I:
+                # 2026-12-10: 원문 키 소재를 변형에서 걷어낸 문항(topic_drop)은 빼되, 본문 글자 검사(TOPIC_RX)에 걸리면 빼지 않음
+                _drop = set(it.get('topic_drop') or [])
+                if _drop and re.search(r'실근|만나|교점', it.get('body') or ''): _drop.discard('실근·교점 개수')
+                tc.update(set(_P.topics(it['key'])) - _drop)
         out.append(('소재 상한 (1회 지적: 수직선 운동 ≤2 등)', all(tc[t] <= _P.TOPIC_LIMIT[t] for t in tc), dict(tc)))
     except Exception as e: out.append(('소재 상한', False, f'검사 실패 {e}'))
     out.append(('1–8번 보기형 0 (2026-11-28 사용자: ㄱㄴㄷ 문제는 1–8번에 내지 않음)', not [n for n in its if int(n) <= 8 and its[n].get('bogi')], [n for n in its if int(n) <= 8 and its[n].get('bogi')]))
