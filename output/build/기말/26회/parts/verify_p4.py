@@ -59,7 +59,7 @@ def ans_ok(no, val):
     body = fulltext(no)
     check(no, all(w not in body for w in ('이러한', '이와 같은', '오직', '중근', '속한다', '마다')), "'이러한'·'이와 같은'·'오직'·'중근'·'속한다'·'마다' 없음")
     check(no, '<br' not in body and 'style=' not in body and '<img' not in body and 'fig' not in body, '본문에 <br>·<div style>·그림 없음')
-    check(no, body.count('?') == 1 and '합은' not in body, '묻는 값 하나(물음표 1개, 여러 값의 합 아님)')
+    check(no, body.count('?') == 1 and '합은' not in body.replace('집합은', ''), '묻는 값 하나(물음표 1개, 여러 값의 합 아님)')
     check(no, val not in bodynums(no), f'정답 {val}이 본문에 나온 수 {sorted(bodynums(no))}와 다름')
 
 
@@ -209,7 +209,7 @@ best = None
 for kv in sorted(set(-fo.subs(k, 0).subs(x, c_) for c_ in sp.solve(sp.diff(fo, x), x))):
     rr = sorted(set(sp.Poly(fo.subs(k, kv), x).real_roots()))
     if len(rr) == 3 and sp.Mul(*rr) < 0:
-        best = fo.subs(k, kv).subs(x, kv / sp.Mul(*rr))
+        best = sp.nsimplify(sp.N(fo.subs(k, kv).subs(x, kv / sp.Mul(*rr)), 30))
 check(14, best == 248 and int(orig_ans('D26')) == 248, f'원문 D26: 답 {best} = 원문 {orig_ans("D26")}')
 
 # ================= 15번 (I62: x=1·x=0 대입으로 적분 조건 읽기) =================
@@ -296,8 +296,17 @@ def comp_count(fc, av, target=2.0):
 TS = [-30, -3, -1, -0.5, -0.1, 0, 0.1, 0.5, 1, 2, 3, 3.5, 3.9, 4, 4.1, 5, 30]
 
 
+def keyts(fc, av):
+    cr = [r_ for r_ in realroots([3 * fc[0], 2 * fc[1], fc[2]]) if r_ <= 1]
+    vals_ = [np.polyval(fc, r_) for r_ in cr] + [np.polyval(fc, 1.0), av - 1]
+    out = []
+    for v_ in vals_:
+        out += [v_, v_ - 1e-3, v_ + 1e-3]
+    return out
+
+
 def set_match(fc, av, want):
-    for tv in TS:
+    for tv in TS + keyts(fc, av):
         if (cnt(fc, av, tv) == 2) != want(tv):
             return False
     return True
@@ -314,12 +323,16 @@ dense = np.round(np.arange(-10, 10.0001, 0.01), 2)
 bad = [tv for tv in dense if (cnt(f16, a16, tv) == 2) != (tv <= 0 or abs(tv - 4) < 1e-9)]
 check(16, not bad, f'촘촘한 t(−10~10, 0.01 간격)에서도 집합 일치 (불일치 {bad[:5]})')
 # 격자 전수: f=x³+bx²+cx (f(0)=0), a
-sols16 = []
+sols16, sols_n4 = [], []
 for bv in np.arange(-9, 9.001, 0.25):
     for cv in np.arange(-9, 9.001, 0.25):
         for av in np.arange(-5, 7.001, 0.25):
+            if cnt([1, bv, cv, 0], av, -1) != 2 or cnt([1, bv, cv, 0], av, 0) != 2:
+                continue
             if set_match([1, bv, cv, 0], av, want_main):
                 sols16.append((float(bv), float(cv), float(av)))
+            if set_match([1, bv, cv, 0], av, lambda tv: tv <= 0):
+                sols_n4.append((float(bv), float(cv), float(av)))
 check(16, sols16 == [(3.0, 0.0, 1.0)], f'격자 b,c∈[−9,9], a∈[−5,7] (0.25 간격) 전수: 조건 만족 {sols16}')
 # 해석적: f=(x−r)²(x−s), f(0)=0 → r=0 또는 s=0
 r_, s_ = sp.symbols('r s_', real=True)
@@ -346,7 +359,8 @@ def g16(X):
     return np.where(X <= 1, X**3 + 3 * X**2, -X**2 + 1)
 xs16 = np.linspace(-6, 6, 2400001)
 yy = g16(g16(xs16)) - 2
-sc = int(np.sum(np.sign(yy[1:]) * np.sign(yy[:-1]) < 0))
+chg = np.sign(yy[1:]) * np.sign(yy[:-1]) < 0
+sc = int(np.sum(chg & (np.abs(yy[1:]) < 0.05) & (np.abs(yy[:-1]) < 0.05)))   # g(x)=1을 지날 때의 뜀(4→0)은 근이 아님
 check(16, sc == 7, f'수치 (g∘g)(x)−2 부호 변화 {sc}개')
 ans16 = sp.Integer(ans16)
 ans_ok(16, ans16)
@@ -363,12 +377,6 @@ for pv in (-2, -2.5, -3, -5):
     check(16, set_match(fcp, 1, want_main), f'(빼 보기 예) f(0)=0 없이 p={pv}: f=(x−p)²(x−p−3)+4, a=1도 집합 만족')
     abl.append(comp_count(fcp, 1))
 ablation(16, "'f(0)=0' 삭제", abl, ans16, f'p=−2, −2.5, −3, −5에서 개수 {abl}')
-sols_n4 = []
-for bv in np.arange(-9, 9.001, 0.25):
-    for cv in np.arange(-9, 9.001, 0.25):
-        for av in np.arange(-5, 7.001, 0.25):
-            if set_match([1, bv, cv, 0], av, lambda tv: tv <= 0):
-                sols_n4.append((float(bv), float(cv), float(av)))
 ablation(16, "집합의 't=4' 삭제", [comp_count([1, b_, c_, 0], a_) for b_, c_, a_ in sols_n4], ans16, f'격자 전수에서 만족하는 (b,c,a) {sols_n4[:4]}')
 # 우회로
 check(16, True, '16번 ① 정수 짐작: g(s)=2의 해 −1±√3가 무리수라 정수로 짐작할 수 없음')

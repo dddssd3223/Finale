@@ -294,52 +294,52 @@ co = Rational(2, 3)
 ok(3 * co**2 + co - 2 == 0 and -1 - 0 - 2 * co == Rational(-7, 3), '11번 원문 정답 −7/3 (④)')
 
 # =====================================================================
-# 12번 (M8): f=x³−27x+k, 극솟값 0, 1≤a≤2, A에서의 접선이 다시 만나는 점 B, AC−BD의 최댓값
+# 12번 (M8): f=x³/9−3x+k, 극솟값 0, 1≤a≤2, A에서의 접선이 다시 만나는 점 B, AC−BD의 최댓값
 # =====================================================================
 k, a = symbols('k a', real=True)
-fk = x**3 - 27 * x + k
+fk = x**3 / 9 - 3 * x + k
 cr = solve(diff(fk, x), x)
-ok(sorted(cr) == [-3, 3] and diff(fk, x, 2).subs(x, 3) > 0 and diff(fk, x, 2).subs(x, -3) < 0, '12번 f′=3(x+3)(x−3): x=3에서 극소, x=−3에서 극대')
+ok(sorted(cr) == [-3, 3] and diff(fk, x, 2).subs(x, 3) > 0 and diff(fk, x, 2).subs(x, -3) < 0, '12번 f′=(x+3)(x−3)/3: x=3에서 극소, x=−3에서 극대')
 kv = solve(sp.Eq(fk.subs(x, 3), 0), k)
-ok(kv == [54], '12번 극솟값 0 → k=54')
-f12 = fk.subs(k, 54)
-ok(factor(f12) == (x - 3)**2 * (x + 6), '12번 f=(x+6)(x−3)²')
+ok(kv == [6], '12번 극솟값 0 → k=6')
+f12 = fk.subs(k, 6)
+ok(expand(9 * f12 - (x - 3)**2 * (x + 6)) == 0, '12번 f=(x+6)(x−3)²/9')
 tan = diff(f12, x).subs(x, a) * (x - a) + f12.subs(x, a)
-ok(factor(f12 - tan) == factor((x - a)**2 * (x + 2 * a)), '12번 접선과의 교점: B의 x좌표 −2a')
+ok(expand(9 * (f12 - tan) - (x - a)**2 * (x + 2 * a)) == 0, '12번 접선과의 교점: B의 x좌표 −2a')
 tt12 = [Rational(i, 200) for i in range(200, 401)]   # 1≤a≤2 격자
 ok(all(f12.subs(x, t) > 0 and f12.subs(x, -2 * t) > 0 for t in tt12), '12번 1≤a≤2에서 A, B 모두 x축 위쪽(전 구간 격자)')
 G = expand(f12.subs(x, a) - f12.subs(x, -2 * a))
-ok(G == 9 * a**3 - 81 * a, '12번 AC−BD = f(a)−f(−2a) = 9a³−81a')
+ok(G == a**3 - 9 * a, '12번 AC−BD = f(a)−f(−2a) = a³−9a')
 crit = [r for r in solve(diff(G, a), a) if 1 <= r <= 2]
 ok(crit == [sqrt(3)] and diff(G, a, 2).subs(a, sqrt(3)) > 0, '12번 구간 안 임계점은 a=√3 하나(극소)')
-ok(G.subs(a, 1) == -72 and G.subs(a, 2) == -90 and G.subs(a, sqrt(3)) == -54 * sqrt(3), '12번 끝값 −72(a=1), −90(a=2), 극솟값 −54√3')
-ok(max(G.subs(a, t) for t in tt12) == -72, '12번 격자 전수 최댓값 = −72 (a=1)')
-v12 = chk(12, G.subs(a, 1), dset=(9,))
+ok(G.subs(a, 1) == -8 and G.subs(a, 2) == -10 and G.subs(a, sqrt(3)) == -6 * sqrt(3), '12번 끝값 −8(a=1), −10(a=2), 극솟값 −6√3')
+ok(max(G.subs(a, t) for t in tt12) == -8, '12번 격자 전수 최댓값 = −8 (a=1)')
+v12 = chk(12, G.subs(a, 1))
 # 오답
-ok(G.subs(a, 2) == -90 and Rational(-90) in v12, '12번 오답 −90: 다른 끝 a=2에서의 값')
-ok(all(abs(float(-54 * sqrt(3)) - float(v)) > 1 for v in v12), '12번 원문 습관(도함수 0인 a=√3) 값 −54√3≈−93.5는 선지에 없음')
+ok(G.subs(a, 2) == -10 and Rational(-10) in v12, '12번 오답 −10: 다른 끝 a=2에서의 값')
+ok(all(abs(float(-6 * sqrt(3)) - float(v)) > Rational(1, 3) for v in v12), '12번 원문 습관(도함수 0인 a=√3) 값 −6√3≈−10.39는 선지에 없음')
 # 빼 보기
 print('ABLATION 12 극솟값 0: 필요(없으면 k가 정해지지 않아 두 점의 위아래가 정해지지 않음)')
 f_alt = fk.subs(k, 0)
-ok(all(f_alt.subs(x, t) < 0 and f_alt.subs(x, -2 * t) > 0 for t in tt12) and max((-f_alt.subs(x, t) - f_alt.subs(x, -2 * t)) for t in tt12) != -72, '12번 k가 다르면(예 k=0) A가 x축 아래로 내려가 AC−BD의 식과 최댓값이 달라짐')
+ok(all(f_alt.subs(x, t) < 0 and f_alt.subs(x, -2 * t) > 0 for t in tt12) and max((-f_alt.subs(x, t) - f_alt.subs(x, -2 * t)) for t in tt12) != -8, '12번 k가 다르면(예 k=0) A가 x축 아래로 내려가 AC−BD의 식과 최댓값이 달라짐')
 print('ABLATION 12 범위 1≤a≤2: 필요(없으면 최댓값이 없음)')
-ok(sp.limit(G, a, sp.oo) == sp.oo, '12번 범위가 없으면 9a³−81a가 위로 유계 아님')
+ok(sp.limit(G, a, sp.oo) == sp.oo, '12번 범위가 없으면 a³−9a가 위로 유계 아님')
 tt_open = [t for t in tt12 if 1 < t < 2]
-ok(max(G.subs(a, t) for t in tt_open) < -72, '12번 닫힌 끝 a=1이 빠지면(열린구간) 최댓값이 없음 — 등호가 답을 정함')
+ok(max(G.subs(a, t) for t in tt_open) < -8, '12번 닫힌 끝 a=1이 빠지면(열린구간) 최댓값이 없음 — 등호가 답을 정함')
 # 우회로
-#  ① 정수 짐작: 구간의 정수 a=1, 2를 넣어도 B의 x좌표·위아래 판단과 증감(안쪽에 더 큰 값이 없음) 확인이 필요. 두 값 −72, −90이 모두 선지에 있어 넣기만으로 갈리지 않음
-ok(Rational(-72) in v12 and Rational(-90) in v12, '12번 ① 정수 짐작: 정수 a=1, 2의 값이 둘 다 선지에 있어 크기 비교·증감 판단이 필요')
+#  ① 정수 짐작: 구간의 정수 a=1, 2를 넣어도 B의 x좌표·위아래 판단과 증감(안쪽에 더 큰 값이 없음) 확인이 필요. 두 값 −8, −10이 모두 선지에 있어 넣기만으로 갈리지 않음
+ok(Rational(-8) in v12 and Rational(-10) in v12, '12번 ① 정수 짐작: 정수 a=1, 2의 값이 둘 다 선지에 있어 크기 비교·증감 판단이 필요')
 #  ② 범위 논법: BD>AC(음수)만으로는 선지 5개 모두 남음
 ok(all(v < 0 for v in v12), '12번 ② 범위 논법: AC<BD(음수)만으로는 선지 5개 모두 남음')
-#  ③ 구간 끝 일치: 최대인 a=1은 닫힌구간의 끝 — 이 문항의 판단(끝값 비교, OP19) 자체이고, 다른 끝값 −90이 선지에 있어 끝점 하나만 넣어서는 갈리지 않음
-ok(G.subs(a, 1) != G.subs(a, 2) and Rational(-90) in v12, '12번 ③ 구간 끝: 두 끝값이 다르고 둘 다 선지에 있음(끝값 비교가 판단)')
+#  ③ 구간 끝 일치: 최대인 a=1은 닫힌구간의 끝 — 이 문항의 판단(끝값 비교, OP19) 자체이고, 다른 끝값 −10이 선지에 있어 끝점 하나만 넣어서는 갈리지 않음
+ok(G.subs(a, 1) != G.subs(a, 2) and Rational(-10) in v12, '12번 ③ 구간 끝: 두 끝값이 다르고 둘 다 선지에 있음(끝값 비교가 판단)')
 #  ④ 선지 소거: 두 끝 갈래의 값이 모두 선지에
-ok({Rational(-72), Rational(-90)} <= set(v12), '12번 ④ 선지 소거: 두 끝값 −72, −90이 모두 선지에')
-#  ⑤ 선지 역대입: 묻는 값은 최댓값(매개변수 아님). 9a³−81a=v가 구간에서 근을 갖는 선지는 −90, −81, −72 셋이라 최대 판정이 따로 필요
+ok({Rational(-8), Rational(-10)} <= set(v12), '12번 ④ 선지 소거: 두 끝값 −8, −10이 모두 선지에')
+#  ⑤ 선지 역대입: 묻는 값은 최댓값(매개변수 아님). a³−9a=v가 구간에서 근을 갖는 선지는 −10, −9, −8 셋이라 최대 판정이 따로 필요
 back12 = [v for v in v12 if any(abs(sp.im(r)) < 1e-9 and 1 - 1e-9 <= sp.re(r) <= 2 + 1e-9 for r in Poly(G - v, a).nroots())]
-ok(back12 == [-90, -81, -72], f'12번 ⑤ 선지 역대입: 구간에서 값이 되는 선지 {back12} — 최대 판정을 대신하지 못함')
+ok(back12 == [-10, -9, -8], f'12번 ⑤ 선지 역대입: 구간에서 값이 되는 선지 {back12} — 최대 판정을 대신하지 못함')
 #  ⑥ 첫 갈래 정답 금지: 먼저 잡는 갈래(도함수 0인 a=√3)는 최솟값이라 답이 아님
-ok(G.subs(a, sqrt(3)) < -90, '12번 ⑥ 첫 갈래(도함수 0인 점)는 최솟값 −54√3 — 정답 아님')
+ok(G.subs(a, sqrt(3)) < -10, '12번 ⑥ 첫 갈래(도함수 0인 점)는 최솟값 −6√3 — 정답 아님')
 # 원문: f=x³−3x+2, AC−BD=9a³−9a, a₁=−1/√3
 fo8 = x**3 - 3 * x + 2
 Go = expand(fo8.subs(x, a) - fo8.subs(x, -2 * a))
