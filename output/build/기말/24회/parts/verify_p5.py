@@ -29,7 +29,7 @@ check(IT['key'] == 'J40' and IT['db_ref'] == 'J40 킬러 설계A' and IT['bunseo
 body = IT['body']
 check('cond' not in IT and '보기' not in body and body.count('?') == 1 and '오직' not in body and '합' not in body and '<br>' not in body,
       '조건 상자 · 보기 없음, 묻는 값 하나, 오직 · 합 · <br> 없음')
-check(r'v_1(t)=3t^2-2(k+6)t+7k' in body and r'v_2(t)=2t-6' in body and r'\mathrm{A}(k)' in body and r'\mathrm{B}(7k)' in body, '본문 속도식 · 출발점')
+check(r'3t^2-2(k+6)t+7k' in body and r'\(2t-6\)' in body and r'좌표가 \(k\)인 점' in body and r'좌표가 \(7k\)인 점' in body, '본문 속도식 · 출발점')
 txt = re.sub(r'\^\{?\d+\}?|<[^>]*>|&[lg]t;|_\d', ' ', body)
 bnums = set(int(a + b) for a, b in re.findall(r'(?<![\w.])(-?)(\d+)(?![\w.])', txt))
 
@@ -128,16 +128,17 @@ for token, msg in [(r'(t-1)(t-6)(t-k)', '인수분해'), (r't^3-(k+7)t^2+(7k+6)t
 # ---------- 선지
 ch = [sp.Integer(int(c)) for c in IT['choices']]
 dd = {ch[i + 1] - ch[i] for i in range(4)}
-check(len(set(ch)) == 5 and len(dd) == 1 and list(dd)[0] == 8, f'선지 {ch} 서로 다름 · 오름차순 공차 8(16 미만)')
+check(len(set(ch)) == 5 and len(dd) == 1 and list(dd)[0] == 2, f'선지 {ch} 서로 다름 · 오름차순 공차 2')
 check(IT['ans'] == 4 and ch[IT['ans'] - 1] == ANS, f'정답 ④ = {ANS}')
 check(ANS not in bnums, f'정답 {ANS}는 본문의 수 {sorted(bnums)}에 없음')
 
 # ---------- 오답 경로
 W = {
-    '8': abs(x1k.subs(t, 4) - x1k.subs(t, 2)),           # 방향을 바꾼 뒤만
-    '16': abs(x1k.subs(t, 4) - x1k.subs(t, 0)),          # 위치의 변화량
-    '24': abs(x1k.subs(t, 2) - x1k.subs(t, 0)),          # 방향을 바꿀 때까지만
+    '26': abs(x1k.subs(t, 3) - x1k.subs(t, 0)) + abs(x1k.subs(t, 4) - x1k.subs(t, 3)),   # 점 Q의 방향 전환 시각 3으로 나눔(21+5)
+    '28': x1k.subs(t, 2),                                                              # 방향을 바꾸는 순간의 위치
+    '30': abs(x1k.subs(t, 3)) + abs(x1k.subs(t, 4) - x1k.subs(t, 3)),                    # 출발점을 원점으로 + t=3 (25+5)
 }
+check(abs(x1k.subs(t, 4) - x1k.subs(t, 0)) == 16 and abs(x1k.subs(t, 2) - x1k.subs(t, 0)) == 24, '기록: 위치 변화량 16, 방향을 바꿀 때까지 24 (선지에 넣지 않음 — 공차 8이 필요)')
 for wv, val in W.items():
     check(str(val) == wv and wv in IT['choices'] and wv in IT['wrongs'] and wv != str(ANS), f'오답 {wv}: 경로 값 {val}, 선지 · wrongs에 있음')
 check(len(IT['wrongs']) >= 2 and all(w in IT['choices'] for w in IT['wrongs']), 'wrongs 2개 이상, 모두 선지')
@@ -175,7 +176,7 @@ v12 = sp.expand(v1.subs(k, 2))
 check(all(not r.is_rational for r in sp.solve(v12, t)) and abs(x1.subs({k: 2, t: 2}) - x1.subs({k: 2, t: 0})) == 4 and sp.Integer(4) not in ch,
       '④ 선지 소거: 탈락 근 k=2에서는 v₁의 근이 무리수(선지 값이 나오지 않음), 위치 변화량 4도 선지에 없음')
 check(True, '⑤ 선지 역대입: 묻는 값이 거리라 선지에서 k를 거꾸로 세울 식이 없음(k마다 방향 전환 시각이 달라짐)')
-check(d_i == 13 and sp.Integer(13) not in ch and set(sp.solve(sp.Eq(sp.Abs(h(k) - h(1)), 5), k)) == {0, 6},
+check(d_i == 13 and sp.Integer(13) not in ch and sp.Integer(5) not in ch and set(sp.solve(sp.Eq(sp.Abs(h(k) - h(1)), 5), k)) == {0, 6},
       '⑥ 첫 갈래: [1,6]의 거리 13은 탈락이고 선지에 없음. 방향 전환을 뺀 식 |x₂(k)−x₂(1)|=5 는 k=0, 6 으로 막힘')
 check(abs(x1k.subs(t, 2) - x1k.subs(t, 1)) + abs(x1k.subs(t, 4) - x1k.subs(t, 2)) == 13, "기록: '처음 만난 때부터'로 물으면 답이 13((i)의 중간값과 같음) → t=0부터로 물음")
 

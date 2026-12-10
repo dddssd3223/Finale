@@ -102,55 +102,55 @@ def orig_ans(key):
 
 check(0, [IT[n]['effect'] for n in (13, 14, 15, 16)].count('어려워짐') == 1, "13–16 중 '어려워짐' 1개(14번)")
 
-# ================= 13번 (D9: 축을 함께 쓰는 조각, 전환점 −4, a+b의 M−m) =================
+# ================= 13번 (D9: 축을 함께 쓰는 조각, 전환점 −6, a의 M−m) =================
 fl13 = -x**3 / 3 + a * x**2 + b * x
 fr13 = x**3 - 3 * a * x**2 + b * x
 dl, dr = sp.diff(fl13, x), sp.diff(fr13, x)
 check(13, dl.subs(x, 0) == dr.subs(x, 0) == b, "x=0에서 좌·우 미분계수 모두 b (f′ 연속)")
 check(13, sp.solve(sp.diff(dl, x), x) == sp.solve(sp.diff(dr, x), x) == [a], '두 조각의 도함수가 같은 축 x=a (원문의 숨은 관계 보존)')
-bsol = sp.solve(dl.subs(x, -4), b)[0]
-check(13, bsol == 8 * a + 16 and sp.expand(dl.subs(b, bsol) + (x + 4) * (x - 2 * a - 4)) == 0, f'f′(−4)=0 → b={bsol}, 왼쪽 f′ = −(x+4)(x−2a−4)')
-check(13, sp.factor(-3 * a**2 + 8 * a + 16) == -(a - 4) * (3 * a + 4), '오른쪽 꼭짓점값 −3a²+8a+16 = −(a−4)(3a+4)')
-XS = np.concatenate([np.linspace(-80, -4.000001, 6000), np.linspace(-3.999999, -1e-7, 4000), np.linspace(1e-7, 80, 12000)])
+bsol = sp.solve(dl.subs(x, -6), b)[0]
+check(13, bsol == 12 * a + 36 and sp.expand(dl.subs(b, bsol) + (x + 6) * (x - 2 * a - 6)) == 0, f'f′(−6)=0 → b={bsol}, 왼쪽 f′ = −(x+6)(x−2a−6)')
+check(13, sp.expand(-3 * a**2 + 12 * a + 36 + 3 * (a + 2) * (a - 6)) == 0, '오른쪽 꼭짓점값 −3a²+12a+36 = −3(a+2)(a−6)')
+XS = np.concatenate([np.linspace(-120, -6.000001, 8000), np.linspace(-5.999999, -1e-7, 5000), np.linspace(1e-7, 120, 16000)])
 
 
 def ok13(av, bv, side='both'):
-    """구간 (−∞,−4]에서 감소·[−4,∞)에서 증가 ⇔ (x+4)f′(x)≥0 (f는 연속, 조각마다 미분가능). side='left'면 감소 조건만, 'right'면 증가 조건만"""
-    xs = XS if side == 'both' else XS[XS < -4] if side == 'left' else XS[XS > -4]
+    """구간 (−∞,−6]에서 감소·[−6,∞)에서 증가 ⇔ (x+6)f′(x)≥0 (f는 연속, 조각마다 미분가능). side='left'면 감소 조건만, 'right'면 증가 조건만"""
+    xs = XS if side == 'both' else XS[XS < -6] if side == 'left' else XS[XS > -6]
     fp = np.where(xs < 0, -xs**2 + 2 * av * xs + bv, 3 * xs**2 - 6 * av * xs + bv)
-    return bool(np.all((xs + 4) * fp >= -1e-9))
+    return bool(np.all((xs + 6) * fp >= -1e-9))
 
 
-for av in [R(-2), R(-1), R(0), R(1), R(4)]:
-    check(13, ok13(float(av), float(8 * av + 16)), f'a={av}, b={8 * av + 16} 조건 성립')
-for av in [R(-21, 10), R(41, 10), R(6)]:
-    check(13, not ok13(float(av), float(8 * av + 16)), f'a={av} 조건 불성립(범위 밖)')
-off = [(i / 4, 8 * i / 4 + 16 + d) for i in range(-40, 41) for d in (-0.25, 0.25) if ok13(i / 4, 8 * i / 4 + 16 + d)]
-check(13, not off, 'b ≠ 8a+16 이면 조건 불성립(격자, f′(−4)=0이 강제)')
-feas = [i / 8 for i in range(-160, 161) if ok13(i / 8, 8 * i / 8 + 16)]
-check(13, (min(feas), max(feas)) == (-2.0, 4.0) and len(feas) == 49, f'격자 전수(1/8 간격): 조건을 만족시키는 a는 [{min(feas)}, {max(feas)}]의 모든 격자점')
-M13, m13 = 9 * 4 + 16, 9 * (-2) + 16
+for av in [R(-3), R(-5, 2), R(-2), R(0), R(1), R(6)]:
+    check(13, ok13(float(av), float(12 * av + 36)), f'a={av}, b={12 * av + 36} 조건 성립')
+for av in [R(-31, 10), R(61, 10), R(-6), R(8)]:
+    check(13, not ok13(float(av), float(12 * av + 36)), f'a={av} 조건 불성립(범위 밖)')
+off = [(i / 4, 12 * i / 4 + 36 + d) for i in range(-48, 49) for d in (-0.25, 0.25) if ok13(i / 4, 12 * i / 4 + 36 + d)]
+check(13, not off, 'b ≠ 12a+36 이면 조건 불성립(격자, f′(−6)=0이 강제)')
+feas = [i / 8 for i in range(-160, 161) if ok13(i / 8, 12 * i / 8 + 36)]
+check(13, (min(feas), max(feas)) == (-3.0, 6.0) and len(feas) == 73, f'격자 전수(1/8 간격): 조건을 만족시키는 a는 [{min(feas)}, {max(feas)}]의 모든 격자점')
+M13, m13 = 6, -3
 ans13 = M13 - m13
-check(13, (M13, m13, ans13) == (52, -2, 54), f'a+b=9a+16: M={M13}, m={m13}, M−m={ans13}')
+check(13, ans13 == 9, f'a의 M={M13}, m={m13}, M−m={ans13}')
 ans_ok(13, ans13)
-w13a = 9 * (4 - R(-4, 3))                    # 꼭짓점 부등식의 두 근을 그대로
-w13b = 9 * (4 - (-4))                        # 왼쪽 조각을 x<−4 쪽에서만 확인 → a≥−4
-check(13, ok13(-4.0, -16.0, 'left') and not ok13(-4.0, -16.0), 'a=−4는 감소 조건만 맞고 전체로는 불성립(오답 72의 경로)')
-check(13, not ok13(float(R(-4, 3)) - 0.2, 8 * (float(R(-4, 3)) - 0.2) + 16) is False, 'a=−4/3보다 작은 a(−2≤a)도 성립 → 꼭짓점 부등식의 왼쪽 근 −4/3은 경계가 아님(오답 48의 경로)')
-wrong_in(13, [w13a, w13b], f'꼭짓점 범위 그대로 {w13a} · x<−4 쪽만 {w13b}')
+w13a = 6 - (-2)                              # 꼭짓점 부등식의 두 근을 그대로
+w13b = 6 - (-6)                              # 왼쪽 조각을 x<−6 쪽에서만 확인 → a≥−6
+check(13, ok13(-6.0, -36.0, 'left') and not ok13(-6.0, -36.0), 'a=−6은 감소 조건만 맞고 전체로는 불성립(오답 12의 경로)')
+check(13, ok13(-2.5, 6.0), 'a=−5/2(−2보다 작음)도 성립 → 꼭짓점 부등식의 왼쪽 근 −2는 경계가 아님(오답 8의 경로)')
+wrong_in(13, [w13a, w13b], f'꼭짓점 범위 그대로 {w13a} · x<−6 쪽만 {w13b}')
 # 빼 보기
-gr = [(i / 4, j / 2) for i in range(-60, 61) for j in range(-400, 401)]
-r1 = [av + bv for av, bv in gr if ok13(av, bv, 'right')]
-ablation(13, '감소 구간 조건 삭제', [max(r1) - min(r1), ans13 + 1], ans13, f'증가 조건만: a+b가 {min(r1)}부터 {max(r1)}까지(격자 끝까지 퍼짐)')
-r2 = [av + bv for av, bv in gr if ok13(av, bv, 'left')]
-ablation(13, '증가 구간 조건 삭제', [max(r2) - min(r2), ans13 + 1], ans13, f'감소 조건만: a+b가 {min(r2)}부터 {max(r2)}까지(격자 끝까지 퍼짐)')
+gr = [(i / 4, j / 2) for i in range(-80, 81) for j in range(-500, 501)]
+r1 = [av for av, bv in gr if ok13(av, bv, 'right')]
+ablation(13, '감소 구간 조건 삭제', [max(r1) - min(r1), ans13 + 1], ans13, f'증가 조건만: a가 {min(r1)}부터 {max(r1)}까지(격자 끝까지 퍼짐)')
+r2 = [av for av, bv in gr if ok13(av, bv, 'left')]
+ablation(13, '증가 구간 조건 삭제', [max(r2) - min(r2), ans13 + 1], ans13, f'감소 조건만: a가 {min(r2)}부터 {max(r2)}까지(격자 끝까지 퍼짐)')
 # 우회로
-check(13, True, '13번 ① 정수 짐작: 묻는 값이 범위의 길이라 정수 a 하나를 짐작해 얻을 값이 없음(경계 −2·4를 모두 구해야 함)')
-check(13, len([v_ for v_ in ch(13) if v_ >= 9 * 2]) == 5, '13번 ② 범위 논법: 끝값 조건(a≥−2)만으로는 위쪽 경계가 없어 선지가 줄지 않음')
-check(13, ans13 not in (9 * 4, 16, 9 * 2), '13번 ③ 구간 끝 일치: 전환점 −4에서 바로 읽히는 값(36·16·18)이 정답이 아님')
-check(13, w13a in ch(13) and w13b in ch(13), '13번 ④ 선지 소거: 꼭짓점 갈래를 잘못 붙인 48, 왼쪽 조각의 확인 방향을 잘못 잡은 72가 선지에 있음')
+check(13, True, '13번 ① 정수 짐작: 묻는 값이 범위의 길이라 정수 a 하나를 짐작해 얻을 값이 없음(경계 −3·6을 모두 구해야 함)')
+check(13, len([v_ for v_ in ch(13) if v_ >= 3]) == 5, '13번 ② 범위 논법: 끝값 조건(a≥−3)만으로는 위쪽 경계가 없어 선지가 줄지 않음')
+check(13, ans13 not in (6, 3, 36), '13번 ③ 구간 끝 일치: 전환점 −6에서 바로 읽히는 값(6·3·36)이 정답이 아님')
+check(13, w13a in ch(13) and w13b in ch(13), '13번 ④ 선지 소거: 꼭짓점 갈래를 잘못 붙인 8, 왼쪽 조각의 확인 방향을 잘못 잡은 12가 선지에 있음')
 check(13, True, '13번 ⑤ 선지 역대입: 선지 값(범위 길이)에서 a, b를 거꾸로 세울 수 없음')
-check(13, w13a != ans13, '13번 ⑥ 첫 갈래 정답 금지: 꼭짓점 부등식 −4/3≤a≤4를 그대로 쓰는 첫 계산은 48(오답)')
+check(13, w13a != ans13, '13번 ⑥ 첫 갈래 정답 금지: 꼭짓점 부등식 −2≤a≤6을 그대로 쓰는 첫 계산은 8(오답)')
 # 원문 D9: M−m = 9/2+3√2
 fl0, fr0 = -x**3 / 3 - a * x**2 - b * x, x**3 / 3 + a * x**2 - b * x
 b0 = sp.solve(sp.diff(fl0, x).subs(x, -1), b)[0]
@@ -244,7 +244,7 @@ good15 = sorted(set((z[0], z[1]) for z in cands if z[3]))
 check(15, good15 == [(-12, 16)], f'조건을 만족시키는 (a−2, b−8) = {good15} 하나 → a=−10, b=24')
 check(15, any(not z[3] for z in cands), "P′(−4)=0인 갈래는 t=4도 해가 되어 탈락(최댓값 조건이 버림)")
 P = Pg.subs({p_: -12, c_: 16})
-check(15, sp.factor(P) == (t - 2)**2 * (t + 4) and sp.factor(sp.diff(P, t)) == 3 * (t - 2) * (t + 2), f'P = {sp.factor(P)}, P′ = {sp.factor(sp.diff(P, t))} (t=2는 P=0과 P′=0의 공통근)')
+check(15, sp.expand(P - (t - 2)**2 * (t + 4)) == 0 and sp.expand(sp.diff(P, t) - 3 * (t - 2) * (t + 2)) == 0, f'P = {sp.factor(P)}, P′ = {sp.factor(sp.diff(P, t))} (t=2는 P=0과 P′=0의 공통근)')
 S15 = Sset(P)
 prods = {r_: lr_product(P, r_) for r_ in S15}
 check(15, S15 == [-4, -2, 2] and all(v_ <= 0 for v_ in prods.values()) and prods[sp.Integer(2)] == 0, f'해 {S15}에서 곱 {prods} 모두 ≤ 0 (공통근 2에서는 0)')
@@ -348,15 +348,15 @@ check(16, good16 == [sp.expand(f16)], f'x=1에서 극대인 f는 {good16} 하나
 ty16 = br[(1, sp.Integer(1))][2]
 mins = sorted(k_ for k_, v_ in ty16.items() if v_ == 'min')
 check(16, ty16 == {-1.0: 'min', 1.0: 'max', 3.0: 'min'}, f'g의 극값: {ty16}')
-check(16, sp.factor(f16.subs(x, x + 1) + f16.subs(x, x - 1)) == 4 * (x - 3) * (x + 1), 'f(x+1)+f(x−1) = 4(x+1)(x−3)')
+check(16, sp.expand(f16.subs(x, x + 1) + f16.subs(x, x - 1) - 4 * (x - 3) * (x + 1)) == 0, 'f(x+1)+f(x−1) = 4(x+1)(x−3)')
 check(16, sp.expand(-f16.subs(x, x + 1) + f16.subs(x, x - 1)) == -8 * x + 8 and f16.subs(x, 0) == f16.subs(x, 2) == -8, 'x=1 근처 g′ = −8(x−1) (+→−, 극대), f(0)=f(2)=−8<0')
 ans16 = [m_ for m_ in mins if m_ > 0]
 check(16, ans16 == [3.0], f'극소가 되는 양수 p = {ans16} (하나)')
 ans16 = sp.Integer(3)
 ans_ok(16, ans16)
 ty_h = br[(-1, sp.Integer(3))][2]                                # 습관: 극대에서도 합=0 → 축 3
-w16a = [k_ for k_, v_ in ty_h.items() if k_ > 0 and abs(k_ - 1) > 1e-2]
-check(16, sp.factor((2 * (x - 3)**2 - 10).subs(x, x + 1) + (2 * (x - 3)**2 - 10).subs(x, x - 1)) == 4 * (x - 1) * (x - 5) and w16a == [5.0], f'습관 경로: f=2(x−3)²−10, 합=0의 근 1, 5 → {w16a}')
+w16a = [k_ for k_, v_ in ty_h.items() if v_ == 'min' and k_ > 0 and abs(k_ - 1) > 1e-2]
+check(16, sp.expand((2 * (x - 3)**2 - 10).subs(x, x + 1) + (2 * (x - 3)**2 - 10).subs(x, x - 1) - 4 * (x - 1) * (x - 5)) == 0 and w16a == [5.0], f'습관 경로: f=2(x−3)²−10, 합=0의 근 1, 5 → {w16a}')
 fm = 2 * (x - 2)**2 - 10                                          # 원문 기억: 축 = 극대 위치 + 폭의 절반
 w16b = [r_ for r_ in sp.solve(fm.subs(x, x + 1) + fm.subs(x, x - 1), x) if r_ > 0]
 check(16, w16b == [4], f'축을 x=2로 잡은 경로: 합=0의 양수 근 {w16b}')

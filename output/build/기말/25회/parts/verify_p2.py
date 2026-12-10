@@ -6,7 +6,7 @@ from sympy import symbols, Rational as R, diff, integrate, solve, expand, nsimpl
 x, t, a, b, c, p, q, K = symbols('x t a b c p q K', real=True)
 ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py')).read(), ns)
 IT = ns['ITEMS']
-WANT = {5: 4, 6: 2, 7: 3, 8: 5}                                       # 분담표 정답 목표
+WANT = {5: 4, 6: 2, 7: 1, 8: 5}                                       # 분담표 정답 목표(7번은 회차 분포 맞추려 ①로, 2026-12-10)
 REF = {5: 'M9 결합 1', 6: 'D17 후보_순위 3', 7: 'M12 후보_순위 4', 8: 'J20 학교식_예상 1'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
 OPS = {f'OP{i:02d}' for i in range(1, 56)}
@@ -147,7 +147,7 @@ print('ABLATION 8 (단, a>0): 필요(빼면 a=−8도 답)')
 print('ABLATION 8 15x²의 계수: 필요(계수가 다르면 a가 달라짐, 예 x²항 계수 c이면 a=8√(c/15))')
 assert sp.simplify(sp.sqrt(R(64, 15)*15) - 8) == 0
 
-assert [IT[n_]['ans'] for n_ in (5, 6, 7, 8)] == [4, 2, 3, 5]
+assert [IT[n_]['ans'] for n_ in (5, 6, 7, 8)] == [4, 2, 1, 5]
 print('공차 1 문항:', D1)
 assert D1 == [5, 6, 7, 8]
 print('ALL OK')
