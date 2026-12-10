@@ -84,6 +84,8 @@ assert sorted(sp.solve((FA + sp.diff(FA, x)).subs(x, XM), a)) == [R(-3, 2), R(9,
 assert sp.solve((FB + sp.diff(FB, x)).subs(x, XM), b) == [R(-9, 2)]
 assert sp.expand((FB + sp.diff(FB, x)).subs(x, XM) - 4*XM*(-R(9, 4) - b/2)) == 0
 assert sp.expand((x**2 + (3 - a)*x - a).subs(x, XM) - (a/2 - R(9, 4))) == 0
+assert sp.expand((FB + sp.diff(FB, x)).subs(x, XM) - 3*(b + R(9, 2))) == 0                 # sol: g'(-3/2)=3(b+9/2)
+assert sp.expand((FA + sp.diff(FA, x)).subs(x, XM) + R(1, 2)*(2*a + 3)*(2*a - 9)) == 0   # sol: g'(-3/2)=-(2a+3)(2a-9)/2
 
 # 격자 전수(독립 확인): (가)의 두 꼴 가운데 g가 x=-3/2에서 극소인 것
 hits = []
@@ -127,7 +129,7 @@ print('꼴 (ii) g(2) =', va, '(a>0) · 꼴 (i) g(2) =', vb, '(b<0)')
 # ① 정수 짐작: (가)만으로 a>0 또는 b<0 → 첫 정수 a=1, b=-1 의 값은 정답이 아니고, 정답의 a 는 정수가 아니다
 assert va.subs(a, 1) != ANS and vb.subs(b, -1) != ANS and all(va.subs(a, k) != ANS for k in range(1, 30))
 # ② 범위 논법: (가)만으로는 꼴 (ii)의 값이 최솟값 -49/9 이상의 모든 수 → 선지 다섯이 모두 들어간다
-vmin = va.subs(a, sp.solve(sp.diff(va, a), a)[0]); assert vmin < ch[0]
+vmin = va.subs(a, sp.solve(sp.diff(va, a), a)[0]); assert vmin == R(-49, 9) and vmin < ch[0]
 for c in ch: assert any(z.is_real and z > 0 for z in sp.solve(va - int(c), a))
 # ③ 구간 끝 일치: 묻는 점 2 는 조건의 점(0, -3/2)·f의 극값점(3/2, 9/2)·g의 극값점(-3/2, 3, 9/2)과 다르고,
 #    탈락 갈래의 f·g 극값점(-3, 0 / -6, -3/2, 0)과도 다르다
