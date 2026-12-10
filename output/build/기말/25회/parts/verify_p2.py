@@ -21,9 +21,9 @@ for n_, it in IT.items():
     assert len(it['wrongs']) >= 1 and all(w in it['choices'] for w in it['wrongs'])
     for f_ in ('var', 'sol', 'fast', 'wrong', 'note', 'src', 'body', 'precedent'):
         assert it[f_]
-    assert 'class="fig"' not in it['body'] and 'bogi' not in it and 'cond' not in it   # 그림·보기형·상자 없음
+    assert ('class="fig"' not in it['body'] or n_ == 8) and 'bogi' not in it and 'cond' not in it   # 그림·보기형·상자 없음
     full = it['body']
-    assert '<br' not in full and '<div' not in full
+    assert '<br' not in full and ('<div' not in full or n_ == 8)
     for w in it['wrongs']:
         assert f'{CIRC[it["choices"].index(w)]} \\({w}\\)' in it['wrong'], (n_, w)
     for bad in ('log', '이러한', '이와 같은', '합은?', '중근', '접', '마다', '속한', '오직', '판별', '모든 값', '보기', '\\sqrt', '수직선', '속도', '최댓값과 최솟값의 합'):

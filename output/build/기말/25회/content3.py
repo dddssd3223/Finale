@@ -17,7 +17,7 @@ for _f in sorted(_os.listdir(_P)):
         ITEMS.update(_ns.get('ITEMS', {})); SITEMS.update(_ns.get('SITEMS', {}))
 # 측정 뒤 자리 바꾸기: parts 파일의 번호(출제 때 번호) → 시험지 번호 (4회: 아직 없음)
 RENUM = {4: 2, 2: 3, 11: 4, 3: 6, 6: 7, 7: 8, 8: 11, 14: 13, 16: 14, 13: 16}   # 측정 25회A 체감순(2026-12-10)
-LEVEL_FIX = {}
+LEVEL_FIX = {13: '상', 16: '중상'}   # 측정 25회A: 13번(D32) 7.8, 16번(I59) 6.9 — 측정 체감에 맞춤
 for _n, _lv in LEVEL_FIX.items(): ITEMS[_n] = {**ITEMS[_n], 'level': _lv}
 ITEMS = {RENUM.get(n, n): it for n, it in ITEMS.items()}
 
