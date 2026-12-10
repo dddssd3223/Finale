@@ -209,6 +209,23 @@ def round_(d):
         _, _bad = _A.check(d)
         out.append(('이웃·같은 쪽 소재 겹침 0', not _bad, _bad or '없음'))
     except Exception as e: out.append(('이웃·같은 쪽 소재', False, f'검사 실패 {e}'))
+    # 2026-12-10 사용자(26회 6·12·13번): "주기 + 평행이동 2-3개". 소재 상한은 원문 키로만 세어 변형에서 얹은 이동·주기를 못 봄 → 본문 글자로 센다.
+    SHIFT = [r"[fgh]'?\\?\(x\s*[+-]\s*(?:\d+|[a-z])\)",            # f(x-2), g'(x-4)
+             r"\((?:x-[a-z]|x\+[a-z])\)\^",                           # 3(x-k)^2: 꼭짓점 이동 매개변수
+             r"주기"]
+    sh = [n for n, it in list(its.items()) + list(S.items()) if any(re.search(p_, body(it) if 'body' in it else '') for p_ in SHIFT)]
+    out.append(('주기·평행이동(본문 글자) ≤2 (26회 지적)', len(sh) <= 2, sh))
+    # 2026-12-10 사용자(26회 15·9번): "근의 곱 P 문자 어색". 교점 좌표를 문자로 두고 곱의 부호를 조건으로 거는 꼴, 한 매개변수를 곡선·직선 식에 함께 쓰는 꼴 금지.
+    def _awk(t):
+        if re.search(r"(?<![a-z\\])([a-z])([a-z])([a-z])\s*(?:&lt;|&gt;|<|>)\s*0", t) or re.search(r"\\alpha\s*\\beta\s*(?:\\gamma)?\s*(?:&lt;|&gt;|<|>)", t): return '근의 곱 부호 조건'
+        eqs = re.findall(r"y=([^\\$]*?)\\\)", t)
+        lets = [{t_ for t_ in re.findall(r"\\[a-zA-Z]+|[a-z]", e) if len(t_) == 1} - {'x', 'y', 'e', 'f', 'g', 'h'} for e in eqs]
+        for i in range(len(eqs)):
+            for j in range(i + 1, len(eqs)):
+                if eqs[i] != eqs[j] and lets[i] & lets[j]: return f'매개변수 {sorted(lets[i] & lets[j])} 를 두 식(y={eqs[i]}, y={eqs[j]})에 함께 씀'
+        return None
+    awk = {n: _awk(body(it)) for n, it in its.items() if _awk(body(it))}
+    out.append(('어색한 문자 조건 0 (근의 곱 부호·한 매개변수를 곡선·직선에 함께, 26회 지적)', not awk, awk or '없음'))
     flo = 1 if db else 2
     out.append((f'그림 {flo}–3개, 모두 9번 이후', flo <= len(figs) <= 3 and all(not str(n).isdigit() or int(n) >= 9 for n in figs), figs))
     out.append(('정답 ①–⑤ 각 3–4', all(3 <= ans.get(k, 0) <= 4 for k in range(1, 6)), dict(sorted(ans.items()))))
