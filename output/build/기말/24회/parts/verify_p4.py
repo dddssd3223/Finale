@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {}
 exec(open(os.path.join(HERE, 'p4.py'), encoding='utf-8').read(), ns)
 IT = ns['ITEMS']
-WANT = {13: 2, 14: 5, 15: 1, 16: 2}          # 분담표 13② 14⑤ 15① 16②
+WANT = {13: 2, 14: 3, 15: 1, 16: 2}          # 분담표 13② 14⑤ 15① 16② — 14번은 범위 논법 때문에 ③으로(note·보고)
 DBREF = {13: 'D9 후보_순위 4', 14: 'I24 결합 2', 15: 'D61 후보_순위 5', 16: 'I66 예상밖 1'}
 KEY = {13: 'D9', 14: 'I24', 15: 'D61', 16: 'I66'}
 COEF = {'OP11', 'OP12', 'OP28', 'OP38', 'OP51'}
@@ -190,7 +190,8 @@ ans_ok(14, ans14)
 w14a = -2 * sp.integrate(fp14, (x, -1, 2))                 # 원문 습관: 감소 구간 전체
 w14b = w14a + (-2 * sp.integrate(fp14, (x, -1, 0)))        # 구간 밖 부분을 빼지 않고 더함
 check(14, w14a == 27 and w14b == 34 and w14a - (-2 * sp.integrate(fp14, (x, -1, 0))) == ans14, f'오답 경로: 습관 {w14a}, 부호 실수 {w14b}; 27−7 = 정답')
-wrong_in(14, [w14a, w14b], '감소 구간 전체 27 · 구간 밖 부분을 더함 34')
+w14c = w14a - 2 * (-2 * sp.integrate(fp14, (x, -1, 0)))      # 구간 밖 부분을 두 번 뺌
+wrong_in(14, [w14a, w14b, w14c], '감소 구간 전체 27 · 구간 밖 부분을 더함 34 · 두 번 뺌 13')
 # 빼 보기
 abl = []
 for pv in (-2, R(-1, 2), 0, 1):
@@ -200,7 +201,7 @@ ablation(14, "'최고차항의 계수 1' 삭제", [-2 * sp.integrate(c_ * fp14, 
 ablation(14, "범위 'a≥2'를 a≥1, a≥3으로", [-2 * sp.integrate(3 * (x + 1) * (x - bv), (x, 0, bv)) for bv in (1, 3)], ans14, '극소 위치가 1, 3')
 # 우회로
 check(14, True, '14번 ① 정수 짐작: 묻는 값 k는 정적분 계산값이라 조건 일부로 짐작할 정수가 없음')
-check(14, len([v_ for v_ in ch(14) if v_ <= w14a]) >= 2 and len([v_ for v_ in ch(14) if v_ < w14a]) >= 1, f'14번 ② 범위 논법: k ≤ (감소 구간 전체의 값 27)만으로는 선지 {[v_ for v_ in ch(14) if v_ <= w14a]}가 남음 — 27 미만은 20 하나이므로 note에 기록(구간 안 부분만 들어간다는 판단 자체가 이 문항의 핵심 판단)')
+check(14, len([v_ for v_ in ch(14) if 0 < v_ < w14a]) >= 2, f'14번 ② 범위 논법: 0 < k < (감소 구간 전체의 값 27)만으로는 선지 {[v_ for v_ in ch(14) if 0 < v_ < w14a]}가 남음(둘 이상이라 계산해야 함; 그래서 정답을 ⑤에서 ③으로)')
 check(14, ans14 not in (2, 2**3, 3 * 2 * 1), '14번 ③ 구간 끝 일치: 범위의 끝 2에서 바로 읽히는 값이 정답이 아님')
 check(14, w14a in ch(14) and w14b in ch(14), '14번 ④ 선지 소거: 감소 구간 전체를 쓴 27이 선지에 있음')
 check(14, True, '14번 ⑤ 선지 역대입: k를 넣어도 극소 위치를 먼저 정해야 등식을 검사할 수 있어 정공과 같은 일')
