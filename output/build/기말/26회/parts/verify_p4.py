@@ -141,7 +141,7 @@ ablation(13, "'두 점의 x좌표는 모두 −3과 3 사이' 삭제", ks13, ans
 kgrid = np.round(np.arange(-6, 6.0001, 0.01), 2)
 feas = [kv for kv in kgrid if pos_ok(sp.nsimplify(kv))[0]]
 klo, khi = min(feas), max(feas)
-ablation(13, "'(A)+(C)=(B)' 삭제", [klo, -1, 0, khi], ans13, f'위치 조건만으로 k∈({klo}, {khi}) 근처 어디나')
+ablation(13, "'(A)+(C)=(B)' 삭제", [klo, -2, -1, khi], ans13, f'위치 조건만으로 k∈({klo}, {khi}) 근처 어디나')
 # 우회로
 check(13, True, '13번 ① 정수 짐작: 정수 후보 ±2가 둘이라 짐작한 양수 2가 오답(위치 확인 필요)')
 inr = [v_ for v_ in ch(13) if klo <= v_ <= khi]
