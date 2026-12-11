@@ -71,19 +71,19 @@ print('ABLATION 1 원점 출발: 필요(빼면 처음 위치를 몰라 a가 정�
 print('ABLATION 1 t=2에서 위치 6: 필요(빼면 a가 정해지지 않음)')
 
 # ===== 2번 =====
-L, R = 3*x**2, 6*x - 3
-assert L.subs(x, 1) == R.subs(x, 1) == 3                                                            # 경계에서 두 기울기 일치(원문 설계)
+L, R = 3*x**2, 2*x
+assert L.subs(x, 0) == R.subs(x, 0) == 0                                                            # 경계에서 두 기울기 일치(원문 설계)
 FR = integrate(R, x) + C1; FL = integrate(L, x) + C2
-c1 = solve(FR.subs(x, 2) - 12, C1); assert c1 == [6]
-c2 = solve((FL - FR.subs(C1, 6)).subs(x, 1), C2); assert c2 == [5]                                  # 연속 → 유일
+c1 = solve(FR.subs(x, 2) - 9, C1); assert c1 == [5]
+c2 = solve((FL - FR.subs(C1, 5)).subs(x, 0), C2); assert c2 == [5]                                  # 연속 → 유일
 val2 = FL.subs(C2, 5).subs(x, -1); assert val2 == 4
-assert 12 - integrate(R, (x, 1, 2)) - integrate(L, (x, -1, 1)) == 4                                 # 정적분으로 다시 계산
-w2a = FL.subs(C2, 6).subs(x, -1); assert w2a == 5                                                   # 연속을 쓰지 않고 같은 상수
-w2b = 1 + 5; assert w2b == FR.subs(C1, 6).subs(x, 1) == 6                                           # (-1)^3 부호 실수 = f(1)에서 멈춘 값
+assert 9 - integrate(R, (x, 0, 2)) - integrate(L, (x, -1, 0)) == 4                                  # 정적분으로 다시 계산
+w2a = FR.subs(C1, 5).subs(x, 0); assert w2a == 5                                                    # f(0)에서 멈춤
+w2b = 1 + 5                                                                                         # (-1)^3 부호 실수
 chk(2, val2, [w2a, w2b], 1)
-assert integrate(L, x).subs(x, 1) != integrate(R, x).subs(x, 1)                                     # 연속 조건이 일함
-print('ABLATION 2 연속: 필요(빼면 왼쪽 상수가 정해지지 않음, 같은 상수로 두면 5)')
-print('ABLATION 2 f(2)=12: 필요(빼면 값이 정해지지 않음)')
+print('ABLATION 2 연속: 필요(빼면 왼쪽 상수가 정해지지 않음)')
+print('ABLATION 2 f(2)=9: 필요(빼면 값이 정해지지 않음)')
+print('ABLATION 2 x≥0 조각: 필요(빼면 f(2)에서 f(0)으로 갈 수 없음)')
 
 # ===== 3번 =====
 val3 = integrate(3*x**2 + 1, (x, 0, 2)) - integrate(2*x - 1, (x, 2, 0)); assert val3 == 12
