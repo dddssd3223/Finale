@@ -14,7 +14,7 @@
   "output/build/기말/28회/figs/fig11.py": "0727b0ae46503eced5081346743545fb897a3db4467c1c968dc1a8f1558f95cd",
   "output/build/기말/28회/figs/fig17.py": "2f51c9a3abe6fcf120a5d64587a18a7a1dd8d1d04084357cedbff237e9bea46a",
   "output/build/기말/28회/jl.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "output/build/기말/28회/mk.json": "841b4fca3835bd766fbec9e788ce54a1aae740fce7129c07f27296362d340c06",
+  "output/build/기말/28회/mk.json": "3306ff085d944071a1c160c58e77e5f580ceee87a27f0fe92006cf5fa34f5ad1",
   "output/build/기말/28회/parts/fig_11.svg": "f9b777b667f20e6644a69ecdd4fa376872b02670b5cf8b20a7fe08045191b519",
   "output/build/기말/28회/parts/fig_17.svg": "76d5699245aed16fde051e234c0bfd79172d8cd6f3e7c947f8b579512c90df6c",
   "output/build/기말/28회/parts/p1.py": "9d1b1544dd1ed1641178a27454fc314ad34e1388ad17ba5a4b1113a73eb48167",
@@ -69,6 +69,7 @@
   "output/build/기말/28회/review/A17_J48v3.json": "b193672783a01c48afbc7a00ab23cb2dc240cf05641dbfc45363eeab9056c251",
   "output/build/기말/28회/review/A17_K1.json": "7bc78d104371e94d8de54440d305d425964bd1e51b1f803f6d6cf20826c9db0e",
   "output/build/기말/28회/review/A17_K2.json": "3e628fff8460d50121988f9c549f964500972be4ce4b33aa883fb208a74fa617",
+  "output/build/기말/28회/review/A17_K2_re1.json": "461c4bd2bb1379f9fbec9f84cf50d623ecea38e6f58381410919fa885c1886dc",
   "output/build/기말/28회/review/A17_v1.json": "20c750216ca25002e8deb387725e5b423decd8d876b61395869995be0de31768",
   "output/build/기말/28회/review/A17_v2.json": "11dce5a49f1468832eef736f5a8049f145e54ed300d175f256b42f5089c3239e",
   "output/build/기말/28회/review/AS2.json": "07944dce9e3720733b4f15eefde8e09561862cbd74bae62ef3f39a26eb8623a3",
@@ -113,10 +114,10 @@
   "output/build/기말/28회/풀이/측정_28회F/key.json": "e0788dca46790651c75ff49a5fad14e1801a9ef32a9aac919b888a3b1d8ce3cd",
   "output/build/기말/28회/풀이/측정_28회F/meta.json": "8422d7d2cb4bf6b6be7ac11a8a93ee1d6e5649d85e2f363ed358d3adea46b45c",
   "output/미적분1_기말고사_28회_서답형답안지.pdf": "0a74e1e5f860b56a20eacda73fd3e1369d64ffd9d8ac773f541dc2a6a3349906",
-  "output/미적분1_기말고사_28회_시험지.pdf": "3e71d5e8dd2bf3b0d847d8b8b26a71ebbb64f1444e2c082ff39e126796ec12de",
-  "output/미적분1_기말고사_28회_시험지_스캔본.pdf": "fc5407d3783fd4125f056d8030b3886ce0f1332bd5e6955ad5aebc1089f6ff4d",
-  "output/미적분1_기말고사_28회_원문대응분석서.pdf": "646f8205dc84a99bfad6e84c672f2141b324364fecd79662f7d979018538b06a",
-  "output/미적분1_기말고사_28회_정답및채점기준.pdf": "627406e55b6408fc2ca5719b86f9f9f5d94dbfff02a712f205e4f41f47000232"
+  "output/미적분1_기말고사_28회_시험지.pdf": "514abbdb0989fa33775837cb929c1359f8b5d4de3f5d8f5aee058157ee67797b",
+  "output/미적분1_기말고사_28회_시험지_스캔본.pdf": "aaa56b9a5ea418bd9f9d38017e2a1ff5eb8dea8420eb88a534dcf3d71bcf16e8",
+  "output/미적분1_기말고사_28회_원문대응분석서.pdf": "fc1316525560b042f6c556ee9e83553f7c972e5515314ff47aeea203be950d0d",
+  "output/미적분1_기말고사_28회_정답및채점기준.pdf": "a0fa50213b9105c1e7cd3f4fb6ebba083a50786903dc5f0bb7318b192494f2c8"
  },
  "external": {
   "fonts/9Btx3DZF0dXLMZlywRbVRNhxy1Lr.ttf": "d3109373f86b59a4b36c542b38d0c095cd45167c1aa51540f4b409e257b42e6f",
