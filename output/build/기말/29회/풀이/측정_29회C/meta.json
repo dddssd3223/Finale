@@ -1,0 +1,36 @@
+{
+ "round": "29회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "29회-6": {
+   "hash": "a544c4f06ec8",
+   "bunseok": false,
+   "key": "I12"
+  },
+  "29회-9": {
+   "hash": "5ec7dc71e075",
+   "bunseok": false,
+   "key": "D23"
+  },
+  "29회-13": {
+   "hash": "a027a831a47f",
+   "bunseok": false,
+   "key": "J59"
+  },
+  "29회-14": {
+   "hash": "8a1c313d8f32",
+   "bunseok": false,
+   "key": "D47"
+  }
+ }
+}
