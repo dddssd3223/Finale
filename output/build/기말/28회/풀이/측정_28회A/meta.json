@@ -1,0 +1,111 @@
+{
+ "round": "28회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "28회-1": {
+   "hash": "bd4d6c246bff",
+   "bunseok": false,
+   "key": "I10"
+  },
+  "28회-2": {
+   "hash": "aa14abe0ce95",
+   "bunseok": false,
+   "key": "M41"
+  },
+  "28회-3": {
+   "hash": "4874da0e1991",
+   "bunseok": false,
+   "key": "M48"
+  },
+  "28회-4": {
+   "hash": "00612b156d46",
+   "bunseok": false,
+   "key": "I2"
+  },
+  "28회-5": {
+   "hash": "de9f93969762",
+   "bunseok": false,
+   "key": "I3"
+  },
+  "28회-6": {
+   "hash": "0411c5bbe69c",
+   "bunseok": false,
+   "key": "D54"
+  },
+  "28회-7": {
+   "hash": "d6ae561493c7",
+   "bunseok": false,
+   "key": "I38"
+  },
+  "28회-8": {
+   "hash": "5d7d346df548",
+   "bunseok": false,
+   "key": "J44"
+  },
+  "28회-9": {
+   "hash": "b4bfcdeaf9bf",
+   "bunseok": false,
+   "key": "D44"
+  },
+  "28회-10": {
+   "hash": "3ddfcdfcb9a0",
+   "bunseok": false,
+   "key": "M6"
+  },
+  "28회-11": {
+   "hash": "d44d7acdb93c",
+   "bunseok": false,
+   "key": "J57"
+  },
+  "28회-12": {
+   "hash": "e951cbeb454a",
+   "bunseok": false,
+   "key": "M5"
+  },
+  "28회-13": {
+   "hash": "d50b589c0da7",
+   "bunseok": false,
+   "key": "D48"
+  },
+  "28회-14": {
+   "hash": "866bb4011a22",
+   "bunseok": false,
+   "key": "I19"
+  },
+  "28회-15": {
+   "hash": "c2f63a7240ec",
+   "bunseok": false,
+   "key": "I61"
+  },
+  "28회-16": {
+   "hash": "78679a5df37d",
+   "bunseok": false,
+   "key": "M58"
+  },
+  "28회-18": {
+   "hash": "88ee9639324b",
+   "bunseok": false,
+   "key": "EXT"
+  },
+  "28회-S1": {
+   "hash": "1654bce6961d",
+   "bunseok": false,
+   "key": "D15"
+  },
+  "28회-S2": {
+   "hash": "32c3aaa74e83",
+   "bunseok": false,
+   "key": "M55"
+  }
+ }
+}
