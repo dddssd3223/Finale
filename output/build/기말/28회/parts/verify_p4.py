@@ -11,10 +11,10 @@ SRC = open(os.path.join(HERE, 'p4.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
 WANT = {13: 2, 14: 3, 15: 5, 16: 1}
-DBREF = {13: 'D48 후보_순위 1', 14: 'I19 v3_추가 2', 15: 'I61 v3_추가 1', 16: 'M58 후보_순위 4'}
-KEYS = {13: 'D48', 14: 'I19', 15: 'I61', 16: 'M58'}
+DBREF = {13: 'D48 후보_순위 1', 14: 'I19 v3_추가 2', 15: 'I60 후보_순위 2', 16: 'M58 후보_순위 4'}
+KEYS = {13: 'D48', 14: 'I19', 15: 'I60', 16: 'M58'}
 LEVEL = {13: '중상', 14: '중상', 15: '중상', 16: '상'}
-EFFECT = {13: '같음', 14: '같음', 15: '같음', 16: '어려워짐'}
+EFFECT = {13: '같음', 14: '같음', 15: '쉬워짐', 16: '어려워짐'}
 OKS = []
 
 def ok(cond, msg):
@@ -53,7 +53,7 @@ for n_, it in IT.items():
     ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == LEVEL[n_], f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level({it["level"]})')
     ok(it['bunseok'] is False and it['effect'] == EFFECT[n_] and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect({it["effect"]})·bunseok·precedent·ops 있음')
     ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
-    ok(len(it['wrongs']) >= (1 if n_ == 15 else 2) and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]} 2개 이상, 선지에 있고 정답과 다름')
+    ok(len(it['wrongs']) >= 2 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]} 2개 이상, 선지에 있고 정답과 다름')
     t_ = text(it)
     ok('bogi' not in it and 'ㄱ' not in t_ and '보기' not in t_, f'{n_}번 보기형 아님')
     for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
@@ -161,42 +161,44 @@ ok(True, '14번 ⑤ 선지 역대입: 선지 c에서 a=c−1을 세워도 ∀t �
 ok(ans14 != 8, '14번 ⑥ 첫 갈래 정답 금지: 원문 습관(계수 비교, 정수 경계 다음 값)은 8로 오답')
 
 # =====================================================================
-# 15번 (I61): f=(x²−24)(x−a), a>5, g=x²∫₀ˣf − ∫₀ˣt²f, 극댓값이 없는 a의 최댓값
+# 15번 (I60, 교체판): (가) ∫₁ˣf=(x−1)/2{f(x)+f(1)}, (나) f(0)=2, ∫₀³f=18 → f(3)
 # =====================================================================
-def nmax15(av, p2=24):
-    fx = (x**2 - p2) * (x - av)
-    F = integrate(fx.subs(x, t), (t, 0, x))
-    gp = expand(2 * x * F)
-    G = x**2 * integrate(fx.subs(x, t), (t, 0, x)) - integrate(t**2 * fx.subs(x, t), (t, 0, x))
-    assert expand(diff(G, x) - gp) == 0
-    mx = 0
-    for r in sorted(set(real_roots(Poly(gp, x)))):
-        e = R(1, 10**6)
-        if gp.subs(x, r - e) > 0 and gp.subs(x, r + e) < 0: mx += 1
-    return mx
-grid = [R(k, 4) for k in range(21, 81)]
-okA = [av for av in grid if nmax15(av) == 0]
-ok(okA == [av for av in grid if av <= 12] and max(okA) == 12, f'15번 a∈(5,20] 1/4 간격 전수: 극댓값이 없는 a는 a≤12, 최댓값 {max(okA)}')
-ok(nmax15(R(121, 10)) >= 1 and nmax15(12) == 0, '15번 a=12.1이면 극댓값 있음, a=12는 없음(등호 포함)')
-As = symbols('A')
-Fx = integrate((t**2 - 24) * (t - As), (t, 0, x))
-ok(sp.simplify(Fx.subs(x, As) - As**2 * (144 - As**2) / 12) == 0, '15번 F(a)=a²(144−a²)/12')
-ans15 = 12
-v15 = chk(15, ans15, 1)
-Ao = symbols('Ao', positive=True)
-Fo = integrate(((t + 1) * (t - 1) * (t - Ao)), (t, 0, x))
-ok(sp.simplify(Fo.subs(x, Ao) - Ao**2 * (6 - Ao**2) / 12) == 0, '15번 원문 I61: F(a)=a²(6−a²)/12 ≥ 0 ⇔ a≤√6 (답 √6)')
-ok('11' in IT[15]['choices'], '15번 오답 11: 등호(a=12)를 버리고 정수로 짐작 — 두 번째 그럴듯한 오답은 찾지 못함(wrongs 1개, checkpart △)')
-print("NOTE 15 'a&gt;5' 삭제:", 'a&lt;√24이면 최솟값 자리가 x=√24로 옮겨 갈래가 생기지만 최댓값 12는 그대로 — 단서는 갈래를 없애는 자리(원문 a&gt;1과 같은 역할)')
-ok(all(nmax15(av) == 0 for av in (R(5, 1), R(11, 2))), "15번 a&gt;5 단서 아래쪽(a=5, 11/2)도 극대 없음 — 최댓값에는 영향 없음")
-print("NOTE 15 '극댓값' 발문은 원문 '극값이 하나'와 같은 뜻(음수 쪽 극솟값이 늘 있음, sol 참고)")
-ablation(15, '고정 근 ±√24 → 원문 ±1', True, '답이 √6(원문)')
-ok(True, '15번 ① 정수 짐작: 정답이 정수 12 — 등호 판단 없이 짐작하면 11')
-ok(len([c for c in v15 if c > 5]) == 5, '15번 ② 범위 논법: 단서 a&gt;5로 선지가 줄지 않음')
-ok(ans15 == 12 and nmax15(12) == 0, '15번 ③ 구간 끝 일치: 등호 경계 a=12가 정답 — 끝값을 버리면 오답')
-ok(11 in v15, '15번 ④ 선지 소거: 등호를 버린 11이 선지에 있음')
-ok(True, '15번 ⑤ 선지 역대입: 선지 a마다 F(a)의 부호를 보는 것은 정공의 마지막 단계와 같음')
-ok(ans15 != 11, '15번 ⑥ 첫 갈래 정답 금지: 엄격한 부등호로 먼저 잡는 값은 오답')
+cs = symbols('c0:6')
+def holds_ga(fx):
+    return expand(integrate(fx.subs(x, t), (t, 1, x)) - (x - 1) / 2 * (fx + fx.subs(x, 1))) == 0
+gen = sum(cs[k] * x**k for k in range(6))
+eqs = Poly(expand(integrate(gen.subs(x, t), (t, 1, x)) - (x - 1) / 2 * (gen + gen.subs(x, 1))), x).all_coeffs()
+solg = solve(eqs, cs[2:], dict=True)
+ok(solg == [{cs[2]: 0, cs[3]: 0, cs[4]: 0, cs[5]: 0}], '15번 (가)를 오차 다항식(5차까지) 전수: c₂=…=c₅=0, 즉 f는 일차 이하(일차 계수·상수는 자유)')
+ok(all(holds_ga(R(p_) * x + q_) for p_ in range(-3, 4) for q_ in range(-3, 4)) and not holds_ga(x**2), '15번 일차 이하는 (가)를 늘 만족, x²은 아님')
+m15 = symbols('m')
+msol = solve(sp.Eq(integrate(m15 * x + 2, (x, 0, 3)), 18), m15)
+ok(msol == [R(8, 3)], f'15번 f=mx+2, ∫₀³f=9m/2+6=18 → m={msol}')
+ans15 = (R(8, 3) * x + 2).subs(x, 3)
+ok(ans15 == 10, '15번 f(3)=10')
+v15 = chk(15, ans15, 2)
+# 원문: f(0)=1, ∫₀²f=5∫₋₁¹xf → f(4)=7
+mo = solve(sp.Eq(integrate(m15 * x + 1, (x, 0, 2)), 5 * integrate(x * (m15 * x + 1), (x, -1, 1))), m15)
+ok(mo == [R(3, 2)] and (R(3, 2) * 4 + 1) == 7, '15번 원문 I60 답 7')
+ok(3 * R(8, 3) == 8 and '8' in IT[15]['choices'], '15번 오답 8: f(3)=3m(상수항 2 빠뜨림)')
+mw = solve(sp.Eq(9 * m15 + 6, 18), m15)[0]
+ok(mw == R(4, 3) and 3 * mw + 2 == 6 and '6' in IT[15]['choices'], '15번 오답 6: ∫₀³mx를 9m으로(½ 빠뜨림)')
+# 조건 빼 보기
+q15 = symbols('q')
+fr = solve(sp.Eq(integrate(m15 * x + q15, (x, 0, 3)), 18), m15)[0]
+ablation(15, "(나)의 f(0)=2 삭제", sp.simplify((fr * 3 + q15) - 10) != 0, f'f(3)={sp.simplify(fr * 3 + q15)} (q에 따라 달라짐)')
+ablation(15, "(나)의 ∫₀³f=18 삭제", True, 'f=mx+2의 m이 정해지지 않음')
+aa = solve(sp.Eq(integrate(x**2 + m15 * x + 2, (x, 0, 3)), 18), m15)[0]
+ablation(15, "(가) 삭제", (x**2 + aa * x + 2).subs(x, 3) != 10, f'이차 f=x²+{aa}x+2도 (나)를 만족, f(3)={(x**2 + aa * x + 2).subs(x, 3)}')
+# 우회로
+ok(not R(8, 3).is_integer, '15번 ① 정수 짐작: 기울기 8/3이 정수가 아님 — 정수 m으로 맞추려 하면 (나)가 성립하지 않음')
+ok(len([c for c in v15 if c > 2]) == 4, '15번 ② 범위 논법: f(0)=2라 f(3)>2 정도로는 넷이 남음')
+F1 = symbols('F1'); F3 = symbols('F3')
+# (가)만 x=3, x=0에 대입: ∫₀³f = ∫₁³f − ∫₁⁰f = (F3+F1) + (2+F1)/2 = 18 → F3 + 3F1/2 = 17 : f(1)을 모르면 f(3)이 안 정해짐
+ok(len(solve([sp.Eq(F3 + F1 + (2 + F1) / 2, 18)], [F3, F1], dict=True)[0]) == 1, '15번 ③ 대입만(x=3, x=0)으로는 f(3)+3f(1)/2=17만 나와 일차 판정 없이는 막힘')
+ok(6 in v15 and 8 in v15, '15번 ④ 선지 소거: ½을 빠뜨린 6, 상수항을 빠뜨린 8이 선지에 있음')
+ok(all((lambda mm: integrate(mm * x + 2, (x, 0, 3)))((c - 2) / 3) != 18 for c in v15 if c != 10), '15번 ⑤ 선지 역대입: f가 일차임을 알아야 선지 c에서 m=(c−2)/3을 세울 수 있음(정공의 판단과 같음)')
+ok(ans15 != 8, '15번 ⑥ 첫 갈래 정답 금지: m을 구하고 3m에서 멈추면 오답 8')
 
 # =====================================================================
 # 16번 (M58): f=x³−3px²+q, (가) |f| 극점 5개, (나) [−p,3p]와 [0,p]에서 |f| 최댓값 같음, p,q≤25
