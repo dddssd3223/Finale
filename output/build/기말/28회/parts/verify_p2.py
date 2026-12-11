@@ -129,24 +129,19 @@ assert sp.simplify(integrate(f7, (x, -1, 2)) - 3*Hf - 2) == 0                   
 print('ABLATION 7 (나): 필요(빼면 b가 자유라 최대·최소 없음)')
 
 # ===== 8번 =====
-v1 = 3*t**2 + 3
-v2 = integrate(2 - 2*t, t) + C                                                                      # v2(0)=C
-assert expand(v2 - (-t**2 + 2*t + C)) == 0
-# '양의 방향으로 출발' ⇔ C=v2(0)>0 → v2≥0 ⇔ 0≤t≤T (v2(T)=0) — 전수: T^3+3T=36의 양의 실근
-Ts = [z for z in solve(T**3 + 3*T - 36, T) if z.is_real and z > 0]; assert Ts == [3]
-C8 = solve(v2.subs(t, 3), C); assert C8 == [3]
-assert all((v2.subs(C, 3)).subs(t, Rational(i, 10)) >= 0 for i in range(0, 31)) and (v2.subs(C, 3)).subs(t, Rational(31, 10)) < 0
-assert integrate(v1, (t, 0, 3)) == 36
-xP8 = integrate(v1, (t, 0, 3)); xQ8 = integrate(v2.subs(C, 3), (t, 0, 3))
-assert (xP8, xQ8) == (36, 9)
-val8 = abs(xP8 - xQ8); assert val8 == 27
-w8 = abs(xP8 - integrate(-t**2 + 2*t, (t, 0, 3))); assert w8 == 36                                 # Q 위치에서 3t항 누락
+v1 = 3*t**2 + 1
+x2q = 6*t - t**2
+v2 = diff(x2q, t); assert v2 == 6 - 2*t
+assert x2q.subs(t, 0) == 0                                                                          # Q도 원점 출발
+# t≥0에서 v2≥0인 시간 전수: [0,3]
+assert all(v2.subs(t, Rational(i, 10)) >= 0 for i in range(0, 31)) and all(v2.subs(t, Rational(i, 10)) < 0 for i in range(31, 80))
+assert all(v1.subs(t, Rational(i, 10)) > 0 for i in range(0, 31))                                   # P는 그동안 방향을 바꾸지 않음
+val8 = integrate(sp.Abs(v1), (t, 0, 3)); assert val8 == 30
+w8 = integrate(3*t**2, (t, 0, 3)); assert w8 == 27                                                  # 상수항 적분 누락
 chk(8, val8, [w8], 3)
-print('ABLATION 8 P의 거리 36: 필요(빼면 C가 정해지지 않음)')
-# '양의 방향으로 출발' 빼 보기: C≤0이면 v2≥0인 시간 ⊂ [0,2], P 거리 ≤ 14 < 36 이라 답은 그대로지만 그 판단(원문의 C≤0 배제)을 학생이 세워야 함
-assert integrate(v1, (t, 0, 2)) == 14 < 36
-print('ABLATION 8 양의 방향으로 출발: 답은 그대로(C≤0이면 P 거리 14 이하로 불가) — 측정 지적(6.0)에 따라 원문의 C≤0 배제 판단을 단서로 대신한 것(note에 적음)')
-print('ABLATION 8 a2=2-2t: 필요(원문 1-2t면 T^3+3T=36에서 C=6, 거리 45/2로 정수가 아님)')
-Co8 = solve((integrate(1 - 2*t, t) + C).subs(t, 3), C)[0]; assert Co8 == 6
-assert abs(xP8 - integrate((integrate(1 - 2*t, t) + 6), (t, 0, 3))) == Rational(45, 2)
+assert IT[8]['effect'] == '쉬워짐'
+print('ABLATION 8 Q의 속도가 0 이상: 필요(빼면 시간 구간이 없음 — 위치가 0 이상인 [0,6]이면 222)')
+assert integrate(v1, (t, 0, 6)) == 222
+print('ABLATION 8 x2=6t-t^2: 필요(빼면 시간 구간이 정해지지 않음)')
+print('ABLATION 8 v1: 필요(빼면 거리가 정해지지 않음)')
 print('ALL OK')
