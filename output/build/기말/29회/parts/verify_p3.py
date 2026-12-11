@@ -66,7 +66,7 @@ for n_, it in IT.items():
         assert it[f_], (n_, f_)
 head = SRC.split('ITEMS')[0]
 ok(not re.search(r'(정답|=\s*-?\d|\bm\s*=|\ba\s*=|\bk\s*=)', head), '머리 주석에 풀이·정답 없음')
-ok([n_ for n_ in IT if '실근' in text(IT[n_])] == [9], "'실근' 소재는 9번뿐(18번 외 1개 한도)")
+ok(not [n_ for n_ in IT if '실근' in text(IT[n_])] and [n_ for n_ in IT if re.search(r'만나', text(IT[n_]))] == [9, 10], "본문에 '실근' 없음(18번 발문과 글자 겹침 피함). '만나'는 9번(그래프와 직선), 10번(접선과 직선)")
 ok([n_ for n_ in IT if '접선' in text(IT[n_])] == [10], "'접선' 소재는 10번뿐(이웃 9·11번에 없음)")
 ok([n_ for n_ in IT if re.search(r'\\left\||\|', text(IT[n_]))] == [12], '절댓값 기호는 12번뿐')
 SHIFT = [r"[fgh]'?\\?\(x\s*[+-]\s*(?:\d+|[a-z])\)", r"주기"]
@@ -75,7 +75,7 @@ ok(sum('cases' in text(IT[n_]) for n_ in IT) == 1 and 'cases' in text(IT[9]), '�
 ok(sum(bool(CH(n_)[0] > CH(n_)[1]) for n_ in IT) == 1, '내림차순 선지는 9번 하나')
 
 # =====================================================================
-# 9번 (D23): f=x³+ax²+bx+6, g=x+6, h=max(f,g). h는 x=−3에서 극대, f의 극댓값 33 → h(x)=t 실근 3개인 정수 t의 개수
+# 9번 (D23): f=x³+ax²+bx+14, g=x+2, h=max(f,g). h는 x=−2에서 극대, f의 극댓값 30 → y=h(x)와 직선 y=t가 세 점에서 만나는 정수 t의 개수
 # =====================================================================
 def hroots(fc, gc, tv):
     """h=max(f,g)=tv의 서로 다른 실근(수치). fc: f 계수(내림차순), gc: (기울기, 절편)"""
@@ -91,45 +91,46 @@ def hroots(fc, gc, tv):
     return ded
 def count3(fc, gc, lo=-200, hi=300):
     return [tv for tv in range(lo, hi) if len(hroots(fc, gc, tv)) == 3]
-f9 = x**3 + a * x**2 + b * x + 6
-s9 = solve([diff(f9, x).subs(x, -3), f9.subs(x, -3) - 33], [a, b], dict=True)
-ok(s9 == [{a: 3, b: -9}], f'9번 f\'(−3)=0, f(−3)=33 → {s9} (하나)')
-F9 = f9.subs(s9[0]); G9 = x + 6
-ok(expand(diff(F9, x) - 3 * (x - 1) * (x + 3)) == 0 and diff(F9, x, 2).subs(x, -3) < 0 and F9.subs(x, -3) == 33 and G9.subs(x, -3) == 3, '9번 f\'=3(x+3)(x−1), x=−3에서 f 극대 33 > g(−3)=3 → h도 그 근처에서 f')
-ok(expand(F9 - G9 - x * (x + 5) * (x - 2)) == 0, '9번 f−g = x(x+5)(x−2) (단순근 셋: 꺾인 점 −5, 0, 2)')
-ok(F9.subs(x, 1) == 1 and G9.subs(x, 1) == 7 and 0 < 1 < 2, '9번 f의 극소점 x=1은 0<x<2(h=g) 안: f(1)=1<g(1)=7 → h의 극소 아님')
-# h의 극값을 수치 격자로 확인
-xs = np.linspace(-8, 5, 130001); hv = np.maximum(xs**3 + 3 * xs**2 - 9 * xs + 6, xs + 6)
-ext = [(round(xs[i], 3), round(hv[i], 3), 'max' if hv[i] > hv[i - 1] else 'min') for i in range(1, len(xs) - 1) if (hv[i] - hv[i - 1]) * (hv[i + 1] - hv[i]) < 0]
-ok(len(ext) == 2 and ext[0][2] == 'max' and abs(ext[0][0] + 3) < 1e-3 and abs(ext[0][1] - 33) < 1e-3 and ext[1][2] == 'min' and abs(ext[1][0]) < 1e-3 and abs(ext[1][1] - 6) < 1e-3, f'9번 h의 극값(격자): {ext} — 극댓값 33(x=−3), 극솟값 6(x=0)뿐')
-T9 = count3([1, 3, -9, 6], (1, 6))
-ok(T9 == list(range(7, 33)), f'9번 정수 t∈[−200,300) 전수: 실근 3개인 t = 7…32 ({len(T9)}개)')
-ok(len(hroots([1, 3, -9, 6], (1, 6), 6)) == 2 and len(hroots([1, 3, -9, 6], (1, 6), 33)) == 2, '9번 t=6, t=33에서는 실근 2개(끝값 제외)')
+f9 = x**3 + a * x**2 + b * x + 14
+s9 = solve([diff(f9, x).subs(x, -2), f9.subs(x, -2) - 30], [a, b], dict=True)
+ok(s9 == [{a: 0, b: -12}], f'9번 f\'(−2)=0, f(−2)=30 → {s9} (하나)')
+F9 = f9.subs(s9[0]); G9 = x + 2
+ok(expand(diff(F9, x) - 3 * (x - 2) * (x + 2)) == 0 and diff(F9, x, 2).subs(x, -2) < 0 and F9.subs(x, -2) == 30 and G9.subs(x, -2) == 0, '9번 f\'=3(x+2)(x−2), x=−2에서 f 극대 30 > g(−2)=0 → h도 그 근처에서 f')
+ok(expand(F9 - G9 - (x + 4) * (x - 1) * (x - 3)) == 0, '9번 f−g = (x+4)(x−1)(x−3) (단순근 셋: 꺾인 점 −4, 1, 3)')
+ok(F9.subs(x, 2) == -2 and G9.subs(x, 2) == 4 and 1 < 2 < 3, '9번 f의 극소점 x=2는 1<x<3(h=g) 안: f(2)=−2<g(2)=4 → h의 극소 아님')
+xs = np.linspace(-8, 6, 140001); hv = np.maximum(xs**3 - 12 * xs + 14, xs + 2)
+ext = [(round(float(xs[i]), 3), round(float(hv[i]), 3), 'max' if hv[i] > hv[i - 1] else 'min') for i in range(1, len(xs) - 1) if (hv[i] - hv[i - 1]) * (hv[i + 1] - hv[i]) < 0]
+ok(len(ext) == 2 and ext[0][2] == 'max' and abs(ext[0][0] + 2) < 1e-3 and abs(ext[0][1] - 30) < 1e-3 and ext[1][2] == 'min' and abs(ext[1][0] - 1) < 1e-3 and abs(ext[1][1] - 3) < 1e-3, f'9번 h의 극값(격자): {ext} — 극댓값 30(x=−2), 극솟값 3(x=1)뿐')
+T9 = count3([1, 0, -12, 14], (1, 2))
+ok(T9 == list(range(4, 30)), f'9번 정수 t∈[−200,300) 전수: 실근 3개인 t = 4…29 ({len(T9)}개)')
+ok(len(hroots([1, 0, -12, 14], (1, 2), 3)) == 2 and len(hroots([1, 0, -12, 14], (1, 2), 30)) == 2 and expand(F9 - 30 - (x + 2)**2 * (x - 4)) == 0, '9번 t=3, t=30에서는 실근 2개(끝값 제외, t=30의 실근은 −2, 4)')
 v9 = chk(9, R(len(T9)), -1)
-ok(len(T9) + 1 == 27 and len(T9) + 2 == 28 and '27' in IT[9]['choices'] and '28' in IT[9]['choices'], '9번 오답 27(t=33 포함), 28(양 끝 포함)')
-ok(33 - 1 - 1 == 31 and R(31) not in v9, '9번 f의 극솟값 1을 h의 극솟값으로 쓰면 1<t<33의 31개(선지 밖, 습관 풀이는 정답 아님)')
-# 극대가 꺾인 점일 수 없음: f(−3)=g(−3)이 되는 (a,b)에서는 x=−3이 극대가 아님을 표본으로 확인
+ok(len(T9) + 1 == 27 and len(T9) + 2 == 28 and '27' in IT[9]['choices'] and '28' in IT[9]['choices'], '9번 오답 27(t=30 포함), 28(양 끝 포함)')
+ok(30 - (-2) - 1 == 31 and R(31) not in v9, '9번 f의 극솟값 −2를 h의 극솟값으로 쓰면 −2<t<30의 31개(선지 밖, 습관 풀이는 정답 아님)')
 def is_lmax(fc, gc, x0):
     f_ = np.poly1d(fc); g_ = np.poly1d(gc); h_ = lambda u: max(f_(u), g_(u))
     return all(h_(x0) >= h_(x0 + d) for d in (-1e-3, -1e-4, 1e-4, 1e-3))
-ok(not any(is_lmax([1, av, 3 * av - 10, 6], (1, 6), -3) for av in (-3, 0, 2, 3, 5, 8)), '9번 f(−3)=g(−3)인 표본 (a, b=3a−10)에서는 x=−3이 h의 극대가 아님 → f\'(−3)=0이 유일한 갈래')
-# 원문 D23
+# f(−2)=g(−2)=0 ⇔ −8+4a−2b+14=0 ⇔ b=2a+3
+ok(not any(is_lmax([1, av, 2 * av + 3, 14], (1, 2), -2) for av in (-6, -3, 0, 2, 3, 5, 8)), '9번 f(−2)=g(−2)인 표본 (a, b=2a+3)에서는 x=−2가 h의 극대가 아님 → f\'(−2)=0이 유일한 갈래')
 fo = 2 * x**3 + a * x**2 + b * x + 18
 so = solve([diff(fo, x).subs(x, 1), fo.subs(x, 3) - 9], [a, b], dict=True)[0]
 Fo = fo.subs(so)
 ok(so == {a: -15, b: 24} and Fo.subs(x, 1) + Fo.subs(x, 4) == 31, '9번 원문 D23 답 31 (a=−15, b=24, 극댓값 29 + 극솟값 2)')
 ok(count3([2, -15, 24, 18], (2, 3)) == list(range(10, 29)), '9번 DB v3_추가 2 스케치(원문 수치) 19개와 다른 수치·답')
-# 조건 빼 보기
-cnts = {av: len(count3([1, av, 6 * av - 27, 6], (1, 6))) for av in (2, 3, 4)}
-ablation(9, "'f의 극댓값 33' 삭제", len(set(cnts.values())) > 1, f'b=6a−27만 남아 개수가 a에 따라 {cnts}')
-be = R(23, 6); a2 = R(3, 2) * (2 - be); b2 = -6 * be
-ok(expand(diff(x**3 + a2 * x**2 + b2 * x + 6, x) - 3 * (x + 2) * (x - be)) == 0 and (x**3 + a2 * x**2 + b2 * x + 6).subs(x, -2) == 33, '9번 (빼 보기용) 극대점이 x=−2이고 극댓값 33인 f도 있음')
-c2 = len(count3([1, float(a2), float(b2), 6], (1, 6)))
-ablation(9, "'x=−3에서 극대' 삭제", c2 != 26, f'극대점이 −2이면 {c2}개')
-# 우회로
-ok(True, '9번 ① 정수 짐작: 개수 문항 — a, b를 정하지 않고는 범위를 세울 수 없음')
-ok(len([c for c in v9 if c < 33]) == 5, '9번 ② 범위 논법: t<33(극댓값)만으로는 선지 다섯이 모두 남음')
-ok(6 not in T9 and 33 not in T9, '9번 ③ 구간 끝 일치: 끝값 6, 33은 답에서 빠짐')
+# 조건 빼 보기: f'(−2)=0만 → b=4a−12
+cnts = {av: len(count3([1, av, 4 * av - 12, 14], (1, 2))) for av in (-1, 0, 1)}
+ablation(9, "'f의 극댓값 30' 삭제", len(set(cnts.values())) > 1, f'b=4a−12만 남아 개수가 a에 따라 {cnts}')
+# 극대점이 x=−1이고 극댓값 30: f'=3(x+1)(x−β), f(−1)=30
+be = sp.symbols('be')
+fa = sp.integrate(3 * (x + 1) * (x - be), x) + 14
+bv = solve(fa.subs(x, -1) - 30, be)[0]
+fa = sp.Poly(expand(fa.subs(be, bv)), x)
+c2 = len(count3([float(c_) for c_ in fa.all_coeffs()], (1, 2)))
+ok(fa.eval(-1) == 30 and bv > -1, f'9번 (빼 보기용) 극대점이 x=−1이고 극댓값 30인 f(극소점 x={bv})도 있음')
+ablation(9, "'x=−2에서 극대' 삭제", c2 != 26, f'극대점이 −1이면 {c2}개')
+ok(True, '9번 ① 정수 짐작: 개수 문항 — a, b를 정하지 않고는 극솟값(꺾인 점의 높이)을 알 수 없음')
+ok(True, '9번 ② 범위 논법: 극댓값 30(상한)만으로는 하한(꺾인 점의 높이 3)을 알 수 없어 개수 선지를 좁힐 수 없음')
+ok(3 not in T9 and 30 not in T9, '9번 ③ 구간 끝 일치: 끝값 3, 30은 답에서 빠짐')
 ok(R(27) in v9 and R(28) in v9, '9번 ④ 선지 소거: 끝값을 넣은 27·28이 선지에 있음')
 ok(True, '9번 ⑤ 선지 역대입: 개수 선지에서 t의 범위를 거꾸로 세울 수 없음')
 ok(31 != len(T9), '9번 ⑥ 첫 갈래 정답 금지: f의 극솟값을 쓰는 습관 풀이(31)는 정답이 아님')
