@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # 28회 서답형1 (자체, 가장 가까운 원문 D15) 2판 · author='claude'
-# 서답형2는 parts/p7b.py (M55). 그림 없음. 풀이·설계는 sol·note에만 둔다. 1판은 parts_prev/p7_v1.py.
+# 서답형2는 parts/p7b.py (M59, 2026-12-11 교체). 그림 없음. 풀이·설계는 sol·note에만 둔다. 1판은 parts_prev/p7_v1.py.
 SITEMS = {
 'S1': dict(
     body=r"""두 실수 \(a\), \(b\)에 대하여 실수 전체의 집합에서 연속인 함수 \(f(x)\)가 \[f(x)=\begin{cases}x^3-3x & (x&lt;a)\\ 3x+b & (x\ge a)\end{cases}\] 이다. 다음 물음에 답하시오.""",

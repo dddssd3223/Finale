@@ -1,28 +1,37 @@
-# 28회 18번(외부 문항) 검증: 정답 유일성 수치 전수
-import numpy as np, sympy as sp, json, os
+# 28회 18번(외부 문항, 개포고 2023 14) 검증: 정답 함수의 조건 확인 + 수치 격자 유일성
+import numpy as np, sympy as sp, json
 E = json.load(open('/home/user/Finale/output/build/기말/외부문항/ext18.json'))['28']
-x = sp.symbols('x')
-def comp(c2, c1, c0):
-    # x^3 + c2 x^2 + c1 x + c0 의 동반행렬(배열 묶음)
-    n = len(c0); M = np.zeros((n, 3, 3)); M[:, 0, :] = np.stack([-c2, -c1, -c0], 1); M[:, 1, 0] = 1; M[:, 2, 1] = 1
-    return np.linalg.eigvals(M)
-def ok(a, b):
-    if not (b > 0 and 3/4 + a + b < 0): return False
-    ts = np.concatenate([np.linspace(-3, 3, 6001), [0, 1/np.sqrt(2), -1/np.sqrt(2), np.sqrt(b), -np.sqrt(b)]])
-    n = len(ts); A = np.full(n, a)
-    R = np.concatenate([comp(A, b - ts*ts, np.zeros(n)), comp(A, np.full(n, b), -ts)], 1)
-    cnt = []
-    for row in R:
-        cnt.append(len({round(z.real, 6) for z in row if abs(z.imag) < 1e-6}))
-    good = {round(t, 5) for t, c in zip(ts, cnt) if c == 2}
-    return len(good) == 2
-a0, b0 = -np.sqrt(2), 0.5
-assert ok(a0, b0), '정답 함수가 조건 불만족'
-# 격자 전수: 조건을 만족하는 (a,b)
-hits = [(a, b) for a in np.linspace(-4, -0.05, 80) for b in np.linspace(0.05, 4, 80) if ok(a, b)]
-assert not hits, f'다른 함수도 성립: {hits[:3]}'
-f = x**3 + sp.sqrt(-1*-2)*0 + (-sp.sqrt(2))*x**2 + sp.Rational(1, 2)*x
-val = sp.nsimplify(f.subs(x, 2*sp.sqrt(2)))
-ch = [sp.sympify(c.replace('\\(', '').replace('\\)', '').replace('\\sqrt{2}', '*sqrt(2)')) for c in E['choices']]
-assert sp.simplify(ch[E['ans_no'] - 1] - val) == 0 and sum(sp.simplify(c - val) == 0 for c in ch) == 1
-print('ALL OK')
+def g_of(c, ts):
+    # f(x)=x^4+c3x^3+c2x^2+c1x+c0, g(t)=최대근-최소근(f(x)=f(t))
+    out = []
+    for t in ts:
+        ft = np.polyval(c, t); r = np.roots(np.array(c) - np.array([0, 0, 0, 0, ft]))
+        re = r[np.abs(r.imag) < 1e-6].real
+        out.append(re.max() - re.min() if len(re) else 0.0)
+    return np.array(out)
+def check(c, eps=1e-9):
+    ts = np.linspace(-6, 12, 3601)
+    g = g_of(c, ts); g1 = g_of(c, [1.0])[0]
+    if g.min() < g1 - 1e-6 or g1 > 1e-3: return False                  # (가)
+    gl, gr = g_of(c, [3 - eps, 3 + eps])
+    if abs(abs(gl - gr) - 2) > 1e-2: return False                       # (나)
+    for i in range(1, len(ts) - 1):                                     # (다)
+        if g[i] > g[i-1] + 1e-9 and g[i] > g[i+1] + 1e-9 and ts[i] <= 3: return False
+    return True
+x = sp.symbols('x'); f0 = sp.expand(x*(x-3)*(x-5)**2)
+c0 = [float(v) for v in sp.Poly(f0, x).all_coeffs()]
+assert abs(float(sp.minimum(f0, x)) + 32) < 1e-9, '최솟값 -32'
+assert check(c0), '정답 함수가 조건 불만족'
+# 격자: f'=4(x-1)(x-p)(x-q), f(1)=-32 (최솟값 -32·(가)에서 전역 최소점이 1)
+hits = []
+for p in np.arange(-6, 12.01, 0.25):
+    for q in np.arange(p, 12.01, 0.25):
+        P = sp.Poly(sp.integrate(4*(x-1)*(x-p)*(x-q), x), x)
+        c = [float(v) for v in P.all_coeffs()]; c[-1] = -32 - np.polyval(c[:-1] + [0.0], 1.0)
+        if np.polyval(c, np.linspace(-10, 15, 2001)).min() < -32 - 1e-6: continue
+        if check(c): hits.append((p, q))
+assert hits and all(abs(min(h) - 3.75) < 0.01 and abs(max(h) - 5) < 0.01 for h in hits), f'격자 해: {hits}'
+val = f0.subs(x, 6)
+ch = [sp.sympify(s.replace('\\(', '').replace('\\)', '')) for s in E['choices']]
+assert ch[E['ans_no'] - 1] == val and ch.count(val) == 1
+print('격자 해', hits); print('ALL OK')
