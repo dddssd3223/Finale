@@ -49,7 +49,7 @@ def chk(n_, v0, d0):
 # ---------- 공통 필드 ----------
 assert sorted(IT) == [9, 10, 11, 12]
 for n_, it in IT.items():
-    ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == '중', f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level(중) = 분담표')
+    ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == ('중상' if n_ == 12 else '중'), f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level(12번만 측정 6.3으로 중상) = 분담표')
     ok(it['bunseok'] is False and it['effect'] == {9: '쉬워짐', 10: '같음', 11: '쉬워짐', 12: '같음'}[n_] and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect·bunseok·precedent·ops 있음')
     ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
     ok(len(it['wrongs']) >= 1 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]}가 선지에 있고 정답과 다름')
@@ -57,7 +57,8 @@ for n_, it in IT.items():
     ok('bogi' not in it and 'cond' not in it and 'ㄱ' not in t_ and '보기' not in t_, f'{n_}번 보기형·상자 아님')
     for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
         ok('이러한' not in it[f_] and '이와 같은' not in it[f_] and '오직 하나' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
-    ok('<br' not in t_ and '<img' not in t_ and '<div' not in t_, f'{n_}번 본문에 <br>·<div>·그림 없음')
+    ok('<br' not in t_ and (('<img' not in t_ and '<div' not in t_) if n_ != 11 else t_.count('<img src="fig_11.svg"') == 1), f'{n_}번 본문에 <br> 없음, 그림은 11번 fig_11.svg 하나만(회차 그림 1–3 규칙)')
+    t_ = re.sub(r'<div class="fig">.*?</div>', '', t_)
     ok(not any(('<' in mm or '>' in mm) for mm in re.findall(r'\\\(.*?\\\)|\\\[.*?\\\]', t_, re.S)), f'{n_}번 본문 수식에 맨 부등호 없음')
     q = it['body']
     q = it['body'] + it.get('after', '')
@@ -67,7 +68,7 @@ for n_, it in IT.items():
         assert it[f_], (n_, f_)
 head = SRC.split('ITEMS')[0]
 ok(not re.search(r'(정답|=\s*-?\d|\bm\s*=|\ba\s*=|\bk\s*=)', head), '머리 주석에 풀이·정답 없음')
-ok(not [n_ for n_ in IT if '실근' in text(IT[n_])] and [n_ for n_ in IT if re.search(r'만나', text(IT[n_]))] == [10], "본문에 '실근' 없음. '만나'는 10번(접선과 직선)뿐")
+ok(not [n_ for n_ in IT if '실근' in text(IT[n_])] and [n_ for n_ in IT if re.search(r'만나|교점', text(IT[n_]))] == [], "본문에 '실근'·'만나'·'교점' 없음(10번은 '접선 위의 x좌표가 k인 점')")
 ok([n_ for n_ in IT if '접선' in text(IT[n_])] == [10], "'접선' 소재는 10번뿐(이웃 9·11번에 없음)")
 ok([n_ for n_ in IT if re.search(r'\\left\||\|', text(IT[n_]))] == [12], '절댓값 기호는 12번뿐')
 SHIFT = [r"[fgh]'?\\?\(x\s*[+-]\s*(?:\d+|[a-z])\)", r"주기"]
