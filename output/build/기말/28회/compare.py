@@ -80,14 +80,15 @@ def build(out):
         cards.append(card(lab, it['key'], body, it['var'], it['level'], sol, it.get('wrong', ''), ' · 정답 ' + ' / '.join(it['ans']), it['src'], it.get('fast') or '', it.get('note') or '', near_html(nr)))
     def kind(r_src, key):
         if r_src.startswith('학교 자체'): return '학교 자체'
+        if key == 'EXT': return '타학교'
         m = json.load(open(os.path.join(WB, 'meta.json')))[key][3]
         return 'Level Up' if 'Level Up' in m else ('평가원' if ('평가원' in m or '대표기출' in m) else 'EBS 유형')
     rows = [(f'{n}', C.RAW[n][3], kind(C.RAW[n][4], C.RAW[n][3])) for n in sorted(C.RAW)] + [(s, C.SITEMS[s]['key'], kind(C.SITEMS[s]['src'], C.SITEMS[s]['key'])) for s in ('S1', 'S2')]
     import collections as _co
     cnt = _co.Counter(k for *_, k in rows)
     SUMMARY = ('<table class="sum"><tr><th>번호</th>' + ''.join(f'<td>{n.replace("S", "서")}</td>' for n, _, _ in rows) + '</tr><tr><th>원본</th>' + ''.join(f'<td>{k}</td>' for _, k, _ in rows) +
-               '</tr><tr><th>출처</th>' + ''.join(f'<td class="k{"PELS"[["평가원","EBS 유형","Level Up","학교 자체"].index(t)]}">{t.replace(" 유형","").replace("학교 ","")}</td>' for *_, t in rows) + '</tr></table>'
-               + '<div class="sub0">' + ' · '.join(f'{t} {cnt[t]}' for t in ('평가원', 'EBS 유형', 'Level Up', '학교 자체')) + '</div>')
+               '</tr><tr><th>출처</th>' + ''.join(f'<td class="k{"PELSS"[["평가원","EBS 유형","Level Up","학교 자체","타학교"].index(t)]}">{t.replace(" 유형","").replace("학교 ","")}</td>' for *_, t in rows) + '</tr></table>'
+               + '<div class="sub0">' + ' · '.join(f'{t} {cnt[t]}' for t in ('평가원', 'EBS 유형', 'Level Up', '학교 자체', '타학교') if cnt[t]) + '</div>')
     LV_ROWS = sorted(NR.items(), key=lambda kv: -kv[1]['라이브(학교 기출)'][0])
     hi = [(n, v['라이브(학교 기출)']) for n, v in LV_ROWS if v['라이브(학교 기출)'][0] >= 0.60]
     nm = lambda n: n.replace('S', '서답형') if n.startswith('S') else n + '번'
