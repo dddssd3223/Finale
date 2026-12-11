@@ -1,0 +1,71 @@
+{
+ "round": "28회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "28회-1": {
+   "hash": "17b7d0495b04",
+   "bunseok": false,
+   "key": "I10"
+  },
+  "28회-2": {
+   "hash": "b85381e440f4",
+   "bunseok": false,
+   "key": "M41"
+  },
+  "28회-3": {
+   "hash": "8ac20b73e617",
+   "bunseok": false,
+   "key": "M48"
+  },
+  "28회-5": {
+   "hash": "0d37a1381487",
+   "bunseok": false,
+   "key": "I3"
+  },
+  "28회-8": {
+   "hash": "61dc4d741eac",
+   "bunseok": false,
+   "key": "J44"
+  },
+  "28회-9": {
+   "hash": "f2785cb91f46",
+   "bunseok": false,
+   "key": "D44"
+  },
+  "28회-11": {
+   "hash": "732229c9824d",
+   "bunseok": false,
+   "key": "J57"
+  },
+  "28회-13": {
+   "hash": "23f62dd926b4",
+   "bunseok": false,
+   "key": "D48"
+  },
+  "28회-15": {
+   "hash": "7e5f5bdc1997",
+   "bunseok": false,
+   "key": "I61"
+  },
+  "28회-S1": {
+   "hash": "23d047b0a95c",
+   "bunseok": false,
+   "key": "D15"
+  },
+  "28회-S2": {
+   "hash": "af356e574abd",
+   "bunseok": false,
+   "key": "M55"
+  }
+ }
+}
