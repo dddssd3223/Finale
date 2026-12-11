@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = open(os.path.join(HERE, 'p4.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
-WANT = {13: 2, 14: 3, 15: 5, 16: 1}
+WANT = {13: 2, 14: 3, 15: 4, 16: 1}
 DBREF = {13: 'D48 후보_순위 1', 14: 'I19 v3_추가 2', 15: 'I60 후보_순위 2', 16: 'M58 후보_순위 4'}
 KEYS = {13: 'D48', 14: 'I19', 15: 'I60', 16: 'M58'}
 LEVEL = {13: '중상', 14: '중상', 15: '중상', 16: '상'}
@@ -192,7 +192,7 @@ aa = solve(sp.Eq(integrate(x**2 + m15 * x + 2, (x, 0, 3)), 18), m15)[0]
 ablation(15, "(가) 삭제", (x**2 + aa * x + 2).subs(x, 3) != 10, f'이차 f=x²+{aa}x+2도 (나)를 만족, f(3)={(x**2 + aa * x + 2).subs(x, 3)}')
 # 우회로
 ok(not R(8, 3).is_integer, '15번 ① 정수 짐작: 기울기 8/3이 정수가 아님 — 정수 m으로 맞추려 하면 (나)가 성립하지 않음')
-ok(len([c for c in v15 if c > 2]) == 4, '15번 ② 범위 논법: f(0)=2라 f(3)>2 정도로는 넷이 남음')
+ok(len([c for c in v15 if c > 2]) == 5, '15번 ② 범위 논법: f(0)=2라 f(3)>2 정도로는 다섯 모두 남음')
 F1 = symbols('F1'); F3 = symbols('F3')
 # (가)만 x=3, x=0에 대입: ∫₀³f = ∫₁³f − ∫₁⁰f = (F3+F1) + (2+F1)/2 = 18 → F3 + 3F1/2 = 17 : f(1)을 모르면 f(3)이 안 정해짐
 ok(len(solve([sp.Eq(F3 + F1 + (2 + F1) / 2, 18)], [F3, F1], dict=True)[0]) == 1, '15번 ③ 대입만(x=3, x=0)으로는 f(3)+3f(1)/2=17만 나와 일차 판정 없이는 막힘')
