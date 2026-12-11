@@ -50,11 +50,11 @@ def chk(n_, v0, d0):
 assert sorted(IT) == [9, 10, 11, 12]
 for n_, it in IT.items():
     ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == '중', f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level(중) = 분담표')
-    ok(it['bunseok'] is False and it['effect'] == {9: '같음', 10: '같음', 11: '쉬워짐', 12: '같음'}[n_] and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect·bunseok·precedent·ops 있음')
+    ok(it['bunseok'] is False and it['effect'] == {9: '쉬워짐', 10: '같음', 11: '쉬워짐', 12: '같음'}[n_] and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect·bunseok·precedent·ops 있음')
     ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
     ok(len(it['wrongs']) >= 1 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]}가 선지에 있고 정답과 다름')
     t_ = text(it)
-    ok('bogi' not in it and ('cond' in it) == (n_ == 9) and 'ㄱ' not in t_ and '보기' not in t_, f'{n_}번 보기형 아님, 상자는 9번(원문 상자)뿐')
+    ok('bogi' not in it and 'cond' not in it and 'ㄱ' not in t_ and '보기' not in t_, f'{n_}번 보기형·상자 아님')
     for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
         ok('이러한' not in it[f_] and '이와 같은' not in it[f_] and '오직 하나' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
     ok('<br' not in t_ and '<img' not in t_ and '<div' not in t_, f'{n_}번 본문에 <br>·<div>·그림 없음')
@@ -72,58 +72,39 @@ ok([n_ for n_ in IT if '접선' in text(IT[n_])] == [10], "'접선' 소재는 10
 ok([n_ for n_ in IT if re.search(r'\\left\||\|', text(IT[n_]))] == [12], '절댓값 기호는 12번뿐')
 SHIFT = [r"[fgh]'?\\?\(x\s*[+-]\s*(?:\d+|[a-z])\)", r"주기"]
 ok(not [n_ for n_ in IT if any(re.search(p_, text(IT[n_])) for p_ in SHIFT)] and not [n_ for n_ in IT if re.search(r'넓이|정적분|\\int|속도|수직선', text(IT[n_]))], '주기·이동 꼴, 넓이·정적분·적분함수·수직선 운동 소재 없음')
-ok(not re.search(r'\[t,|g\(t\)', text(IT[11])) and not re.search(r'개수', text(IT[11]) + IT[9]['body'].split('만족시킬 때')[1]), '11번에 움직이는 구간·g(t) 없음(14번과 겹침 피함), 9번 묻는 값은 개수가 아님')
+ok(not re.search(r'\[t,|g\(t\)', text(IT[11])) and not re.search(r'개수', text(IT[11]) + text(IT[9])), '11번에 움직이는 구간·g(t) 없음(14번과 겹침 피함), 9번 묻는 값은 개수가 아님')
 ok(sum('cases' in text(IT[n_]) for n_ in IT) == 1 and 'cases' in text(IT[9]), '조각함수 표기는 원문이 그런 9번뿐(12번은 절댓값 한 식)')
 ok(sum(bool(CH(n_)[0] > CH(n_)[1]) for n_ in IT) == 1, '내림차순 선지는 9번 하나')
 
 # =====================================================================
-# 9번 (D23, 2판): f=x³+ax²+bx+9, g=x+6, h=max(f,g). (가) 미분불가능 3개 (나) x=0 극대, x=1 극소 → f의 극솟값
+# 9번 (D23, 3판): f=x³−3x²+k, g=x+6, h=max(f,g)가 x=1에서 극소 → f의 극솟값
 # =====================================================================
-def hn(av, bv):
-    return lambda u: np.maximum(u**3 + av * u**2 + bv * u + 9, u + 6)
-def is_ext(av, bv, x0, kind):
-    h_ = hn(av, bv); s_ = 1 if kind == 'max' else -1
-    return all(s_ * (h_(x0) - h_(x0 + d)) > 0 for d in (-1e-3, -1e-4, 1e-4, 1e-3))
-def kinks(av, bv):
-    r = np.roots([1, av, bv - 1, 3])
-    r = sorted(q.real for q in r if abs(q.imag) < 1e-7)
-    ded = []
-    for q in r:
-        if not ded or abs(q - ded[-1]) > 1e-5: ded.append(q)
-    # 단순근(부호가 바뀌는 근)만 꺾인 점
-    p_ = np.poly1d([1, av, bv - 1, 3])
-    return [q for q in ded if p_(q - 1e-4) * p_(q + 1e-4) < 0]
-f9 = x**3 + a * x**2 + b * x + 9; G9 = x + 6
-# 갈래: 극대 x=0 → f'(0)=0 (f(0)=9>g(0)=6이라 h=f), 극소 x=1 → f'(1)=0 또는 f(1)=g(1)
-ok(f9.subs(x, 0) == 9 and G9.subs(x, 0) == 6 and solve(diff(f9, x).subs(x, 0), b) == [0], "9번 x=0 근처 h=f(f(0)=9>g(0)=6) → f'(0)=0, b=0")
-aA = solve(diff(f9, x).subs({x: 1, b: 0}), a)[0]; aB = solve((f9 - G9).subs({x: 1, b: 0}), a)[0]
-ok(aA == R(-3, 2) and aB == -3, f"9번 갈래 (i) f'(1)=0 → a={aA}, (ii) f(1)=g(1) → a={aB}")
-table = {str(av): (is_ext(float(av), 0, 0, 'max'), is_ext(float(av), 0, 1, 'min'), len(kinks(float(av), 0))) for av in (aA, aB)}
-print('조건별 후보표 (x=0 극대, x=1 극소, 꺾인 점 수):', table)
-ok(table == {'-3/2': (True, True, 1), '-3': (True, True, 3)}, '9번 두 갈래 모두 (나)를 만족, (가) 3개는 a=−3뿐 → (가)가 갈래 (i)을 버림')
-grid = [(av, bv) for av in (R(i, 4) for i in range(-40, 41)) for bv in (R(j_, 4) for j_ in range(-40, 41)) if bv == 0 and (diff(f9, x).subs({x: 1, a: av, b: bv}) == 0 or (f9 - G9).subs({x: 1, a: av, b: bv}) == 0)]
-ok(sorted(grid) == [(-3, 0), (R(-3, 2), 0)], '9번 (a,b) 1/4 격자 전수에서 (나)의 필요조건을 만족하는 후보는 둘뿐')
-F9 = f9.subs({a: -3, b: 0})
-ok(expand(F9 - G9 - (x + 1) * (x - 1) * (x - 3)) == 0 and expand(diff(F9, x) - 3 * x * (x - 2)) == 0, "9번 a=−3: f−g=(x+1)(x−1)(x−3), f'=3x(x−2)")
+kk = symbols('kk', real=True)
+f9 = x**3 - 3 * x**2 + kk; G9 = x + 6
+ok(expand(diff(f9, x) - 3 * x * (x - 2)) == 0 and diff(f9, x).subs(x, 1) == -3, "9번 f'=3x(x−2), f'(1)=−3≠0 → x=1은 f의 극점이 아님")
+def is_lmin(kv, x0=1.0):
+    h_ = lambda u: max(u**3 - 3 * u**2 + kv, u + 6)
+    return all(h_(x0) < h_(x0 + d) for d in (-1e-2, -1e-3, -1e-4, 1e-4, 1e-3, 1e-2))
+K9 = [kv for kv in (R(i, 8) for i in range(-160, 241)) if is_lmin(float(kv))]
+ok(K9 == [9] and solve((f9 - G9).subs(x, 1), kk) == [9], f'9번 k∈[−20,30] 1/8 간격 전수: h가 x=1에서 극소인 k = {K9} (f(1)=g(1))')
+F9 = f9.subs(kk, 9)
+ok(expand(F9 - G9 - (x + 1) * (x - 1) * (x - 3)) == 0, '9번 k=9: f−g=(x+1)(x−1)(x−3) → x=1 왼쪽 h=f(감소), 오른쪽 h=g(증가)')
 ans9 = F9.subs(x, 2)
 ok(ans9 == 5 and diff(F9, x, 2).subs(x, 2) > 0, f'9번 f의 극솟값 f(2) = {ans9}')
 v9 = chk(9, ans9, -1)
-ok(G9.subs(x, 1) == 7 and F9.subs(x, 0) == 9 and '7' in IT[9]['choices'] and '9' in IT[9]['choices'], '9번 오답 7(h의 극솟값 g(1)), 9(f의 극댓값)')
-FA = f9.subs({a: aA, b: 0})
-ok(FA.subs(x, 1) == R(17, 2) and R(17, 2) not in v9, '9번 습관 풀이(f\'(0)=f\'(1)=0)의 극솟값 17/2는 선지 밖·정답 아님')
+ok(G9.subs(x, 1) == 7 and F9.subs(x, 0) == 9 and '7' in IT[9]['choices'] and '9' in IT[9]['choices'], '9번 오답 7(h의 극솟값 g(1)), 9(k의 값·f의 극댓값)')
 fo = 2 * x**3 + a * x**2 + b * x + 18
 so = solve([diff(fo, x).subs(x, 1), fo.subs(x, 3) - 9], [a, b], dict=True)[0]
 Fo = fo.subs(so)
 ok(so == {a: -15, b: 24} and Fo.subs(x, 1) + Fo.subs(x, 4) == 31, '9번 원문 D23 답 31 (a=−15, b=24)')
-ablation(9, '(가) 삭제', table['-3/2'][:2] == (True, True), 'a=−3/2도 되어 극솟값이 5 또는 17/2')
-ablation(9, "(나) 'x=1에서 극소' 삭제", True, 'b=0만 남아 a가 정해지지 않음')
-ablation(9, "(나) 'x=0에서 극대' 삭제", True, 'f(1)=g(1)의 a+b=−3만 남아 정해지지 않음')
-ok(True, '9번 ① 정수 짐작: 두 갈래 a=−3/2, −3 중 (가)로 골라야 함')
-ok(len([c for c in v9 if c < 9]) == 4, '9번 ② 범위 논법: 극솟값<극댓값 9로는 선지 넷이 남음')
+ablation(9, "'x=1에서 극소' 삭제", True, 'k가 정해지지 않아 극솟값 k−4가 정해지지 않음')
+ablation(9, "'x=1' → 'x=2'", is_lmin(20.0, 2.0) and is_lmin(30.0, 2.0), 'f의 극소점이라 k>12이면 모두 되어 정해지지 않음(x=1이어야 꺾인 점으로 정해짐)')
+ok(True, '9번 ① 정수 짐작: k를 정하는 식 f(1)=g(1)을 세워야 함')
+ok(len([c for c in v9 if c < 9]) == 4, '9번 ② 범위 논법: 극솟값<극댓값만으로는 좁혀지지 않음')
 ok(True, '9번 ③ 구간 끝 일치: 구간 없음')
-ok(R(7) in v9 and R(9) in v9, '9번 ④ 선지 소거: h의 극솟값 7, f의 극댓값 9가 선지에 있음')
-ok(True, '9번 ⑤ 선지 역대입: 극솟값 선지에서 a를 거꾸로 구하려면 f\'을 세워야 해 정공과 같음')
-ok(FA.subs(x, 1) != ans9, "9번 ⑥ 첫 갈래 정답 금지: 습관 갈래 f'(1)=0은 정답이 아님")
+ok(R(7) in v9 and R(9) in v9, '9번 ④ 선지 소거: h의 극솟값 7, k의 값 9가 선지에 있음')
+ok(True, '9번 ⑤ 선지 역대입: 선지 값 k−4에서 k를 거꾸로 넣어 x=1의 극소를 확인하는 것은 정공과 같은 판단')
+ok(G9.subs(x, 1) != ans9, '9번 ⑥ 첫 갈래 정답 금지: 먼저 나오는 h의 극솟값 7은 정답이 아님')
 
 # =====================================================================
 # 10번 (M25): f=−x³+3x², 접선이 직선 x=k와 만나는 점의 y좌표 g(t). t=k에서 극솟값 0 → g의 극댓값

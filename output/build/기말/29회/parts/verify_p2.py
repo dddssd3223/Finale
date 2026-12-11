@@ -37,7 +37,7 @@ def num(v): return sp.Integer(v.strip())
 def body_nums(no):
     s_ = IT[no]['body'] + ''.join(v for _, v in IT[no].get('cond', []))
     s_ = re.sub(r'\^\{?\d+\}?', '', s_)
-    return {sp.Integer(n) for n in re.findall(r'-?\d+', s_.replace('2-t', '2 t').replace('x-2', 'x 2'))}
+    return {sp.Integer(n) for n in re.findall(r'-?\d+', s_.replace('2-t', '2 t').replace('x-1', 'x 1'))}
 
 def chk(no, val, wrongs, step):
     ch = [num(cc) for cc in IT[no]['choices']]
@@ -81,21 +81,24 @@ print('ABLATION 5 f(5)=10: 필요(빼면 f(2)가 위로 유계가 아님)')
 print("ABLATION 5 f'(x)≥3: 필요(빼면 f(2)가 위로 유계가 아님)")
 print('ABLATION 5 구간 2<x<5: 필요(구간이 (3,5)뿐이면 f(2)의 상한이 없음)')
 
-# ===== 6번 (2판) =====
-f6 = integrate(3*x**2 + a, x) + C; assert expand(f6 - (x**3 + a*x + C)) == 0
-# 극한이 존재 ⇔ f(2)=0, f'(2)=0 (분자가 (x-2)^2을 인수로): a, C 유일
-s6 = solve([f6.subs(x, 2), diff(f6, x).subs(x, 2)], [a, C], dict=True); assert s6 == [{a: -12, C: 16}]
-F6 = f6.subs(s6[0]); assert factor(F6) == (x - 2)**2*(x + 4)
-val6 = limit(F6/(x - 2)**2, x, 2); assert val6 == 6
-for aa, cc in ((-12, 15), (-11, 14), (0, -8), (-13, 18)):                                           # 다른 (a, C)면 극한이 없음(전수 표본: f(2)≠0, 또는 f(2)=0·f'(2)≠0)
-    L = limit(f6.subs({a: aa, C: cc})/(x - 2)**2, x, 2, '+'); assert L in (sp.oo, -sp.oo), (aa, cc, L)
-w6a = diff(F6, x).subs(x, 2); assert w6a == 0                                                       # b=f'(2) 습관
-w6b = diff(F6, x, 2).subs(x, 2); assert w6b == 12                                                   # f''(2)를 그대로
-chk(6, val6, [w6a, w6b], 3)
+# ===== 6번 (3판) =====
+f6 = integrate(6*x**2 + a, x) + C; assert expand(f6 - (2*x**3 + a*x + C)) == 0
+# 극한이 존재 ⇔ f(1)=0, f'(1)=0 (분자가 (x-1)^2을 인수로): a, C 유일
+s6 = solve([f6.subs(x, 1), diff(f6, x).subs(x, 1)], [a, C], dict=True); assert s6 == [{a: -6, C: 4}]
+F6 = f6.subs(s6[0]); assert factor(F6) == 2*(x - 1)**2*(x + 2)
+b6 = limit(F6/(x - 1)**2, x, 1); assert b6 == 6
+for aa, cc in ((-6, 3), (-5, 3), (0, -2), (-7, 5)):                                                 # 다른 (a, C)면 극한이 없음(f(1)≠0, 또는 f(1)=0·f'(1)≠0)
+    L = limit(f6.subs({a: aa, C: cc})/(x - 1)**2, x, 1, '+'); assert L in (sp.oo, -sp.oo), (aa, cc, L)
+cr6 = solve(diff(F6, x), x); assert sorted(cr6) == [-1, 1]
+mx6 = [F6.subs(x, r) for r in cr6 if diff(F6, x, 2).subs(x, r) < 0]; assert mx6 == [8]            # 극대는 x=-1 하나
+val6 = mx6[0]
+assert F6.subs(x, 1) == 0                                                                          # 극솟값 0(선지 밖)
+w6a = b6; w6b = F6.subs(x, 0); assert (w6a, w6b) == (6, 4)                                          # 극한값 / 적분상수
+chk(6, val6, [w6a, w6b], 2)
 assert IT[6]['effect'] == '어려워짐' and '\\int_0' not in IT[6]['body']
-print('ABLATION 6 극한 조건: 필요(빼면 a, 적분상수, b가 정해지지 않음)')
-print('ABLATION 6 분모 (x-2)^2: 필요(일차식 x-2이면 f(2)=0 하나뿐이라 a가 정해지지 않음)')
-print('ABLATION 6 피적분함수 3x^2+a: 필요(빼면 f가 정해지지 않음)')
+print('ABLATION 6 극한 조건: 필요(빼면 a, 적분상수가 정해지지 않음)')
+print('ABLATION 6 분모 (x-1)^2: 필요(일차식 x-1이면 f(1)=0 하나뿐이라 a가 정해지지 않음)')
+print('ABLATION 6 피적분함수 6x^2+a: 필요(빼면 f가 정해지지 않음)')
 
 # ===== 7번 =====
 k0, k1, k2, k3 = symbols('k0 k1 k2 k3', real=True)
