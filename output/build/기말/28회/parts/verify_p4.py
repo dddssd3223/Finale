@@ -76,13 +76,12 @@ ok(sum(1 for n_ in IT if IT[n_]['effect'] == '어려워짐') == 1 and IT[16]['ef
 ok('cases' in text(IT[14]) and all('cases' not in text(IT[n_]) for n_ in (13, 15, 16)), '조각함수는 원문이 조각함수인 14번뿐')
 
 # =====================================================================
-# 13번 (D48): f=(x−a)³(x−b)+5, (가) (−∞,3] 감소·[3,∞) 증가, (나) t>3인 f'(t)=0 없음, 근의 합 최대일 때 f(1)
+# 13번 (D48): f=(x−a)³(x−b)+5, (가) (−∞,3] 감소·[3,∞) 증가, (나) f'=0은 3보다 큰 실근 없음, a가 최대일 때 f(1)
 # =====================================================================
 def f13(a_, b_, c=5): return (x - a_)**3 * (x - b_) + c
 def conds13(a_, b_, k=3, use_ga=True, use_na=True):
     fp = expand(diff(f13(a_, b_), x))
     if use_ga:
-        # (가): k보다 작은 x에서 f'≤0, 큰 x에서 f'≥0 (다항식이라 근 사이 표본으로 충분)
         rts = sorted(set(r for r in real_roots(Poly(fp, x)))) if Poly(fp, x).degree() > 0 else []
         pts = sorted(set([R(k)] + rts))
         probes = [pts[0] - 1] + [(pts[i] + pts[i + 1]) / 2 for i in range(len(pts) - 1)] + [pts[-1] + 1]
@@ -95,34 +94,32 @@ def conds13(a_, b_, k=3, use_ga=True, use_na=True):
 def roots13(a_, b_):
     return sorted(set(real_roots(Poly(expand(diff(f13(a_, b_), x)), x))))
 S13 = [(a_, b_) for a_ in range(-30, 31) for b_ in range(-30, 31) if a_ != b_ and conds13(a_, b_)]
-sums = {ab: sum(roots13(*ab)) for ab in S13}
-best = max(sums.values()); arg = [ab for ab, s_ in sums.items() if s_ == best]
-ok(arg == [(0, 4)] and best == 3, f'13번 정수 a,b∈[−30,30] 전수: 조건을 만족시키는 (a,b) {S13[:5]}…, 근의 합 최대 {best} at {arg}')
+amax = max(a_ for a_, _ in S13); arg = [ab for ab in S13 if ab[0] == amax]
+ok(arg == [(0, 4)], f'13번 정수 a,b∈[−30,30] 전수: 조건을 만족시키는 (a,b) {S13[:4]}…, a의 최댓값 {amax} at {arg}')
 ok(all(a_ + 3 * b_ == 12 and a_ < 3 for a_, b_ in S13), '13번 (가)(나) ⇔ a+3b=12, a&lt;3 (전수 일치)')
 ans13 = f13(0, 4).subs(x, 1)
 v13 = chk(13, ans13, 1)
-# 원문: +7, 경계 2 → 근의 합 최댓값 1
 So = [(a_, b_) for a_ in range(-20, 21) for b_ in range(-20, 21) if a_ != b_ and conds13(a_, b_, k=2)]
-ok(max(sum(roots13(*ab)) for ab in So) == 1, '13번 원문 D48 답 1')
-ok(best == 3 and '3' in IT[13]['choices'], '13번 오답 3: 근의 합의 최댓값에서 멈춤')
-ok(0 + 4 == 4 and '4' in IT[13]['choices'], '13번 오답 4: f−5=0의 근 a, b의 합으로 혼동')
-# 조건 빼 보기
+ok(max(sum(roots13(*ab)) for ab in So) == 1, '13번 원문 D48 답 1(근의 합의 최댓값)')
+ok(0 + 4 == 4 and '4' in IT[13]['choices'], '13번 오답 4: f(x)=5의 근 a, b의 합으로 혼동')
+ok(f13(0, 4).subs(x, 0) == 5 and '5' in IT[13]['choices'], '13번 오답 5: f(a)=f(0)=5와 혼동')
 Sna = [(a_, b_) for a_ in range(-30, 31) for b_ in range(-30, 31) if a_ != b_ and conds13(a_, b_, use_na=False)]
-ablation(13, '(나) 삭제', max(sum(roots13(*ab)) for ab in Sna) > 3 + 20, f'a=12−3b가 위로 끝없이 커져 근의 합의 최댓값이 없음(격자 최대 {max(sum(roots13(*ab)) for ab in Sna)})')
+ablation(13, '(나) 삭제', max(a_ for a_, _ in Sna) > 20, f'a=12−3b가 위로 끝없이 커져 a의 최댓값이 없음(격자 최대 {max(a_ for a_, _ in Sna)})')
 Sga = [(a_, b_) for a_ in range(-12, 13) for b_ in range(-12, 13) if a_ != b_ and conds13(a_, b_, use_ga=False)]
-bg = max(sum(roots13(*ab)) for ab in Sga); ag = [ab for ab in Sga if sum(roots13(*ab)) == bg]
-ablation(13, '(가) 삭제', ag != [(0, 4)], f'(나)만이면 근의 합 최대 {bg} at {ag}')
-ok(conds13(3, 3) and sum(roots13(3, 3)) == 3 and f13(3, 3).subs(x, 1) != ans13, "13번 '서로 다른' 필요: a=b=3이면 근의 합도 3이라 최대가 둘(f(1)=21)")
-ablation(13, "'서로 다른' 삭제", True, '(0,4)와 (3,3)이 모두 근의 합 3 → f(1)이 2 또는 21')
-ablation(13, "'정수' 삭제", True, 'a&lt;3인 실수 a로 근의 합 a+3이 3에 한없이 가까워지나 최댓값이 없음')
-# 우회로
+ag = max(a_ for a_, _ in Sga)
+ablation(13, '(가) 삭제', ag != 0, f'(나)만이면 a의 최댓값 {ag}')
+ok(conds13(3, 3) and f13(3, 3).subs(x, 1) != ans13, "13번 '서로 다른' 필요: a=b=3도 조건을 만족시켜 a의 최댓값이 3, f(1)=21")
+ablation(13, "'서로 다른' 삭제", True, '(3,3)이 a 최대 → f(1)=21')
+Sr = [(R(a4, 4), (12 - R(a4, 4)) / 3) for a4 in range(-40, 12)]
+ok(all(conds13(*ab) for ab in Sr[:5]) and all(ab[0] < 3 for ab in Sr), "13번 '정수' 필요: 실수 a&lt;3이면 a+3b=12인 쌍이 a→3까지 있어 a의 최댓값이 없음")
+ablation(13, "'정수' 삭제", True, 'a의 최댓값 없음')
 ok(ans13 not in (3, 5), '13번 ① 정수 짐작: 경계 3·상수 5를 그대로 답하면 오답')
 ok(len([c for c in v13 if c <= 5]) == 5, '13번 ② 범위 논법: 부호·범위만으로 선지가 줄지 않음')
 ok(1 not in (3, 0, 4), '13번 ③ 구간 끝 일치: 묻는 점 x=1이 증감 경계 3, 근 a=0, b=4와 다름(f(0)=f(4)=5를 피함)')
-ok(3 in v13 and 4 in v13, '13번 ④ 선지 소거: 중간값 3, a+b=4가 선지에 있음')
+ok(4 in v13 and 5 in v13, '13번 ④ 선지 소거: a+b=4, 상수 5가 선지에 있음')
 rev = [(a_, b_) for a_ in range(-10, 11) for b_ in range(-10, 11) if a_ != b_ and f13(a_, b_).subs(x, 1) in v13]
 ok(len(rev) > 5, f'13번 ⑤ 선지 역대입: 선지 값을 주는 (a,b)가 {len(rev)}쌍이라 거꾸로 좁혀지지 않음')
-ok(ans13 != best, '13번 ⑥ 첫 갈래 정답 금지: 원문이 묻던 근의 합(3)에서 멈추면 오답')
+ok(ans13 != 5, '13번 ⑥ 첫 갈래 정답 금지: a=0을 얻자마자 상수 5를 답하면 오답')
 
 # =====================================================================
 # 14번 (I19): 연속 f={−2x+5 (x≤2), ax+b (x>2)}, ∀t>0 ∫_{2−t}^{2+t} f > 4t², f(3)의 최솟값
@@ -164,9 +161,9 @@ ok(True, '14번 ⑤ 선지 역대입: 선지 c에서 a=c−1을 세워도 ∀t �
 ok(ans14 != 8, '14번 ⑥ 첫 갈래 정답 금지: 원문 습관(계수 비교, 정수 경계 다음 값)은 8로 오답')
 
 # =====================================================================
-# 15번 (I61): f=(x+2)(x−2)(x−a), g=x²∫₀ˣf − ∫₀ˣt²f, 극댓값이 없는 정수 a의 개수
+# 15번 (I61): f=(x+3)(x−3)(x−a), 자연수 a, g=x²∫₀ˣf − ∫₀ˣt²f, 극댓값이 없는 a의 개수
 # =====================================================================
-def nmax15(av, p=2):
+def nmax15(av, p=3):
     fx = (x + p) * (x - p) * (x - av)
     F = integrate(fx.subs(x, t), (t, 0, x))
     gp = expand(2 * x * F)
@@ -179,30 +176,30 @@ def nmax15(av, p=2):
         l, rr = gp.subs(x, r - e), gp.subs(x, r + e)
         if l > 0 and rr < 0: mx += 1
     return mx
-A15 = [av for av in range(-12, 13) if nmax15(av) == 0]
-ok(A15 == [-4, -3, -2, -1, 1, 2, 3, 4], f"15번 g'=2x∫₀ˣf, 정수 a∈[−12,12] 전수: 극댓값이 없는 a = {A15}")
+A15 = [av for av in range(1, 41) if nmax15(av) == 0]
+ok(A15 == [2, 3, 4, 5, 6, 7], f"15번 g'=2x∫₀ˣf, 자연수 a∈[1,40] 전수: 극댓값이 없는 a = {A15}")
 v15 = chk(15, len(A15), 1)
-ok(nmax15(0) >= 1 and nmax15(5) >= 1 and nmax15(-5) >= 1, '15번 a=0(퇴화), |a|=5(F(a)&lt;0)에서는 극댓값이 있음')
-# 원문: (x+1)(x−1)(x−a), a>1, '극값 하나' ⇔ a≤√6 (최댓값 √6)
-fo = (x + 1) * (x - 1) * (x - symbols('A', positive=True))
-Ao = symbols('A', positive=True)
-Fo = integrate(fo.subs(x, t), (t, 0, x))
+ok(nmax15(1) >= 1 and nmax15(8) >= 1, '15번 a=1(F(3)&lt;0), a=8(F(a)&lt;0)에서는 극댓값이 있음')
+Fx = integrate(((t + 3) * (t - 3) * (t - symbols('A'))), (t, 0, x))
+Asym = symbols('A')
+ok(sp.simplify(Fx.subs(x, Asym) - Asym**2 * (54 - Asym**2) / 12) == 0 and sp.simplify(Fx.subs(x, 3) - (18 * Asym - R(81, 4))) == 0, '15번 갈래 식: F(a)=a²(54−a²)/12, F(3)=18a−81/4')
+Ao = symbols('Ao', positive=True)
+Fo = integrate(((t + 1) * (t - 1) * (t - Ao)), (t, 0, x))
 ok(sp.simplify(Fo.subs(x, Ao) - Ao**2 * (6 - Ao**2) / 12) == 0, '15번 원문 I61: F(a)=a²(6−a²)/12 ≥ 0 ⇔ a≤√6 (답 √6)')
-w15a = [av for av in range(-12, 13) if abs(av) >= 2 and av**2 <= 24]
-w15b = [av for av in A15 if av > 0]
-ok(len(w15a) == 6 and len(w15b) == 4 and '6' in IT[15]['choices'] and '4' in IT[15]['choices'], '15번 오답 6(|a|≥2만), 4(양수 a만)')
-# 조건 빼 보기
-ablation(15, "'정수' 삭제(실수 a)", True, '경계가 무리수 √24인 구간이라 실수 a가 무수히 많아 개수가 정해지지 않음')
-ablation(15, "'극댓값을 갖지 않도록' → '극솟값을 갖도록'", len([av for av in range(-12, 13) if nmax15(av) == 0]) != 25, '모든 a에서 극솟값은 있으므로 개수가 달라짐')
-A15p1 = [av for av in range(-12, 13) if nmax15(av, p=1) == 0]
-ablation(15, '고정 근 ±2 → 원문 ±1', len(A15p1) != 8, f'±1이면 {A15p1}')
-# 우회로
-ok(True, '15번 ① 정수 짐작: 경계 √24, 3/4가 무리수·분수라 짐작으로 세기 어려움')
-ok(len([c for c in v15 if c % 2 == 0]) >= 3, '15번 ② 범위 논법: a↔−a 대칭으로 개수가 짝수임을 알아도 4·6·8 셋이 남음')
-ok(0 not in A15 and 2 in A15, '15번 ③ 구간 끝 일치: 고정 근 a=±2는 답에 들고, a=0(퇴화)은 빠짐 — 끝값 그대로 세면 틀림')
-ok(6 in v15 and 4 in v15, '15번 ④ 선지 소거: |a|&lt;2를 빠뜨린 6, 양수만 센 4가 선지에 있음')
+w15a = [av for av in range(3, 41) if av**2 <= 54]
+w15b = [av for av in range(4, 41) if av**2 <= 54]
+ok(len(w15a) == 5 and len(w15b) == 4 and '5' in IT[15]['choices'] and '4' in IT[15]['choices'], '15번 오답 5(a≥3 갈래만), 4(원문 습관 a>3만)')
+ok(len([av for av in range(1, 41) if av**2 <= 54]) == 7, '15번 (참고) 안쪽 갈래 판정 없이 1–7을 다 세면 7(선지 밖)')
+ablation(15, "'자연수' → '실수'", True, '경계가 무리수 √54인 구간이라 a가 무수히 많아 개수가 정해지지 않음')
+ablation(15, "'극댓값을 갖지 않도록' → '극솟값을 갖도록'", len([av for av in range(1, 41) if nmax15(av) == 0]) != 40, '모든 a에서 극솟값은 있으므로 개수가 달라짐')
+A15p1 = [av for av in range(1, 41) if nmax15(av, p=1) == 0]
+ablation(15, '고정 근 ±3 → 원문 ±1', len(A15p1) != 6, f'±1이면 {A15p1}')
+ok(True, '15번 ① 정수 짐작: 경계 √54, 9/8이 무리수·분수라 짐작으로 세기 어려움')
+ok(len([c for c in v15 if c >= 4]) >= 3, '15번 ② 범위 논법: 대략 √54≈7.3 근처라는 것만으로 4·5·6 셋이 남음')
+ok(3 in A15 and 1 not in A15, '15번 ③ 구간 끝 일치: 고정 근 a=3은 답에 들고 a=1은 빠짐 — 끝값 그대로 세면 틀림')
+ok(5 in v15 and 4 in v15, '15번 ④ 선지 소거: 안쪽 갈래를 빠뜨린 5, a>3만 센 4가 선지에 있음')
 ok(True, '15번 ⑤ 선지 역대입: 개수 선지에서 a를 거꾸로 세울 수 없음')
-ok(len(w15a) != len(A15), '15번 ⑥ 첫 갈래 정답 금지: 원문 풀이(고정 근 밖 F(a)≥0)만 쓰면 6(오답)')
+ok(len(w15a) != len(A15), '15번 ⑥ 첫 갈래 정답 금지: 원문 풀이(고정 근 밖 F(a)≥0)만 쓰면 5(오답)')
 
 # =====================================================================
 # 16번 (M58): f=x³−3px²+q, (가) |f| 극점 5개, (나) [−p,3p]와 [0,p]에서 |f| 최댓값 같음, p,q≤25
