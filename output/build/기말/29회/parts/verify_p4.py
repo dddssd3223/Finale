@@ -69,10 +69,11 @@ head = SRC.split('ITEMS')[0]
 ok(not re.search(r'(정답|=\s*-?\d|\ba\s*=|\bq\s*=)', head), '머리 주석에 풀이·정답 없음')
 ok([n_ for n_ in IT if '넓이' in text(IT[n_])] == [13], '넓이는 13번뿐(서답형 2와 둘, 같은 쪽 14번에 없음)')
 ok([n_ for n_ in IT if re.search(r'\\int', text(IT[n_]))] == [], '적분 기호·적분으로 정의된 함수 없음(18번 장치와 다름)')
-ok([n_ for n_ in IT if re.search(r'\|', text(IT[n_]))] == [13], '절댓값 기호는 13번뿐(원문 그대로)')
+ok([n_ for n_ in IT if re.search(r'\||\\left', text(IT[n_]))] == [], '절댓값 기호 없음(12·18번이 이미 씀 — 13번 꺾인 직선은 조각 정의)')
+ok(all('합' not in text(IT[n_]).replace('집합', '') for n_ in IT), "본문·조건에 '합' 없음(여러 값의 합 금지)")
 ok([n_ for n_ in IT if 'cond' in IT[n_]] == [16], '상자는 16번뿐(원문도 상자)')
 ok(sum(1 for n_ in IT if IT[n_]['effect'] == '어려워짐') == 1, "13–16번 '어려워짐'은 15번 하나")
-ok('cases' in text(IT[16]) and all('cases' not in text(IT[n_]) for n_ in (13, 14, 15)), '조각함수는 원문이 조각함수인 16번뿐')
+ok([n_ for n_ in IT if 'cases' in text(IT[n_])] == [13, 16], '조각 정의는 13번(꺾인 직선)·16번(원문)')
 
 # =====================================================================
 # 13번 (J59): f=−2x³−9x²−10x−3, g=−10|x+1|+k (k>0), 만나는 점 2개 → 넓이
@@ -232,8 +233,8 @@ def diff16(pv, qv, lo=0, hi=2):
 # 경우 전수: a<0에서 (가) q=−18/a>0. (나) p>0이면 양의 해 없음 → 합 −2. p<0이면 √(−q/p)=3 → p=−q/9.
 ok(sp.limit(diff(a_ * (x + 1)**2, x), x, 0, '-') == 2 * a_ and sp.limit(diff(p_ * x**3 + q_ * x, x), x, 0, '+') == q_, "16번 (가)의 두 극한은 f'(0)=2a, g'(0)=q")
 ok('h(x)-h(0)}' not in text(IT[16]) and "h'(x)" in dict(IT[16]['cond'])['가'], "16번 (가)는 h'(x)의 좌·우 극한(평균변화율 극한이 아니라서 연속이 따로 필요)")
-ok(roots_sum16(-3, R(2, 3), 6) == -2 and roots_sum16(-3, -R(2, 3), 6) == 1, '16번 (나) q>0일 때 p>0이면 합 −2, p=−q/9이면 합 1')
-ok(solve(sp.Eq(sqrt(-q_ / p_), 3), p_) == [-q_ / 9], '16번 (나) √(−q/p)=3 ⇔ p=−q/9')
+ok(expand((a_ * (x + 1)**2).subs(x, -2) - (a_ * (x + 1)**2).subs(x, 0)) == 0, '16번 (나) f(−2)=f(0)(축 x=−1) → h(−2)=h(0)')
+ok(solve(sp.Eq((p_ * x**3 + q_ * x).subs(x, 3), 0), p_) == [-q_ / 9] and "h(-2)=h(3)" in dict(IT[16]['cond'])['나'], '16번 (나) g(3)=g(0) ⇔ 27p+3q=0 ⇔ p=−q/9')
 qq = symbols('qq', positive=True)
 e16 = qq * (x - x**3 / 9)
 ok(solve(diff(e16, x), x) == [-sqrt(3), sqrt(3)] or set(solve(diff(e16, x), x)) == {-sqrt(3), sqrt(3)}, "16번 (다) x>0에서 h'(x)=q(1−x²/3)=0 ⇔ x=√3(구간 [0,2] 안)")
@@ -242,7 +243,7 @@ sq = solve(sp.Eq(2 * sqrt(3) * qq / 3, 4 * sqrt(3)), qq)
 ok(sq == [6], '16번 (다) (2√3/3)q=4√3 ⇔ q=6')
 q16 = 6; p16 = -R(q16, 9); a16 = R(-36, 2 * q16)
 ok(p16 == -R(2, 3) and a16 == -3 and 2 * a16 * q16 == -36, '16번 q=6, p=−2/3, a=−3')
-ok(sp.simplify(diff16(p16, q16) - 4 * sqrt(3)) == 0 and roots_sum16(a16, p16, q16) == 1, '16번 세 조건 대입 확인')
+ok(sp.simplify(diff16(p16, q16) - 4 * sqrt(3)) == 0 and 27 * p16 + 3 * q16 == 0, '16번 세 조건 대입 확인')
 # 유일성: a<0 격자(유리수)에서 q=−18/a, p=−q/9로 묶인 뒤 (다)를 만족시키는 a 전수
 un = [R(-i, 8) for i in range(1, 200) if sp.simplify(diff16(-R(-18, R(-i, 8)) / 9, R(-18) / R(-i, 8)) - 4 * sqrt(3)) == 0]
 ok(un == [-3], f'16번 a=−1/8…−199/8 전수: 세 조건을 만족시키는 a는 {un}뿐((다)의 차가 q에 대해 일차라 하나)')
@@ -260,15 +261,13 @@ ablation(16, '(가) 좌·우 극한의 곱', len({val16(av, p16, q16) for av in 
 # (나)가 없으면 p가 자유: 예 p=−q/27(극대점 3이 구간 밖)이면 (다)에서 46q/27=4√3
 q_alt = sp.Rational(27, 46) * 4 * sqrt(3); p_alt = -q_alt / 27
 ok(sp.simplify(diff16(p_alt, q_alt) - 4 * sqrt(3)) == 0, '16번 (나)를 뺀 다른 해: p=−q/27, q=54√3/23도 (다)를 만족')
-ablation(16, '(나) 해의 합 1', sp.simplify(val16(-18 / q_alt, p_alt, q_alt) - 10) != 0, 'p가 정해지지 않아 다른 값이 나옴')
+ablation(16, '(나) h(−2)=h(3)', sp.simplify(val16(-18 / q_alt, p_alt, q_alt) - 10) != 0, 'p가 정해지지 않아 다른 값이 나옴')
 ablation(16, '(다) 구간 [0,2]의 차', len({val16(R(-18, qv), -R(qv, 9), qv) for qv in (3, 6, 9)}) == 3, 'q가 정해지지 않아 값이 여러 개')
-# 연속이 없으면 g의 상수항 r이 자유: h(x)=h(0)의 x>0 쪽 해가 r에 따라 달라짐
-r_ = symbols('r', real=True)
-g_dis = -R(2, 3) * x**3 + 6 * x + (-3) + 1          # r을 h(0)=f(0)=−3보다 1 크게
-pos = [z for z in sp.real_roots(sp.Poly(g_dis - (-3), x)) if z > 0]
-ablation(16, '연속', len(pos) == 1 and sp.simplify(-2 + 0 + pos[0] - 1) != 0, 'g의 상수항이 f(0)과 달라지면 같은 p, q에서도 (나)의 합이 1이 아님(p가 달라짐)')
+# 연속이 없으면 g의 상수항 r이 자유: h(3)=h(−2)=f(0)에서 27p+3q+r=f(0)이라 p가 r에 따라 달라짐
+p_dis = solve(sp.Eq(27 * p_ + 3 * 6 + (-3 + 1), -3), p_)[0]
+ablation(16, '연속', p_dis != p16, f'g의 상수항이 f(0)보다 1 크면 같은 q=6에서 p={p_dis}로 달라짐')
 # 극대를 빼면(극소 허용) a>0, q<0, p>0 갈래가 살아 값이 −10
-ok(2 * 3 * (-6) == -36 and roots_sum16(3, R(2, 3), -6) == 1 and sp.simplify(diff16(R(2, 3), -6) - 4 * sqrt(3)) == 0, '16번 a=3, q=−6, p=2/3(극소 갈래)도 (가)(나)(다)를 만족')
+ok(2 * 3 * (-6) == -36 and 27 * R(2, 3) + 3 * (-6) == 0 and sp.simplify(diff16(R(2, 3), -6) - 4 * sqrt(3)) == 0, '16번 a=3, q=−6, p=2/3(극소 갈래)도 (가)(나)(다)를 만족')
 ablation(16, 'x=−1에서 극대', val16(3, R(2, 3), -6) == -10, '극소 갈래 a=3, q=−6, p=2/3이 살아 값이 −10과 10 둘')
 # (다)의 구간을 x≤0까지 넓히면 해가 둘이 됨(note 근거): [−3,2], 차 12, 곱 −12로 보기
 def diffL(av, qv, L=-3, Rr=2):
