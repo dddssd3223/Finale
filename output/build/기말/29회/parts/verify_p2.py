@@ -9,11 +9,11 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py'), enc
     exec(fh.read(), ns)
 IT = ns['ITEMS']
 WANT = {5: 5, 6: 3, 7: 1, 8: 4}            # 분담표 ⑤ ③ ① ④
-KEY = {5: ('D53', 'D53 후보_순위 3'), 6: ('I12', 'I12 후보_순위 4'), 7: ('D22', 'D22 후보_순위 4'), 8: ('I15', 'I15 학교식_예상 2')}
+KEY = {5: ('D53', 'D53 후보_순위 3'), 6: ('I12', 'I12 예상밖 1'), 7: ('D22', 'D22 후보_순위 4'), 8: ('I15', 'I15 학교식_예상 1')}
 assert sorted(IT) == [5, 6, 7, 8]
 for no, it in IT.items():
     assert (it['key'], it['db_ref']) == KEY[no], no
-    assert it['bunseok'] is False and it['effect'] in ('같음', '쉬워짐') and it['precedent'] and it['level'] in ('하', '중')
+    assert it['bunseok'] is False and it['effect'] in ('같음', '쉬워짐', '어려워짐') and it['precedent'] and it['level'] in ('하', '중')
     assert it['ops'] and all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops'])
     assert 'bogi' not in it and 'class="fig"' not in it['body']
     txt = it['body'] + ''.join(v for _, v in it.get('cond', []))
@@ -37,7 +37,7 @@ def num(v): return sp.Integer(v.strip())
 def body_nums(no):
     s_ = IT[no]['body'] + ''.join(v for _, v in IT[no].get('cond', []))
     s_ = re.sub(r'\^\{?\d+\}?', '', s_)
-    return {sp.Integer(n) for n in re.findall(r'-?\d+', s_.replace('2-t', '2 t').replace('x-7', 'x 7').replace('x^2-1', ''))}
+    return {sp.Integer(n) for n in re.findall(r'-?\d+', s_.replace('2-t', '2 t').replace('x-2', 'x 2'))}
 
 def chk(no, val, wrongs, step):
     ch = [num(cc) for cc in IT[no]['choices']]
@@ -81,21 +81,21 @@ print('ABLATION 5 f(5)=10: 필요(빼면 f(2)가 위로 유계가 아님)')
 print("ABLATION 5 f'(x)≥3: 필요(빼면 f(2)가 위로 유계가 아님)")
 print('ABLATION 5 구간 2<x<5: 필요(구간이 (3,5)뿐이면 f(2)의 상한이 없음)')
 
-# ===== 6번 =====
+# ===== 6번 (2판) =====
 f6 = integrate(3*x**2 + a, x) + C; assert expand(f6 - (x**3 + a*x + C)) == 0
-C6 = solve(f6.subs(x, 0) - 1, C); assert C6 == [1]
-f6 = f6.subs(C, 1)
-a6 = solve(f6.subs(x, 1) - 7, a); assert a6 == [5]                                                  # (분자)→0이어야 극한 존재: a 유일
-for aa in (4, 6, 0):                                                                                # 다른 a면 극한이 없음
-    L = limit((f6.subs(a, aa) - 7)/(x**2 - 1), x, 1, '+'); assert L in (sp.oo, -sp.oo)
-b6 = limit((f6.subs(a, 5) - 7)/(x**2 - 1), x, 1); assert b6 == 4 and b6 == diff(f6.subs(a, 5), x).subs(x, 1)/2
-val6 = a6[0] + b6; assert val6 == 9
-w6a = a6[0] + diff(f6.subs(a, 5), x).subs(x, 1); assert w6a == 13                                   # 1/(x+1) 누락
-w6b = a6[0]; assert w6b == 5                                                                        # a만
-chk(6, val6, [w6a, w6b], 2)
-aN = solve((x**3 + a*x + C).subs(x, 1) - 7, a)[0]; assert aN.has(C)
-print('ABLATION 6 f(0)=1: 필요(빼면 a=6-C로 정해지지 않음)')
-print('ABLATION 6 극한 조건: 필요(빼면 a, b가 정해지지 않음)')
+# 극한이 존재 ⇔ f(2)=0, f'(2)=0 (분자가 (x-2)^2을 인수로): a, C 유일
+s6 = solve([f6.subs(x, 2), diff(f6, x).subs(x, 2)], [a, C], dict=True); assert s6 == [{a: -12, C: 16}]
+F6 = f6.subs(s6[0]); assert factor(F6) == (x - 2)**2*(x + 4)
+val6 = limit(F6/(x - 2)**2, x, 2); assert val6 == 6
+for aa, cc in ((-12, 15), (-11, 14), (0, -8), (-13, 18)):                                           # 다른 (a, C)면 극한이 없음(전수 표본: f(2)≠0, 또는 f(2)=0·f'(2)≠0)
+    L = limit(f6.subs({a: aa, C: cc})/(x - 2)**2, x, 2, '+'); assert L in (sp.oo, -sp.oo), (aa, cc, L)
+w6a = diff(F6, x).subs(x, 2); assert w6a == 0                                                       # b=f'(2) 습관
+w6b = diff(F6, x, 2).subs(x, 2); assert w6b == 12                                                   # f''(2)를 그대로
+chk(6, val6, [w6a, w6b], 3)
+assert IT[6]['effect'] == '어려워짐' and '\\int_0' not in IT[6]['body']
+print('ABLATION 6 극한 조건: 필요(빼면 a, 적분상수, b가 정해지지 않음)')
+print('ABLATION 6 분모 (x-2)^2: 필요(일차식 x-2이면 f(2)=0 하나뿐이라 a가 정해지지 않음)')
+print('ABLATION 6 피적분함수 3x^2+a: 필요(빼면 f가 정해지지 않음)')
 
 # ===== 7번 =====
 k0, k1, k2, k3 = symbols('k0 k1 k2 k3', real=True)
@@ -128,26 +128,20 @@ print('ABLATION 7 극솟값 -1: 필요(빼면 p가 정해지지 않음)')
 # 다른 번호와 겹침: 원문 (나)(등차수열)로 풀어도 같은 식임을 확인(변형이 원문 구조를 지킴)
 assert expand(f7.subs(p, -2) - (x - 2)**2*((x - 2)**2 - 2)) == 0
 
-# ===== 8번 =====
+# ===== 8번 (2판) =====
 f8 = x**2 + b*x + c
 g8 = integrate(diff(f8, x).subs(x, t), (t, 0, x)) + (x + 1)*f8 + 1
 assert expand(g8 - ((x + 2)*f8 - c + 1)) == 0
 s8 = solve([g8.subs(x, 0) - 3, diff(g8, x).subs(x, 0)], [b, c], dict=True); assert s8 == [{b: -1, c: 2}]
 G = expand(g8.subs(s8[0])); assert G == x**3 + x**2 + 3
 assert diff(G, x, 2).subs(x, 0) > 0 and G.subs(x, 0) == 3                                           # x=0에서 실제로 극소, 극솟값 3
-crit8 = solve(diff(G, x), x); assert sorted(crit8) == [Rational(-2, 3), 0]
-pts = [-2, 1] + [r for r in crit8 if -2 <= r <= 1]
-vals8 = {r: G.subs(x, r) for r in pts}
-val8 = min(vals8.values()); assert val8 == -1 and vals8[-2] == -1 and vals8[0] == 3 and vals8[1] == 5
-w8a = sp.Integer(3)                                                                                 # 극솟값을 최솟값으로
-w8b = ((x + 2)*f8 + 1).subs(s8[0]).subs(x, -2); assert w8b == 1                                     # -f(0) 누락 꼴의 g(-2)
-chk(8, val8, [w8a, w8b], -2)
+val8 = f8.subs(s8[0]).subs(x, -1); assert val8 == 4
+cw = solve(g8.subs(x, 0) - 3, c)[0]
+w8 = f8.subs({c: cw, b: 0}).subs(x, -1); assert w8 == 3                                             # f'(0)=0 착각: f=x^2+2
+chk(8, val8, [w8], 1)
 assert IT[8]['effect'] == '쉬워짐'
+assert f8.subs(c, 2).subs(x, -1).has(b)
 print('ABLATION 8 극솟값 3: 필요(빼면 f(0)이 정해지지 않음)')
-print("ABLATION 8 x=0에서 극소: 필요(빼면 f'(0)이 정해지지 않아 g가 정해지지 않음)")
-gA = expand(g8.subs(c, 2))
-assert gA.subs(x, -2) == -1                                                                        # 참고: g(-2)=-f(0)+1은 f'(0)과 무관(빠른 풀이의 근거)
-# 그래도 '극소' 조건이 없으면 구간 안의 다른 점이 더 작을 수 있음: b=4이면 g(-1)<-1
-gB = gA.subs(b, 4); assert min(gB.subs(x, Rational(i, 10)) for i in range(-20, 11)) < -1
-print('ABLATION 8 닫힌구간 [-2, 1]: 필요(빼면 삼차함수 g의 최솟값이 없음)')
+print("ABLATION 8 x=0에서 극값: 필요(빼면 f'(0)이 정해지지 않아 f(-1)=3-b)")
+print('ABLATION 8 이차함수·최고차항의 계수 1: 필요(빼면 f(0), f\'(0)만으로 f(-1)이 정해지지 않음)')
 print('ALL OK')
