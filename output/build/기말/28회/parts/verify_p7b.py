@@ -106,7 +106,7 @@ w3a = max(sp.solve(fp.subs(x, t) - 8, t)); assert w3a == 3
 w3b = sorted(sp.solve(sp.Eq(f.subs(x, t), t * fp.subs(x, t)), t)); assert w3b == [0, 3]
 for wv in (r'\(8\)', r'큰 근 \(3\)', r'\(t=0,\ 3\)', r'f(2)=0', r'\dfrac{119}9'): assert wv in W, wv
 assert A2 != 8 and A3 != 3
-print('실수 경로 값: (2) 8, (3) 3 — 정답과 다름; 양수 습관은 p=1로 '음수'와 어긋남')
+print('실수 경로 값: (2) 8, (3) 3 — 정답과 다름; 양수 습관은 p=1로 음수 조건과 어긋남')
 
 # ---- 우회로 (답만 3단계)
 # ① 원문 답 51·원문 대칭 f'(1)=f'(0) 습관: 이 함수에서 f'(1)=8 != f'(0)

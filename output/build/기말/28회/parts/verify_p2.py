@@ -76,13 +76,13 @@ assert abs(xP - xQ) == Rational(57, 2)                                          
 print('원문 풀이 OK (I3=2, D54=3, I38=4, J44=57/2)')
 
 # ===== 5번 =====
-P5 = 2*x**3 - 8*x**2
-f5 = solve_ff(P5, deg=6); assert f5 == 6*x**2 - 4*x - 4                                             # 차수 6 이하 전수에서 유일
+P5 = -x**2 - 2*x
+f5 = solve_ff(P5, deg=6); assert f5 == -2*x - 4                                                     # 차수 6 이하 전수에서 유일(일차)
 F5 = f5 + P5 + k
 assert expand(diff(F5, x) - f5) == 0                                                                # F는 f의 부정적분(어떤 k에도)
 ks = solve(F5.subs(x, 0), k); assert ks == [4]                                                      # F(0)=0에서 유일
 val5 = ks[0]
-f5w = diff(P5, x); w5 = solve((f5w + P5 + k).subs(x, 0), k)[0]; assert w5 == 0                      # f' 누락: f=P'
+f5w = diff(P5, x); w5 = solve((f5w + P5 + k).subs(x, 0), k)[0]; assert w5 == 2                      # f' 누락: f=P'
 chk(5, val5, [w5], 1)
 print('ABLATION 5 F(0)=0: 필요(빼면 어떤 k에서도 F가 f의 부정적분이라 k가 정해지지 않음)')
 print('ABLATION 5 등식: 필요(빼면 f가 정해지지 않음)')
@@ -132,9 +132,7 @@ print('ABLATION 7 (나): 필요(빼면 b가 자유라 최대·최소 없음)')
 v1 = 3*t**2 + 3
 v2 = integrate(2 - 2*t, t) + C                                                                      # v2(0)=C
 assert expand(v2 - (-t**2 + 2*t + C)) == 0
-# C ≤ 0: v2≥0인 시간 ⊂ [0,2] → P 거리 ≤ ∫_0^2 v1 = 14 < 36
-assert integrate(v1, (t, 0, 2)) == 14 < 36
-# C > 0: v2≥0 ⇔ 0≤t≤T (T>2, v2(T)=0) — 전수: T^3+3T=36의 양의 실근
+# '양의 방향으로 출발' ⇔ C=v2(0)>0 → v2≥0 ⇔ 0≤t≤T (v2(T)=0) — 전수: T^3+3T=36의 양의 실근
 Ts = [z for z in solve(T**3 + 3*T - 36, T) if z.is_real and z > 0]; assert Ts == [3]
 C8 = solve(v2.subs(t, 3), C); assert C8 == [3]
 assert all((v2.subs(C, 3)).subs(t, Rational(i, 10)) >= 0 for i in range(0, 31)) and (v2.subs(C, 3)).subs(t, Rational(31, 10)) < 0
@@ -145,6 +143,9 @@ val8 = abs(xP8 - xQ8); assert val8 == 27
 w8 = abs(xP8 - integrate(-t**2 + 2*t, (t, 0, 3))); assert w8 == 36                                 # Q 위치에서 3t항 누락
 chk(8, val8, [w8], 3)
 print('ABLATION 8 P의 거리 36: 필요(빼면 C가 정해지지 않음)')
+# '양의 방향으로 출발' 빼 보기: C≤0이면 v2≥0인 시간 ⊂ [0,2], P 거리 ≤ 14 < 36 이라 답은 그대로지만 그 판단(원문의 C≤0 배제)을 학생이 세워야 함
+assert integrate(v1, (t, 0, 2)) == 14 < 36
+print('ABLATION 8 양의 방향으로 출발: 답은 그대로(C≤0이면 P 거리 14 이하로 불가) — 측정 지적(6.0)에 따라 원문의 C≤0 배제 판단을 단서로 대신한 것(note에 적음)')
 print('ABLATION 8 a2=2-2t: 필요(원문 1-2t면 T^3+3T=36에서 C=6, 거리 45/2로 정수가 아님)')
 Co8 = solve((integrate(1 - 2*t, t) + C).subs(t, 3), C)[0]; assert Co8 == 6
 assert abs(xP8 - integrate((integrate(1 - 2*t, t) + 6), (t, 0, 3))) == Rational(45, 2)
