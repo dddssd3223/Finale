@@ -13,7 +13,7 @@ IT = ns['ITEMS']
 WANT = {13: 4, 14: 3, 15: 5, 16: 1}
 DBREF = {13: 'J59 후보_순위 2', 14: 'D47 조작_보강 1', 15: 'M45 후보_순위 1', 16: 'M64 학교식_예상 1'}
 KEYS = {13: 'J59', 14: 'D47', 15: 'M45', 16: 'M64'}
-LEVEL = {13: '중상', 14: '중상', 15: '중상', 16: '상'}
+LEVEL = {13: '중', 14: '중상', 15: '중상', 16: '상'}
 EFFECT = {13: '같음', 14: '같음', 15: '어려워짐', 16: '같음'}
 OKS = []
 
@@ -76,10 +76,11 @@ ok(sum(1 for n_ in IT if IT[n_]['effect'] == '어려워짐') == 1, "13–16번 '
 ok([n_ for n_ in IT if 'cases' in text(IT[n_])] == [13, 16], '조각 정의는 13번(꺾인 직선)·16번(원문)')
 
 # =====================================================================
-# 13번 (J59): f=−2x³−9x²−10x−3, g=−10|x+1|+k (k>0), 만나는 점 2개 → 넓이
+# 13번 (J59): f=−4x³−12x²−8x, g=8x+8+k (x<−1), −8x−8+k (x≥−1), k>0, 만나는 점 2개 → x≤−1인 부분의 넓이
 # =====================================================================
-f13 = -2 * x**3 - 9 * x**2 - 10 * x - 3
-def npts13(kv, f_=f13, m_=10, v_=-1):
+f13 = -4 * x**3 - 12 * x**2 - 8 * x
+SL = 8
+def npts13(kv, f_=f13, m_=SL, v_=-1):
     """교점의 x좌표(서로 다른 실수) 목록"""
     pts = set()
     for r_ in sp.real_roots(sp.Poly(f_ - (-m_ * (x - v_) + kv), x)):
@@ -87,35 +88,37 @@ def npts13(kv, f_=f13, m_=10, v_=-1):
     for r_ in sp.real_roots(sp.Poly(f_ - (m_ * (x - v_) + kv), x)):
         if r_ < v_: pts.add(sp.nsimplify(r_))
     return sorted(pts, key=lambda z: float(z))
-p13 = expand(f13 + 10 * (x + 1)); q13 = expand(f13 - 10 * (x + 1))
-ok(p13 == -2 * x**3 - 9 * x**2 + 7 and q13 == -2 * x**3 - 9 * x**2 - 20 * x - 13, '13번 x≥−1: p=−2x³−9x²+7=k, x<−1: q=−2x³−9x²−20x−13=k')
-ok(expand(diff(p13, x) + 6 * x * (x + 3)) == 0 and p13.subs(x, -1) == 0 and p13.subs(x, 0) == 7 and f13.subs(x, -1) == 0, "13번 p'=−6x(x+3), p(−1)=0, p(0)=7(최댓값), 꺾인 점이 곡선 위 f(−1)=0")
+ok('8x+8+k' in IT[13]['body'] and '-8x-8+k' in IT[13]['body'] and '-4x^3-12x^2-8x' in IT[13]['body'], '13번 본문 식이 검증 식과 같음')
+p13 = expand(f13 + SL * (x + 1)); q13 = expand(f13 - SL * (x + 1))
+ok(p13 == -4 * x**3 - 12 * x**2 + 8 and q13 == -4 * x**3 - 12 * x**2 - 16 * x - 8, '13번 x≥−1: p=−4x³−12x²+8=k, x<−1: q=−4x³−12x²−16x−8=k')
+ok(expand(diff(p13, x) + 12 * x * (x + 2)) == 0 and p13.subs(x, -1) == 0 and p13.subs(x, 0) == 8 and f13.subs(x, -1) == 0, "13번 p'=−12x(x+2), p(−1)=0, p(0)=8(최댓값), 꺾인 점이 곡선 위 f(−1)=0")
 ok(sp.discriminant(diff(q13, x), x) < 0 and q13.subs(x, -1) == 0, "13번 q'<0(판별식 음수)이라 q는 감소, q(−1)=0 → k>0이면 x<−1에서 늘 한 점")
-cnt = {kv: len(npts13(kv)) for kv in [R(-3), R(-1, 2), 0, R(1, 2), 1, 3, 5, R(13, 2), 7, R(15, 2), 9, 20]}
-ok(all((cnt[kv] == 1) for kv in cnt if kv < 0 or kv > 7) and cnt[0] == 2 and cnt[7] == 2 and all(cnt[kv] == 3 for kv in cnt if 0 < kv < 7), f'13번 교점 수: k<0 1개, k=0 2개, 0<k<7 3개, k=7 2개, k>7 1개 → k>0에서 2개는 k=7뿐 {cnt}')
-ok(npts13(7) == [-2, 0], '13번 k=7일 때 교점 x=−2, 0')
-S13a = integrate((10 * (x + 1) + 7) - f13, (x, -2, -1)); S13b = integrate((-10 * (x + 1) + 7) - f13, (x, -1, 0))
-ok(S13a == R(7, 2) and S13b == R(5, 2) and S13a + S13b == 6, '13번 넓이 7/2+5/2=6')
-ok(all(((10 * (x + 1) + 7) - f13).subs(x, R(-2) + R(i, 10)) >= 0 for i in range(11)) and all(((-10 * (x + 1) + 7) - f13).subs(x, R(-1) + R(i, 10)) >= 0 for i in range(11)), '13번 −2≤x≤0에서 g≥f(부호 일정)')
-v13 = chk(13, R(6), 1)
-ok(2 * S13b == 5 and 2 * S13a == 7 and val(IT[13]['wrongs'][0]) == 5 and val(IT[13]['wrongs'][1]) == 7, '13번 오답 5(오른쪽 조각 두 배)·7(왼쪽 조각 두 배, k 값)')
+cnt = {kv: len(npts13(kv)) for kv in [R(-3), R(-1, 2), 0, R(1, 2), 1, 3, 5, R(15, 2), 8, R(17, 2), 9, 20]}
+ok(all((cnt[kv] == 1) for kv in cnt if kv < 0 or kv > 8) and cnt[0] == 2 and cnt[8] == 2 and all(cnt[kv] == 3 for kv in cnt if 0 < kv < 8), f'13번 교점 수: k<0 1개, k=0 2개, 0<k<8 3개, k=8 2개, k>8 1개 → k>0에서 2개는 k=8뿐 {cnt}')
+ok(npts13(8) == [-2, 0], '13번 k=8일 때 교점 x=−2, 0')
+S13a = integrate((SL * (x + 1) + 8) - f13, (x, -2, -1)); S13b = integrate((-SL * (x + 1) + 8) - f13, (x, -1, 0))
+ok(S13a == 5 and S13b == 3, '13번 x≤−1인 부분 5, x≥−1인 부분 3(전체 8)')
+ok(all(((SL * (x + 1) + 8) - f13).subs(x, R(-2) + R(i, 10)) >= 0 for i in range(11)) and all(((-SL * (x + 1) + 8) - f13).subs(x, R(-1) + R(i, 10)) >= 0 for i in range(11)), '13번 −2≤x≤0에서 g≥f(부호 일정)')
+ok(integrate(4 * x**3 + 12 * x**2 + 16 * x + 16, x) == x**4 + 4 * x**3 + 8 * x**2 + 16 * x, '13번 부정적분 계수가 모두 정수')
+v13 = chk(13, R(5), 1)
+ok(S13b == 3 and (S13a + S13b) / 2 == 4 and [val(w) for w in IT[13]['wrongs']] == [3, 4], '13번 오답 3(오른쪽 조각)·4(전체의 절반)')
 # 빼 보기
 pts0 = npts13(0)
-S0 = integrate(Abs((-10 * (x + 1)) - f13), (x, -1, pts0[1]))
-ablation(13, '단서 k>0', len(pts0) == 2 and sp.simplify(S0 - 6) != 0, f'k=0도 두 점(x=−1, {pts0[1]})에서 만나고 넓이 {sp.nsimplify(sp.simplify(S0))}≠6이라 값이 둘')
-ablation(13, '만나는 점의 개수가 2', len({len(npts13(kv)) for kv in (1, 7, 9)}) == 3, 'k가 정해지지 않음(k=1이면 3개, k=9이면 1개)')
-ablation(13, '절댓값(꺾인 직선)', integrate((-10 * (x + 1) + 7) - f13, (x, -1, 0)) != 6, '한 직선 −10(x+1)+7만 쓰면 접점 하나뿐이라 둘러싸인 부분이 달라짐')
+ablation(13, '단서 k>0', len(pts0) == 2 and pts0[0] == -1 and pts0[1] > -1, f'k=0도 두 점(x=−1, {pts0[1]})에서 만나고 이때 x≤−1에는 둘러싸인 부분이 없어 값이 둘')
+ablation(13, '만나는 점의 개수가 2', len({len(npts13(kv)) for kv in (1, 8, 9)}) == 3, 'k가 정해지지 않음(k=1이면 3개, k=9이면 1개)')
+ablation(13, 'x≤−1인 부분', S13a != S13b and S13a != S13a + S13b, '어느 부분인지 없으면 5, 3, 8 중 정해지지 않음')
 # 우회로
-ok(7 not in [v for v in v13 if v == 6] and S13a != S13b, '13번 ③ 구간 끝·대칭: 두 조각 넓이가 달라(7/2, 5/2) 한 조각 두 배는 오답 5·7')
-ok(len([v for v in v13 if v in (5, 6, 7)]) == 3, '13번 ④⑤ 선지 소거·역대입: 넓이는 k를 정한 뒤 적분해야 나오고 5·6·7이 모두 선지에 있음')
-ok(p13.subs(x, 0) == 7 and solve(diff(f13, x) + 10, x) == [-3, 0], "13번 ⑥ 첫 갈래: 원문 습관(오른쪽에서 f'=기울기)으로 f'(x)=−10 → x=0(x≥−1)에서 접함 — 판정은 같은 쪽이지만 최댓값 쪽 접함이라 부호를 뒤집어 넓이를 g−f로 적분")
+ok(S13a != S13b, '13번 ③ 구간 끝·대칭: 두 조각 넓이가 달라(5, 3) 절반·다른 조각은 오답 4·3')
+ok(len([v for v in v13 if v in (3, 4, 5)]) == 3, '13번 ④⑤ 선지 소거·역대입: 넓이는 k를 정한 뒤 적분해야 나오고 3·4·5가 모두 선지에 있음')
+ok(sorted(solve(diff(f13, x) + SL, x)) == [-2, 0], "13번 ⑥ 첫 갈래: 원문 습관(f'=기울기)으로 f'(x)=−8 → x=0에서 접함은 같지만, 답은 접하지 않는 쪽(x≤−1) 조각이라 오른쪽 조각 3은 오답")
+ok(5 not in (8, SL), '13번 ① 정수 짐작: 답 5는 k=8·기울기 8과 다름')
 # 원문
 fo = x**3 + x**2 - x
 So = integrate(fo - (-4 * x - 3), (x, -1, 0)) + integrate(fo - (4 * x - 3), (x, 0, 1))
 ok(30 * So == 80, '13번 원문 J59 정답 80')
 
 # =====================================================================
-# 14번 (D47): 최고차항 1 삼차, x=1에서 극솟값 2, g(t)=[t−1,t+1]에서 f'의 최솟값, g(−3)=g(1)=k → f(3)+k
+# 14번 (D47): 최고차항 1 삼차, x=2에서 극솟값 5, g(t)=[t−1,t+1]에서 f'의 최솟값, g(0)=g(2)=k → f(3)+k
 # =====================================================================
 m_ = symbols('m', real=True)
 def gmin(fp, tv, w=1):
@@ -125,48 +128,43 @@ def gmin(fp, tv, w=1):
     if ax < lo: return fp.subs(x, lo)
     if ax > hi: return fp.subs(x, hi)
     return fp.subs(x, ax)
-def build14(ax, e=1, mval=2, lead=1):
+def build14(ax, e=2, mval=5, lead=1):
     r_ = 2 * ax - e
     fp = 3 * lead * (x - e) * (x - r_)
     F = integrate(fp, x); F = F + mval - F.subs(x, e)
     return expand(F), expand(fp)
-# 축 m을 유리수 격자와 기호로 전수: g(−3)=g(1)인 축
+ok('x=2' in IT[14]['body'] and '극솟값 \\(5\\)' in IT[14]['body'] and 'g(0)=g(2)=k' in IT[14]['body'] and 'f(3)+k' in IT[14]['body'], '14번 본문 수치가 검증 수치와 같음')
+# 축 m<2(2가 큰 근)를 유리수 격자로 전수: g(0)=g(2)인 축
 cands = []
-for i in range(-120, 121):
+for i in range(-120, 20):
     ax = R(i, 10)
-    if ax == 1: continue
     F, fp = build14(ax)
-    if gmin(fp, -3) == gmin(fp, 1): cands.append(ax)
-ok(cands == [-1], f'14번 축 −12…12(0.1 간격) 전수: g(−3)=g(1)인 축은 {cands}뿐')
-# 기호 확인: 축이 두 구간 사이(−2<m<0)일 때 f'(−2)=f'(0) ⇔ m=−1, 그 밖에서는 같을 수 없음
-fpm = 3 * (x - 1) * (x - (2 * m_ - 1))
-ok(solve(fpm.subs(x, -2) - fpm.subs(x, 0), m_) == [-1], "14번 −2<m<0: f'(−2)=f'(0) ⇔ m=−1")
-ok(solve(sp.Eq(fpm.subs(x, m_), fpm.subs(x, 0)), m_) == [0] and solve(sp.Eq(fpm.subs(x, m_), fpm.subs(x, -2)), m_) == [-2], "14번 축이 한 구간 안이면 f'(m)=다른 구간 끝값 ⇔ m이 그 끝(구간이 떨어져 있어 불가)")
-ok(solve(sp.Eq(fpm.subs(x, -4), fpm.subs(x, 0)), m_) == [-2] and solve(sp.Eq(fpm.subs(x, -2), fpm.subs(x, 2)), m_) == [0], "14번 m<−4(왼쪽 끝끼리)·m>2(오른쪽 끝끼리)는 m=−2, 0이 나와 범위 밖")
-F14, fp14 = build14(-1)
-ok(fp14 == 3 * x**2 + 6 * x - 9 and F14 == x**3 + 3 * x**2 - 9 * x + 7, "14번 f'=3(x−1)(x+3), f=x³+3x²−9x+7")
-ok(F14.subs(x, 1) == 2 and diff(F14, x, 2).subs(x, 1) > 0, '14번 x=1에서 극솟값 2')
-k14 = gmin(fp14, -3)
-ok(k14 == gmin(fp14, 1) == -9 and fp14.subs(x, -2) == fp14.subs(x, 0) == -9, "14번 k=f'(−2)=f'(0)=−9")
+    if gmin(fp, 0) == gmin(fp, 2): cands.append(ax)
+ok(cands == [1], f'14번 축 −12…1.9(0.1 간격) 전수: g(0)=g(2)인 축은 {cands}뿐')
+fpm = 3 * (x - 2) * (x - (2 * m_ - 2))
+ok(solve(sp.Eq(fpm.subs(x, m_), fpm.subs(x, 1)), m_) == [1], "14번 축이 한 구간 안이면 f'(m)=f'(1) ⇔ m=1")
+ok(solve(sp.Eq(fpm.subs(x, -1), fpm.subs(x, 1)), m_) == [0], "14번 m<−1이면 f'(−1)=f'(1) ⇔ m=0이라 범위 밖(불가)")
+F14, fp14 = build14(1)
+ok(fp14 == 3 * x**2 - 6 * x and F14 == x**3 - 3 * x**2 + 9, "14번 f'=3x(x−2), f=x³−3x²+9")
+ok(F14.subs(x, 2) == 5 and diff(F14, x, 2).subs(x, 2) > 0, '14번 x=2에서 극솟값 5')
+k14 = gmin(fp14, 0)
+ok(k14 == gmin(fp14, 2) == -3 and fp14.subs(x, 1) == -3, "14번 k=f'(1)=−3")
 a14 = F14.subs(x, 3) + k14
-ok(F14.subs(x, 3) == 34 and a14 == 25, '14번 f(3)=34, f(3)+k=25')
-v14 = chk(14, R(25), 3)
-w22 = F14.subs(x, 3) + fp14.subs(x, -1)
-Fw, fpw = build14(-2); w31 = Fw.subs(x, 3) + fpw.subs(x, -4); w19 = Fw.subs(x, 3) + fpw.subs(x, -2)
-Fr, fpr = build14(0); w31b = Fr.subs(x, 3) + fpr.subs(x, -2)
-ok(w22 == 22 and w31 == 31 and w31b == 31 and w19 == 19 and fpw.subs(x, -4) == fpw.subs(x, 0), "14번 오답 22(k=f'(−1)=−12)·31(왼쪽 끝값끼리 f'(−4)=f'(0), 축 −2; 오른쪽 끝값끼리도 31)·19(축 −2, k=f'(−2)=−27)")
-ok(all(str(w) in IT[14]['choices'] for w in (22, 31, 19)), '14번 오답 값이 선지에 있음')
+ok(F14.subs(x, 3) == 9 and a14 == 6, '14번 f(3)=9, f(3)+k=6')
+v14 = chk(14, R(6), 3)
+Fw, fpw = build14(0); w3 = Fw.subs(x, 3) + fpw.subs(x, -1)
+ok(fpw.subs(x, -1) == fpw.subs(x, 1) == -9 and Fw.subs(x, 3) == 12 and w3 == 3, "14번 오답 3(왼쪽 끝값끼리 f'(−1)=f'(1), 축 0, k=−9, f(3)=12)")
+ok(F14.subs(x, 3) == 9 and F14.subs(x, 3) - k14 == 12 and IT[14]['wrongs'] == ['3', '9', '12'], '14번 오답 9(k 누락)·12(f(3)−k)')
 # 빼 보기
-ablation(14, 'g(−3)=g(1)', len({build14(ax)[0].subs(x, 3) + gmin(build14(ax)[1], -3) for ax in (-3, -1, R(1, 2))}) == 3, '축이 정해지지 않아 값이 여러 개')
-ablation(14, 'x=1에서 극소', build14(-1, e=2)[0].subs(x, 3) + gmin(build14(-1, e=2)[1], -3) != 25, "f'의 근이 정해지지 않음(극소점이 2이면 값이 달라짐)")
-ablation(14, '극솟값 2', build14(-1, mval=5)[0].subs(x, 3) - 9 != 25, '적분상수가 정해지지 않음')
-ablation(14, '최고차항의 계수 1', build14(-1, lead=2)[0].subs(x, 3) + gmin(build14(-1, lead=2)[1], -3) != 25, "f'의 크기가 정해지지 않음")
-ablation(14, "구간 [t−1, t+1](두 구간이 떨어짐)", gmin(fp14, -3) != fp14.subs(x, -1), '구간이 맞닿는 원문 꼴이면 k가 꼭짓점 값 −12가 되어 22')
+ablation(14, 'g(0)=g(2)', len({build14(ax)[0].subs(x, 3) + gmin(build14(ax)[1], 0) for ax in (-1, 1, R(3, 2))}) == 3, '축이 정해지지 않아 값이 여러 개')
+ablation(14, 'x=2에서 극소', build14(1, e=3)[0].subs(x, 3) + gmin(build14(1, e=3)[1], 0) != 6, "f'의 근이 정해지지 않음(극소점이 3이면 값이 달라짐)")
+ablation(14, '극솟값 5', build14(1, mval=2)[0].subs(x, 3) - 3 != 6, '적분상수가 정해지지 않음')
+ablation(14, '최고차항의 계수 1', build14(1, lead=2)[0].subs(x, 3) + gmin(build14(1, lead=2)[1], 0) != 6, "f'의 크기가 정해지지 않음")
 # 우회로
-ok(a14 not in (F14.subs(x, 3), k14, F14.subs(x, 1) + k14), '14번 ① 정수 짐작: 답 25는 f(3)=34, k=−9, 원문 꼴 f(1)+k=−7 어느 것과도 다름')
-ok(w22 != a14 and w31 != a14 and w19 != a14, '14번 ⑥ 첫 갈래(원문 습관: 공통점=꼭짓점, 끝값 고정)는 22·19·31로 오답')
-ok(len(set(v14)) == 5 and sorted([w22, w19, w31, a14]) == [19, 22, 25, 31], '14번 ④⑤ 선지 소거·역대입: 선지 값은 f(3)+k 한 값이라 역대입할 식이 없고 오답 세 값이 선지에 있음')
-ok(gmin(fp14, -2) != k14 and gmin(fp14, 0) != k14, '14번 ②③ 범위·구간 끝: g(−2)=g(0)=−12≠k라 원문처럼 구간 [−3,1]에서 g가 상수가 아님')
+ok(a14 not in (F14.subs(x, 3), k14, F14.subs(x, 2) + k14), '14번 ① 정수 짐작: 답 6은 f(3)=9, k=−3, f(2)+k=2 어느 것과도 다름')
+ok(w3 != a14, '14번 ⑥ 첫 갈래(최솟값을 늘 왼쪽 끝값으로)는 3으로 오답')
+ok(sorted([w3, a14, 9, 12]) == [3, 6, 9, 12], '14번 ④⑤ 선지 소거·역대입: 선지 값은 f(3)+k 한 값이라 역대입할 식이 없고 오답 세 값이 선지에 있음')
+ok(gmin(fp14, 1) == -3 and gmin(fp14, 3) != -3, '14번 ②③ 범위·구간 끝: g(t)=−3인 t는 0≤t≤2(원문의 상수 구간)이고 그 밖에서는 달라짐')
 # 원문
 Fo, fpo = build14(-2, e=-1, mval=2)
 ok(Fo.subs(x, 1) + fpo.subs(x, -2) == 19, '14번 원문 D47 정답 19')
