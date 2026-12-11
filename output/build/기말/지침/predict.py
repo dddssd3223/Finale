@@ -94,6 +94,7 @@ def has_fig(k): return 'fig' in F.I[k][0]
 import re as _re
 TOPIC_LIMIT = {'수직선 운동': 2, '넓이': 2, '적분함수': 2, '평행이동·주기': 2, '접선': 2, '실근·교점 개수': 2}   # 2026-12-10 사용자: 같은 소재 2개까지   # 넓이 4: 단원 쿼터 J5(2026-11-07)에 맞춤
 def topics(k):
+    if k not in F.I: return set()   # 외부 문항(EXT, 2026-12-11)
     t = F.I[k][0]; out = set()
     if '수직선 위를 움직이는' in t or '속도' in t: out.add('수직선 운동')
     if '넓이' in t: out.add('넓이')

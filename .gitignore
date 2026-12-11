@@ -6,3 +6,10 @@ output/build/기말/package.json
 output/build/기말/package-lock.json
 output/build/기말/src
 output/build/기말/외부문항/
+# 실전 동형 28–33회: 18번에 타학교 기출 글이 들어가므로 조판 결과물은 저장소에 올리지 않는다(2026-12-11)
+output/미적분1_기말고사_2[89]회_*
+output/미적분1_기말고사_3[0-3]회_*
+output/build/기말/2[89]회/*.html
+output/build/기말/3[0-3]회/*.html
+output/build/기말/2[89]회/*.pdf
+output/build/기말/3[0-3]회/*.pdf

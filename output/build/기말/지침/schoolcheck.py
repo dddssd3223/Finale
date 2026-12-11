@@ -139,6 +139,7 @@ def item(path):
     ns = runpy.run_path(path); bad = 0
     print(f"== 학교 선례 ({rt}{', DB' if db else ''})")
     for n, it in list(ns.get('ITEMS', {}).items()) + list(ns.get('SITEMS', {}).items()):
+        if it.get('key') == 'EXT': print(f'{n}: 외부 문항(타학교 기출 그대로) — 학교 선례 검사 제외'); continue   # 2026-12-11
         msg, warn, d = check_item(n, it, rt, db)
         bad += bool(msg)
         if msg or warn: print(f'{n}: ' + ' | '.join(['✗ ' + m for m in msg] + ['△ ' + w for w in warn]))
