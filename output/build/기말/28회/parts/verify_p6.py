@@ -2,16 +2,19 @@
 import numpy as np, sympy as sp, json, os
 E = json.load(open('/home/user/Finale/output/build/기말/외부문항/ext18.json'))['28']
 x = sp.symbols('x')
-def nroots(a, b, t):
-    r = set()
-    for c in (np.roots([1, a, b - t*t, 0]), np.roots([1, a, b, -t])):
-        for z in c:
-            if abs(z.imag) < 1e-7: r.add(round(z.real, 6))
-    return len(r)
+def comp(c2, c1, c0):
+    # x^3 + c2 x^2 + c1 x + c0 의 동반행렬(배열 묶음)
+    n = len(c0); M = np.zeros((n, 3, 3)); M[:, 0, :] = np.stack([-c2, -c1, -c0], 1); M[:, 1, 0] = 1; M[:, 2, 1] = 1
+    return np.linalg.eigvals(M)
 def ok(a, b):
     if not (b > 0 and 3/4 + a + b < 0): return False
     ts = np.concatenate([np.linspace(-3, 3, 6001), [0, 1/np.sqrt(2), -1/np.sqrt(2), np.sqrt(b), -np.sqrt(b)]])
-    good = {round(t, 5) for t in ts if nroots(a, b, t) == 2}
+    n = len(ts); A = np.full(n, a)
+    R = np.concatenate([comp(A, b - ts*ts, np.zeros(n)), comp(A, np.full(n, b), -ts)], 1)
+    cnt = []
+    for row in R:
+        cnt.append(len({round(z.real, 6) for z in row if abs(z.imag) < 1e-6}))
+    good = {round(t, 5) for t, c in zip(ts, cnt) if c == 2}
     return len(good) == 2
 a0, b0 = -np.sqrt(2), 0.5
 assert ok(a0, b0), '정답 함수가 조건 불만족'
