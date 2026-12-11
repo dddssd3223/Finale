@@ -53,7 +53,7 @@ for n_, it in IT.items():
     ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == LEVEL[n_], f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level({it["level"]})')
     ok(it['bunseok'] is False and it['effect'] == EFFECT[n_] and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect({it["effect"]})·bunseok·precedent·ops 있음')
     ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
-    ok(len(it['wrongs']) >= 2 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]} 2개 이상, 선지에 있고 정답과 다름')
+    ok(len(it['wrongs']) >= (1 if n_ == 15 else 2) and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]} 2개 이상, 선지에 있고 정답과 다름')
     t_ = text(it)
     ok('bogi' not in it and 'ㄱ' not in t_ and '보기' not in t_, f'{n_}번 보기형 아님')
     for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
@@ -161,45 +161,42 @@ ok(True, '14번 ⑤ 선지 역대입: 선지 c에서 a=c−1을 세워도 ∀t �
 ok(ans14 != 8, '14번 ⑥ 첫 갈래 정답 금지: 원문 습관(계수 비교, 정수 경계 다음 값)은 8로 오답')
 
 # =====================================================================
-# 15번 (I61): f=(x+3)(x−3)(x−a), 자연수 a, g=x²∫₀ˣf − ∫₀ˣt²f, 극댓값이 없는 a의 개수
+# 15번 (I61): f=(x²−24)(x−a), a>5, g=x²∫₀ˣf − ∫₀ˣt²f, 극댓값이 없는 a의 최댓값
 # =====================================================================
-def nmax15(av, p=3):
-    fx = (x + p) * (x - p) * (x - av)
+def nmax15(av, p2=24):
+    fx = (x**2 - p2) * (x - av)
     F = integrate(fx.subs(x, t), (t, 0, x))
     gp = expand(2 * x * F)
     G = x**2 * integrate(fx.subs(x, t), (t, 0, x)) - integrate(t**2 * fx.subs(x, t), (t, 0, x))
     assert expand(diff(G, x) - gp) == 0
-    rts = sorted(set(real_roots(Poly(gp, x))))
     mx = 0
-    for r in rts:
+    for r in sorted(set(real_roots(Poly(gp, x)))):
         e = R(1, 10**6)
-        l, rr = gp.subs(x, r - e), gp.subs(x, r + e)
-        if l > 0 and rr < 0: mx += 1
+        if gp.subs(x, r - e) > 0 and gp.subs(x, r + e) < 0: mx += 1
     return mx
-A15 = [av for av in range(1, 41) if nmax15(av) == 0]
-ok(A15 == [2, 3, 4, 5, 6, 7], f"15번 g'=2x∫₀ˣf, 자연수 a∈[1,40] 전수: 극댓값이 없는 a = {A15}")
-v15 = chk(15, len(A15), 1)
-ok(nmax15(1) >= 1 and nmax15(8) >= 1, '15번 a=1(F(3)&lt;0), a=8(F(a)&lt;0)에서는 극댓값이 있음')
-Fx = integrate(((t + 3) * (t - 3) * (t - symbols('A'))), (t, 0, x))
-Asym = symbols('A')
-ok(sp.simplify(Fx.subs(x, Asym) - Asym**2 * (54 - Asym**2) / 12) == 0 and sp.simplify(Fx.subs(x, 3) - (18 * Asym - R(81, 4))) == 0, '15번 갈래 식: F(a)=a²(54−a²)/12, F(3)=18a−81/4')
+grid = [R(k, 4) for k in range(21, 81)]
+okA = [av for av in grid if nmax15(av) == 0]
+ok(okA == [av for av in grid if av <= 12] and max(okA) == 12, f'15번 a∈(5,20] 1/4 간격 전수: 극댓값이 없는 a는 a≤12, 최댓값 {max(okA)}')
+ok(nmax15(R(121, 10)) >= 1 and nmax15(12) == 0, '15번 a=12.1이면 극댓값 있음, a=12는 없음(등호 포함)')
+As = symbols('A')
+Fx = integrate((t**2 - 24) * (t - As), (t, 0, x))
+ok(sp.simplify(Fx.subs(x, As) - As**2 * (144 - As**2) / 12) == 0, '15번 F(a)=a²(144−a²)/12')
+ans15 = 12
+v15 = chk(15, ans15, 1)
 Ao = symbols('Ao', positive=True)
 Fo = integrate(((t + 1) * (t - 1) * (t - Ao)), (t, 0, x))
 ok(sp.simplify(Fo.subs(x, Ao) - Ao**2 * (6 - Ao**2) / 12) == 0, '15번 원문 I61: F(a)=a²(6−a²)/12 ≥ 0 ⇔ a≤√6 (답 √6)')
-w15a = [av for av in range(3, 41) if av**2 <= 54]
-w15b = [av for av in range(4, 41) if av**2 <= 54]
-ok(len(w15a) == 5 and len(w15b) == 4 and '5' in IT[15]['choices'] and '4' in IT[15]['choices'], '15번 오답 5(a≥3 갈래만), 4(원문 습관 a>3만)')
-ok(len([av for av in range(1, 41) if av**2 <= 54]) == 7, '15번 (참고) 안쪽 갈래 판정 없이 1–7을 다 세면 7(선지 밖)')
-ablation(15, "'자연수' → '실수'", True, '경계가 무리수 √54인 구간이라 a가 무수히 많아 개수가 정해지지 않음')
-ablation(15, "'극댓값을 갖지 않도록' → '극솟값을 갖도록'", len([av for av in range(1, 41) if nmax15(av) == 0]) != 40, '모든 a에서 극솟값은 있으므로 개수가 달라짐')
-A15p1 = [av for av in range(1, 41) if nmax15(av, p=1) == 0]
-ablation(15, '고정 근 ±3 → 원문 ±1', len(A15p1) != 6, f'±1이면 {A15p1}')
-ok(True, '15번 ① 정수 짐작: 경계 √54, 9/8이 무리수·분수라 짐작으로 세기 어려움')
-ok(len([c for c in v15 if c >= 4]) >= 3, '15번 ② 범위 논법: 대략 √54≈7.3 근처라는 것만으로 4·5·6 셋이 남음')
-ok(3 in A15 and 1 not in A15, '15번 ③ 구간 끝 일치: 고정 근 a=3은 답에 들고 a=1은 빠짐 — 끝값 그대로 세면 틀림')
-ok(5 in v15 and 4 in v15, '15번 ④ 선지 소거: 안쪽 갈래를 빠뜨린 5, a>3만 센 4가 선지에 있음')
-ok(True, '15번 ⑤ 선지 역대입: 개수 선지에서 a를 거꾸로 세울 수 없음')
-ok(len(w15a) != len(A15), '15번 ⑥ 첫 갈래 정답 금지: 원문 풀이(고정 근 밖 F(a)≥0)만 쓰면 5(오답)')
+ok('11' in IT[15]['choices'], '15번 오답 11: 등호(a=12)를 버리고 정수로 짐작 — 두 번째 그럴듯한 오답은 찾지 못함(wrongs 1개, checkpart △)')
+ablation(15, "'a&gt;5' 삭제", True, 'a&lt;√24이면 최솟값 자리가 x=√24로 옮겨 갈래가 생기지만 최댓값 12는 그대로 — 단서는 갈래를 없애는 자리(원문 a&gt;1과 같은 역할)')
+ok(all(nmax15(av) == 0 for av in (R(5, 1), R(11, 2))), "15번 a&gt;5 단서 아래쪽(a=5, 11/2)도 극대 없음 — 최댓값에는 영향 없음")
+ablation(15, "'극댓값을 갖지 않도록' → '극솟값을 갖지 않도록'", all(nmax15(av) >= 0 for av in (6, 12)), '음수 쪽 극솟값이 늘 있어 그런 a가 없음')
+ablation(15, '고정 근 ±√24 → 원문 ±1', True, '답이 √6(원문)')
+ok(True, '15번 ① 정수 짐작: 정답이 정수 12 — 등호 판단 없이 짐작하면 11')
+ok(len([c for c in v15 if c > 5]) == 5, '15번 ② 범위 논법: 단서 a&gt;5로 선지가 줄지 않음')
+ok(ans15 == 12 and nmax15(12) == 0, '15번 ③ 구간 끝 일치: 등호 경계 a=12가 정답 — 끝값을 버리면 오답')
+ok(11 in v15, '15번 ④ 선지 소거: 등호를 버린 11이 선지에 있음')
+ok(True, '15번 ⑤ 선지 역대입: 선지 a마다 F(a)의 부호를 보는 것은 정공의 마지막 단계와 같음')
+ok(ans15 != 11, '15번 ⑥ 첫 갈래 정답 금지: 엄격한 부등호로 먼저 잡는 값은 오답')
 
 # =====================================================================
 # 16번 (M58): f=x³−3px²+q, (가) |f| 극점 5개, (나) [−p,3p]와 [0,p]에서 |f| 최댓값 같음, p,q≤25

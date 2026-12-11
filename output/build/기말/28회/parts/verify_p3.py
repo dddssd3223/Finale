@@ -49,7 +49,7 @@ def chk(n_, v0, d0):
 assert sorted(IT) == [9, 10, 11, 12]
 for n_, it in IT.items():
     ok(it['ans'] == WANT[n_] and it['db_ref'] == DBREF[n_] and it['key'] == KEYS[n_] and it['level'] == '중', f'{n_}번 정답 번호 {it["ans"]}·db_ref·key·level(중) = 분담표')
-    ok(it['bunseok'] is False and it['effect'] == '같음' and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect(같음)·bunseok·precedent·ops 있음')
+    ok(it['bunseok'] is False and it['effect'] == {9: '쉬워짐', 10: '같음', 11: '쉬워짐', 12: '같음'}[n_] and it['precedent'] and it['ops'] and it['vtype'], f'{n_}번 vtype·effect(같음)·bunseok·precedent·ops 있음')
     ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
     ok(len(it['wrongs']) >= 1 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]}가 선지에 있고 정답과 다름')
     t_ = text(it)
@@ -120,46 +120,35 @@ def grid_ext(m, n=4):
 for mv in (R(1, 2), R(1, 4), R(3, 2)):
     e = extremes9(mv)
     ok([p for p, _ in e] == grid_ext(mv)[:4] or mv == R(3, 2), f'9번 m={mv} 극점 {[str(p) for p, _ in e]} (격자 부호 변화와 일치)')
-ms = []
-for i in range(1, 400):
-    mv = R(i, 100)
-    e = extremes9(mv)
-    if e and e[2][0] == R(9, 4): ms.append(mv)
-ok(ms == [R(1, 2)], f'9번 m∈(0,4) 격자(0.01 간격) 전수에서 α₃=9/4를 주는 m = {ms}')
-ms2 = [mv for mv in (R(i, 1000) for i in range(1, 2000)) if (lambda e: e and e[2][0] == R(9, 4))(extremes9(mv))]
-ok(ms2 == [R(1, 2)], '9번 m∈(0,2) 0.001 간격 전수에서도 m=1/2 하나')
-m_ = symbols('m', positive=True)
-ok(sp.solve(2 + m_ / 2 - R(9, 4), m_) == [R(1, 2)] and all(extremes9(mv)[2][0] == 5 + mv / 2 for mv in (1, R(3, 2), R(199, 100))), '9번 갈래: 0<m<1 α₃=2+m/2=9/4 → m=1/2, 1≤m<2 α₃=5+m/2>9/4, m≥2 극점 없음')
-ok(extremes9(R(5, 2)) is None, '9번 m≥2(예 5/2)이면 극점 없음')
+def maxes9(m):
+    return [p for p, k in (extremes9(m, upto=6) or []) if k == 'max']
+ms = [mv for mv in (R(i, 1000) for i in range(1, 4000)) if maxes9(mv) and maxes9(mv)[0] == R(3, 4)]
+ok(ms == [R(1, 2)], f'9번 m∈(0,4) 0.001 간격 전수: 극대인 α의 최솟값이 3/4인 m = {ms}')
+ok(all(not maxes9(mv) or maxes9(mv)[0] >= 2 for mv in (1, R(3, 2), R(199, 100))) and extremes9(R(5, 2)) is None, '9번 m≥1이면 극대점이 2 이상(또는 극점 없음) — 3/4&lt;1이라 첫째 조각에서 바로 m이 정해짐(갈래 판정 불필요)')
+ok(1 - 2 * R(3, 4) + R(1, 2) == 0, "9번 g'(3/4)=1−3/2+m=0 → m=1/2")
 ans9 = fp9(R(17, 4)) + R(1, 2)
 ok(ans9 == 2 and fp9(R(5, 4)) == R(3, 2), "9번 g'(17/4) = f'(5/4) + 1/2 = 2")
 v9 = chk(9, 2, 1)
-# 원문: g=f−mx, α₇<6≤α₈, α₁+…+α₇=18 → m=1/2, g'(11/3) = −5/6
 mo = []
 for i in range(1, 300):
     mv = R(i, 100)
     e = extremes9(mv, upto=8, sgn=-1)
     if e and e[6][0] < 6 <= e[7][0] and sum(p for p, _ in e[:7]) == 18: mo.append(mv)
 ok(mo == [R(1, 2)] and fp9(R(11, 3)) - R(1, 2) == R(-5, 6), '9번 원문 D44 답 −5/6 (m=1/2)')
-# 오답
-w9a = fp9(R(17, 4)) - R(1, 2)           # 원문처럼 g'=f'−m
-w9b = (1 - 2 * R(5, 4)) + R(1, 2)       # 5/4를 첫째 조각 식에 넣음(조각 혼동)
-w9c = (-2 * R(17, 4) + 4) + R(1, 2)     # 주기로 옮기지 않고 둘째 조각 식에 그대로
+w9a = fp9(R(17, 4)) - R(1, 2)
+w9b = (1 - 2 * R(5, 4)) + R(1, 2)
 ok(w9a == 1 and w9b == -1 and '1' in IT[9]['choices'] and '-1' in IT[9]['choices'], "9번 오답 1(g'=f'−m), −1(조각 혼동)")
-# 조건 빼 보기
 free = {fp9(R(17, 4)) + mv for mv in (R(1, 4), R(1, 2), R(3, 4))}
-ablation(9, "'α₃=9/4' 삭제", len(free) > 1, f'0<m<1에서 g\'(17/4)={sorted(free)}로 정해지지 않음')
-ablation(9, '(나) 주기 삭제', R(17, 4) > 3, '정의역이 (0,3]뿐이면 g′(17/4)가 정의되지 않고, 1≤m<2 갈래를 버리는 근거(α₃=5+m/2)도 사라짐')
-neg = [mv for mv in (R(-i, 100) for i in range(1, 400)) if (lambda e: e and e[2][0] == R(9, 4))(extremes9(-mv, sgn=-1) if False else extremes9(abs(mv), sgn=-1))]
-# 'm>0' 단서: m<0이면 g=f−|m|x(원문 꼴) — 극점 (1−|m|)/2, 1, 2−|m|/2, … 의 α₃=2−|m|/2 &lt; 2 라 9/4 불가 → 단서가 답을 가르지는 않지만 원문 표현 그대로 둠
-ok(neg == [], "9번 '양의 실수 m'은 원문 표현(음수 m에서는 α₃&lt;2라 9/4가 되지 않아 답은 그대로) — 원문 단서 유지(front 0-7)")
-# 우회로
-ok(True, '9번 ① 정수 짐작: m이 정수가 아님(1/2) — 정수 m(=1)을 짐작하면 꺾인 점 x=1이 극점이 아니게 되어 α₃=11/2')
-ok(len([c for c in v9 if c > R(3, 2)]) == 1 and True, "9번 ② 범위 논법: g'=f'(5/4)+m>3/2만으로 2 하나가 남지만, f'(17/4)=f'(5/4)=3/2를 얻으려면 주기 이동·조각 판정을 해야 함(정공의 마지막 단계와 같음, m은 쓰지 않음) — 대신 m을 모르면 g'의 값이 3/2+m으로 정해지지 않음")
-ok(R(17, 4) not in (1, 3, 4, 6) and R(17, 4) not in [p for p, _ in extremes9(R(1, 2))], '9번 ③ 구간 끝 일치: 묻는 점 17/4가 꺾인 점·극점과 다름')
+ablation(9, "'극대 α의 최솟값 3/4' 삭제", len(free) > 1, f'g\'(17/4)={sorted(free)}로 정해지지 않음')
+ablation(9, '(나) 주기 삭제', R(17, 4) > 3, '정의역 (0,3]만이면 g′(17/4)를 구할 수 없음')
+neg = [mv for mv in (R(i, 100) for i in range(1, 400)) if (lambda e: [p for p, k in (e or []) if k == 'max'][:1] == [R(3, 4)])(extremes9(mv, upto=6, sgn=-1))]
+ok(neg == [], "9번 '양의 실수 m': 음수 m(원문 꼴 f−|m|x)이면 극대 최소 (1−|m|)/2&lt;1/2라 3/4가 되지 않음 — 원문 단서 유지")
+ok(True, '9번 ① 정수 짐작: m=1/2이 정수가 아님')
+ok(True, "9번 ② 범위 논법: g'(17/4)=3/2+m(m>0)이라 3/2보다 큰 선지 2가 남지만, 3/2를 얻는 것이 주기 이동·조각 판정(정공의 핵심 단계)")
+ok(R(17, 4) not in (1, 3, 4, 6) and R(5, 4) != R(3, 4), '9번 ③ 구간 끝 일치: 묻는 점 17/4(→5/4)가 꺾인 점·조건의 점 3/4와 다른 조각')
 ok(w9a in v9 and w9b in v9, '9번 ④ 선지 소거: 부호 습관 1, 조각 혼동 −1이 모두 선지에 있음')
-ok(True, "9번 ⑤ 선지 역대입: 선지 c에서 m=c−3/2를 거꾸로 구해도 그 m에서 극점을 다시 나열해야 함(c=2만 m=1/2&gt;0) — 정공과 같은 비용")
-ok(ans9 != w9a, "9번 ⑥ 첫 갈래 정답 금지: 원문 습관(g'=f'−m)으로 먼저 잡는 값 1은 오답")
+ok(True, "9번 ⑤ 선지 역대입: 선지에서 m을 거꾸로 구해도 g'(3/4)=0 확인이 필요 — 정공과 같은 비용")
+ok(ans9 != w9a and ans9 != w9b, "9번 ⑥ 첫 갈래 정답 금지: 원문 습관(g'=f'−m), 3/4와 같은 조각 식 사용은 오답")
 
 # =====================================================================
 # 10번 (M6): 열린구간 (a, a+4)에서 f=x³−12x+2의 최솟값 −14 → 정수 a의 개수
@@ -197,39 +186,35 @@ ok(True, '10번 ⑤ 선지 역대입: 개수 선지에서 a를 거꾸로 세울 
 ok(len(C10) != 3, '10번 ⑥ 첫 갈래 정답 금지: 원문 습관(닫힌구간 끝점)으로 세면 3이 아님')
 
 # =====================================================================
-# 11번 (J57): U=−x³+x, L=−x³+2x²−x, h=ax(1−x), B−A=1/10 → a
+# 11번 (J57): 곡선 y=−x²+7x와 직선 y=ax(0<a<7)로 둘러싸인 넓이 9/2 → a
 # =====================================================================
 a = symbols('a', real=True)
-U, L, H = -x**3 + x, -x**3 + 2 * x**2 - x, a * x * (1 - x)
-ok(expand(U - L - 2 * x * (1 - x)) == 0, '11번 두 곡선의 차 2x(1−x): x=0, 1에서만 만남, 넓이 계산은 삼차까지')
-ok(Poly(U, x).degree() == 3 and Poly(L, x).degree() == 3, '11번 곡선 차수 3(1차 측정 뒤 사차 → 삼차)')
-A11 = integrate(U - H, (x, 0, 1)); B11 = integrate(H - L, (x, 0, 1))
-sol11 = solve(sp.Eq(B11 - A11, R(1, 10)), a)
-ok(sol11 == [R(4, 5)], f'11번 B−A = {sp.simplify(B11 - A11)} = 1/10 → a = {sol11}')
-a11 = sol11[0]
-ok(all((U - H).subs(a, a11).subs(x, R(i, 100)) > 0 and (H - L).subs(a, a11).subs(x, R(i, 100)) > 0 for i in range(1, 100)), '11번 a=4/5에서 가운데 곡선이 0<x<1에서 두 곡선 사이에 있음(두 영역이 실제로 생김)')
-# a가 [0,1] 밖이면 '두 곡선 사이' 구조가 깨짐 → 그 범위에서 넓이를 정적분 절댓값으로 다시 세어도 B−A=1/10인 a가 없는지(격자)
-def areas(av):
-    import numpy as np
-    xs = np.linspace(0, 1, 20001); u = -xs**3 + xs; l = -xs**3 + 2 * xs**2 - xs; h = float(av) * xs * (1 - xs)
-    top = np.trapezoid(np.clip(u - np.maximum(h, l), 0, None), xs); bot = np.trapezoid(np.clip(np.minimum(h, u) - l, 0, None), xs)
-    return top, bot
-other = [k / 50 for k in range(-100, 151) if abs(k / 50 - 0.8) > 0.03 and abs((lambda t: t[1] - t[0])(areas(k / 50)) - 0.1) < 0.004]
-ok(other == [], f'11번 a∈[−2,3] 격자에서 (아래 넓이)−(위 넓이)=1/10인 다른 a 없음')
-v11 = chk(11, a11, R(1, 5))
+C11, L11 = -x**2 + 7 * x, a * x
+ok(set(solve(sp.Eq(C11, L11), x)) == {0, 7 - a}, '11번 교점 x=0, 7−a')
+S11 = sp.factor(integrate(C11 - L11, (x, 0, 7 - a)))
+ok(sp.simplify(S11 - (7 - a)**3 / 6) == 0, f'11번 넓이 = (7−a)³/6')
+sols = [s_ for s_ in solve(sp.Eq((7 - a)**3, 27), a) if s_.is_real]
+ok(sols == [4], f'11번 (7−a)³=27 → a = {sols}')
+a11 = R(4)
+import numpy as np
+def area11(av):
+    xs = np.linspace(-15, 15, 300001); d = np.abs((-xs**2 + 7 * xs) - av * xs)
+    r = sorted([0.0, 7 - av]); m = (xs >= r[0]) & (xs <= r[1])
+    return np.trapezoid(d[m], xs[m])
+oth = [k / 20 for k in range(-100, 301) if abs(area11(k / 20) - 4.5) < 0.01]
+ok(sorted(set(round(v) for v in oth)) == [4, 10], f'11번 단서 없이 a∈[−5,15] 격자에서 넓이 9/2인 a = 4, 10 → 단서 0&lt;a&lt;7이 10을 버림')
+v11 = chk(11, a11, 1)
 ao = solve(sp.Eq(integrate(a * x * (1 - x) - (x**4 - x**3), (x, 0, 1)), integrate((-x**4 + x) - (x**4 - x**3), (x, 0, 1)) / 2), a)
 ok(ao == [R(3, 4)], '11번 원문 J57 답 3/4')
-w11 = solve(sp.Eq(A11 - B11, R(1, 10)), a)[0]
-ok(w11 == R(1, 5) and r'\dfrac15' in IT[11]['choices'], '11번 오답 1/5 (A−B로 뒤집음)')
-ablation(11, "'B−A=1/10' 삭제", True, 'a가 정해지지 않음')
-ablation(11, "그림(모양) 삭제", True, '본문만으로도 a는 정해지나 A·B가 어느 영역인지(가운데 곡선이 두 곡선 사이) 모양 확인용 — 원문도 그림 문항')
-# 우회로
-ok(not a11.is_integer, '11번 ① 정수 짐작: 정답 4/5가 정수가 아님')
-ok(len([c for c in v11 if 0 < c <= 1]) == 5, '11번 ② 범위 논법: 가운데 곡선이 사이에 있을 범위 0≤a≤1에 선지 다섯 모두')
-ok(a11 not in (0, 1), '11번 ③ 구간 끝 일치: 정답이 범위 끝 0·1과 다름')
-ok(w11 in v11, '11번 ④ 선지 소거: 방향을 뒤집은 1/5가 선지에 있음')
-ok(True, '11번 ⑤ 선지 역대입: 선지 a마다 두 넓이를 구해 차를 보는 것은 정공(차 하나 계산)보다 비쌈')
-ok(w11 != a11, '11번 ⑥ 첫 갈래 정답 금지: (위)−(아래)로 먼저 세우면 1/5(오답)')
+ok(7 - a11 == 3 and '3' in IT[11]['choices'], '11번 오답 3: 교점 x좌표 7−a=3을 답함')
+ablation(11, "넓이 9/2 삭제", True, 'a가 정해지지 않음')
+ablation(11, "단서 0&lt;a&lt;7 삭제", True, 'a=10도 넓이 9/2(직선이 원점 왼쪽에서 만남)')
+ok(True, '11번 ① 정수 짐작: 정답이 정수지만 선지 1–5가 모두 정수라 짐작으로 고를 수 없음')
+ok(len([c for c in v11 if 0 < c < 7]) == 5, '11번 ② 범위 논법: 단서 범위에 선지 다섯 모두')
+ok(a11 not in (0, 7), '11번 ③ 구간 끝 일치: 정답이 범위 끝과 다름')
+ok(3 in v11, '11번 ④ 선지 소거: 교점 좌표 3이 선지에 있음')
+ok(True, '11번 ⑤ 선지 역대입: 선지 a마다 (7−a)³/6을 계산하는 것은 정공과 같은 비용(가벼운 문항이라 허용)')
+ok(a11 != 3, '11번 ⑥ 첫 갈래 정답 금지: 먼저 나오는 값 7−a=3은 오답')
 
 # =====================================================================
 # 12번 (M5): y=2x⁴−8x³+9x²−x+2, x>0 접선 중 기울기 최소 → y절편

@@ -88,22 +88,14 @@ mb = sp.sqrt(R(16, 3))
 check(float(mb - dv) < 0, f'm²=16/3: α=m−d={float(mb - dv):.3f}<0 (y축이 S2의 부분을 자름)')
 best = []
 g = np.arange(0.02, 7.0001, 0.02)
-for i, a1 in enumerate(g):
-    rest = g[i + 1:]
-    for b1 in rest:
-        cs = rest[rest > b1]
-        if len(cs) == 0:
-            continue
-        # S2, S3 (닫힌 꼴, 정확)
-        P = np.poly1d(np.poly([a1, b1, 0.0]))   # 자리 맞춤용
-        for c1 in cs:
-            Q = np.poly1d(np.poly([a1, b1, c1])).integ()
-            s2 = Q(b1) - Q(a1)
-            if abs(s2 - 9) > 0.3:
-                continue
-            s3 = Q(b1) - Q(c1); s1 = Q(0) - Q(a1)
-            if abs(s3 - 9) < 0.3 and abs(s1 - 1/9) < 0.03:
-                best.append((round(a1, 2), round(b1, 2), round(c1, 2)))
+A_, B_, C_ = np.meshgrid(g, g, g, indexing='ij')
+msk = (A_ < B_) & (B_ < C_)
+A_, B_, C_ = A_[msk], B_[msk], C_[msk]
+e1, e2, e3 = A_ + B_ + C_, A_*B_ + B_*C_ + C_*A_, A_*B_*C_
+Qf = lambda t: t**4/4 - e1*t**3/3 + e2*t**2/2 - e3*t      # f=(x−α)(x−β)(x−γ)의 원시함수
+s2 = Qf(B_) - Qf(A_); s3 = Qf(B_) - Qf(C_); s1 = -Qf(A_)
+hit = (np.abs(s2 - 9) < 0.3) & (np.abs(s3 - 9) < 0.3) & (np.abs(s1 - 1/9) < 0.03)
+best = sorted(zip(np.round(A_[hit], 2), np.round(B_[hit], 2), np.round(C_[hit], 2)))
 tr = (float(mv - dv), float(mv), float(mv + dv))
 check(best and all(abs(b[0] - tr[0]) < 0.05 and abs(b[1] - tr[1]) < 0.08 and abs(b[2] - tr[2]) < 0.08 for b in best),
       f'근 격자 전수(0<α<β<γ≤7, 0.02 간격): 근처 해 {best[:3]}… 모두 ({tr[0]:.3f}, {tr[1]:.3f}, {tr[2]:.3f}) 근처')
@@ -173,8 +165,8 @@ for gv in (6, R(13, 2), 7):
 check(len({s_[3] for s_ in sols}) >= 2, f"S2=9 삭제(S1=1/9, S3=9만): f'(0)가 여럿 {sols}")
 ablation('S2=9 삭제', 'undef', f'대칭이 정해지지 않음 {sols[:2]}')
 sols3 = []
-for a0 in (R(1, 10), R(3, 20), R(1, 5)):
-    r_ = num_solve([(-sp.integrate(f3, (x, 0, al_))).subs(al_, a0) - S1V, sp.integrate(f3, (x, al_, be_)).subs(al_, a0) - 9], [be_, ga_], [2.6, 5.0])
+for a0 in (R(12, 100), R(13, 100), R(14, 100)):
+    r_ = num_solve([(-sp.integrate(f3, (x, 0, al_))).subs(al_, a0) - S1V, sp.integrate(f3, (x, al_, be_)).subs(al_, a0) - 9], [be_, ga_], [2.58, 5.0])
     if r_ and float(a0) < r_[0] < r_[1]:
         sols3.append((float(a0), round(r_[0], 3), round(r_[1], 3), round(float(sp.diff(f3.subs({al_: a0, be_: r_[0], ga_: r_[1]}), x).subs(x, 0)), 3)))
 check(len({s_[3] for s_ in sols3}) >= 2, f"S3=9 삭제(S1=1/9, S2=9만): f'(0)가 여럿 {sols3}")
