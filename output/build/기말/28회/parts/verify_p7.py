@@ -22,14 +22,14 @@ print('D15 원문 직접 풀이: a의 최댓값 -1 (②) 확인')
 
 # ---------- 본문
 bd = S1['body']
-assert r'x^3-6x^2+9x & (x&lt;a)' in bd and r'3x+b & (x\ge a)' in bd and '연속인 함수' in bd
-g = x**3 - 6 * x**2 + 9 * x
+assert r'x^3-3x & (x&lt;a)' in bd and r'3x+b & (x\ge a)' in bd and '연속인 함수' in bd
+g = x**3 - 3 * x
 h = 3 * x + b
 
 # (1) a=4: 연속 -> b
-sb = sp.solve(sp.Eq(g.subs(x, 4), h.subs(x, 4)), b); assert sb == [-8]
+sb = sp.solve(sp.Eq(g.subs(x, 2), h.subs(x, 2)), b); assert sb == [-4]
 ans1 = sb[0]
-print('S1 (1) OK: b=-8')
+print('S1 (1) OK: b=-4')
 
 # (2) 역함수 존재 <=> 일대일(연속이므로 증가). 격자 전수로 a의 최댓값
 def bfor(av): return g.subs(x, av) - 3 * av
@@ -38,14 +38,14 @@ def injective(av):
     pts = sorted(set([R(i, 16) for i in range(-96, 129)] + [av, av - R(1, 1000)]))
     vals = [f_num(av, t) for t in pts]
     return all(vals[i] < vals[i + 1] for i in range(len(vals) - 1))
-gp = sp.diff(g, x); assert sp.expand(gp - 3 * (x - 1) * (x - 3)) == 0
+gp = sp.diff(g, x); assert sp.expand(gp - 3 * (x + 1) * (x - 1)) == 0
 cands = [R(i, 16) for i in range(-64, 97)]
 ok = [av for av in cands if injective(av)]
-assert max(ok) == 1 and all(av <= 1 for av in ok) and all(av in ok for av in cands if av <= 1)
+assert max(ok) == -1 and all(av <= -1 for av in ok) and all(av in ok for av in cands if av <= -1)
 ans2 = max(ok)
 # a 가 1보다 조금 커도 실패
-assert not injective(R(17, 16)) and not injective(R(5, 2)) and not injective(4)
-print('S1 (2) OK: 역함수 존재 ⇔ a<=1 (격자 전수), 최댓값 1')
+assert not injective(-R(15, 16)) and not injective(R(1, 2)) and not injective(2)
+print('S1 (2) OK: 역함수 존재 ⇔ a<=-1 (격자 전수), 최댓값 -1')
 
 def nums_of(s_): return [sp.Rational(v) for v in re.findall(r'-?\d+', ''.join(re.findall(r'\\\((.*?)\\\)', s_)))]
 assert nums_of(S1['ans'][0]) == [ans1] and nums_of(S1['ans'][1]) == [ans2]
@@ -53,25 +53,25 @@ assert nums_of(S1['ans'][0]) == [ans1] and nums_of(S1['ans'][1]) == [ans2]
 # 정답이 본문 수와 겹치지 않음, (2) != (1)
 txt = bd + ''.join(q_[0] for q_ in S1['subs'])
 nums = set(re.findall(r'\d+', re.sub(r'&[lg]t;|<[^>]+>', '', txt)))
-assert nums == {'2', '3', '6', '9', '4'}, nums   # 2는 지수 x^2
-assert str(abs(ans1)) not in nums and str(ans2) not in nums and ans1 != ans2
+assert nums == {'2', '3'}, nums
+assert str(abs(ans1)) not in nums and str(abs(ans2)) not in nums and ans1 != ans2
 
 # 오답 값
-assert sp.solve(sp.Eq(64 - 48 + 36, 12 + b), b) == [40]
-assert sp.solve(sp.Eq(12, 12 + b), b) == [0]
-assert max(sp.solve(gp, x)) == 3
-for w in ['b=40', 'b=0', r'\(3\)']: assert w in S1['wrong'].replace('\\(b=', 'b=').replace('\\)', '') or w in S1['wrong'], w
-print('오답 OK: 40, 0, 3')
+assert sp.solve(sp.Eq(8 - 3, 6 + b), b) == [-1]
+assert sp.solve(sp.Eq(6, 6 + b), b) == [0]
+assert max(sp.solve(gp, x)) == 1
+for w in [r'\(b=-1\)', r'\(b=0\)', r'큰 쪽 끝을 골라 \(1\)']: assert w in S1['wrong'], w
+print('오답 OK: b=-1, b=0, a=1')
 
 def abl(cn, m_): print(f'ABLATION S1 {cn}: {m_}')
 # '연속'을 빼면 b 미정 -> (1) 답 미정
 abl('연속인', '필요(없으면 (1)의 b 미정)')
 # 연속 없이 a=0, b=-1이면 일대일 아님
-vals = [(g.subs(x, -R(1, 10))), (3 * 0 - 1)]
+vals = [(g.subs(x, -R(11, 10))), (3 * (-1) - 5)]   # a=-1, b=-5(불연속)
 assert vals[0] > vals[1]
 # 'a=4'를 빼면 b는 a에 따라 다름
 assert len({bfor(av) for av in (0, 2, 4)}) == 3
-abl('a=4', '필요(없으면 b 미정)')
+abl('a=2', '필요(없으면 b 미정)')
 # 오른쪽 조각 기울기를 음수로 바꾸면 역함수 없음 -> 오른쪽 조사도 일함
 def inj_neg(av):
     pts = sorted(set([R(i, 16) for i in range(-96, 129)] + [av]))
@@ -101,7 +101,7 @@ assert not any(re.search(r"=\s*-?[0-9]|f'|증가|감소|최댓값|연속", l_) f
 for fn in os.listdir('/home/user/Finale/output/N제'):
     if fn.endswith('.md'):
         t_ = open(os.path.join('/home/user/Finale/output/N제', fn)).read()
-        assert '3x+b & (x\\ge a)' not in t_, fn
+        assert 'x^3-3x & (x&lt;a)' not in t_, fn
 B = '/home/user/Finale/output/build/기말'
 for r_ in sorted(os.listdir(B)):
     pd = os.path.join(B, r_, 'parts')
@@ -109,14 +109,14 @@ for r_ in sorted(os.listdir(B)):
     for fn in os.listdir(pd):
         if fn.endswith('.py') and not fn.startswith('verify'):
             t_ = open(os.path.join(pd, fn)).read()
-            assert not ('x^3-6x^2+9x & (x&lt;a)' in t_ and '3x+b' in t_), (r_, fn)
+            assert not ('x^3-3x & (x&lt;a)' in t_ and '3x+b' in t_), (r_, fn)
 # 같은 회차 다른 parts: 절댓값·역함수 판별식 장치와 겹침 확인(본문)
 for fn in sorted(os.listdir(HERE)):
     if re.fullmatch(r'p\d+b?\.py', fn) and fn != 'p7.py':
         o = {}; exec(open(os.path.join(HERE, fn)).read(), o)
         for k_, it in list(o.get('ITEMS', {}).items()) + list(o.get('SITEMS', {}).items()):
             b_ = it['body'] + ''.join(q_[0] for q_ in it.get('subs', [])) + ''.join(v_ for _, v_ in (it.get('cond') or []))
-            assert 'x^3-6x^2+9x & (x&lt;a)' not in b_, (fn, k_)
+            assert 'x^3-3x & (x&lt;a)' not in b_, (fn, k_)
             if it.get('key') == 'D15': print(f'참고: {fn} {k_}번도 D15')
             if '역함수' in b_: print(f'참고: {fn} {k_}번도 역함수 — 장치 확인(이 문항은 판별식 아닌 좌우 구간 부호)')
 p7b = os.path.join(HERE, 'p7b.py')

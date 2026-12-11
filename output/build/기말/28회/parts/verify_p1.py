@@ -65,46 +65,43 @@ assert integrate(4*x**3 + 6*x, (x, 0, 1)) == 4                                  
 print('원문 풀이 OK (I10=1, M41=4, M48=27, I2=4)')
 
 # ===== 1번 =====
-# ∫_x^2 f'(t)dt = f(2)-f(x) = (x-3)^3+a  (모든 x) — f를 일반 다항식으로 두지 않고 관계식에서 직접
-g = (x - 3)**3 + a                                    # = f(2)-f(x)
-a1 = solve(g.subs(x, 2), a); assert a1 == [1]                                                       # x=2 대입, 유일
-val1 = -g.subs(a, 1).subs(x, 3); assert val1 == -1                                                  # f(3)-f(2) = -(f(2)-f(3))
-# 실제 다항함수로 확인: f(x) = -(x-3)^3 - 1 + K
-K = symbols('K'); f1 = -(x - 3)**3 - 1 + K
-assert expand(integrate(diff(f1, x).subs(x, t), (t, x, 2)) - g.subs(a, 1)) == 0
-assert f1.subs(x, 3) - f1.subs(x, 2) == -1
-w1a = (((x - 3)**3) + 1).subs(x, 3); assert w1a == 1                                                # 방향 반전 누락(원문 답)
-w1b = ((x - 3)**3).subs(x, 3); assert w1b == 0                                                      # a 누락
-chk(1, val1, [w1a, w1b], 1)
+# ∫_x^2 f'(t)dt = f(2)-f(x) = (x-3)^3+1  (모든 x)
+g = (x - 3)**3 + 1                                    # = f(2)-f(x)
+assert g.subs(x, 2) == 0                                                                            # x=2에서 양변 0 — 등식이 성립하는 상수
+val1 = -g.subs(x, 3); assert val1 == -1                                                             # f(3)-f(2)
+K = symbols('K'); f1 = -(x - 3)**3 - 1 + K                                                          # 조건을 만족시키는 f 전부(적분상수 K)
+assert expand(integrate(diff(f1, x).subs(x, t), (t, x, 2)) - g) == 0
+assert f1.subs(x, 3) - f1.subs(x, 2) == -1                                                          # K와 무관하게 유일
+w1a = g.subs(x, 3); assert w1a == 1                                                                 # 방향 반전 누락(원문 답)
+w1b = ((x - 3)**3).subs(x, 3); assert w1b == 0                                                      # 상수항 1 누락
+ch1 = [num(c) for c in IT[1]['choices']]
+assert IT[1]['ans'] == WANT[1] and ch1[IT[1]['ans'] - 1] == val1 and {ch1[i+1]-ch1[i] for i in range(4)} == {1}
+assert sorted(num(w) for w in IT[1]['wrongs']) == sorted([w1a, w1b])
+assert val1 not in body_nums(1)                                                                     # 본문의 1은 오답 ⑤(부호가 다름)
+print(f'1번: 계산 {val1}, 선지 {ch1[IT[1]["ans"]-1]} (위치 {IT[1]["ans"]}), 공차 1, 오답 [1, 0] OK')
 print('ABLATION 1 적분 방향(아래끝 x): 필요(원문 방향이면 1)')
-print('ABLATION 1 상수 a: 필요(a를 0으로 두면 x=2 대입에서 모순 0=-1 — 등식이 성립하지 않음)')
-assert g.subs(a, 0).subs(x, 2) != 0
+print('ABLATION 1 상수항 1: 필요(다른 상수면 x=2에서 등식이 성립하지 않음, 0이면 모순 0=-1)')
+assert ((x - 3)**3).subs(x, 2) != 0
 
 # ===== 2번 =====
 f2 = x**3 - 3*x**2 + a
-crit = [r for r in solve(diff(f2, x), x) if 1 <= r <= 4]; assert crit == [2]
-vals = {v: f2.subs(x, v) for v in [1, 2, 4]}
-M = max(vals.values(), key=lambda e: e.subs(a, 0)); m = min(vals.values(), key=lambda e: e.subs(a, 0))
+assert all(diff(f2, x).subs(x, Rational(i, 10)) >= 0 for i in range(20, 41))                        # [2,4]에서 증가
+M, m = f2.subs(x, 4), f2.subs(x, 2)
 assert (M, m) == (a + 16, a - 4)
-sol2 = solve(M + m - 16, a); assert sol2 == [2]                                                     # 유일
+sol2 = solve(M + m - 22, a); assert sol2 == [5]                                                     # 유일
 val2 = sol2[0]
-w2a = solve(f2.subs(x, 0) + f2.subs(x, 2) - 16, a)[0]; assert w2a == 10                             # 극댓값 f(0)을 최댓값으로
-w2b = solve(M + m - 20, a)[0]; assert w2b == 4                                                      # 원문 답
-chk(2, val2, [w2a, w2b], 2)
-print('ABLATION 2 구간 [1,4]: 필요(실수 전체면 최대·최소 없음)')
-print('ABLATION 2 M+m=16: 필요(빼면 a가 정해지지 않음)')
+w2a = solve(f2.subs(x, 0) + f2.subs(x, 2) - 22, a)[0]; assert w2a == 13                             # 극댓값 f(0)을 최댓값으로
+chk(2, val2, [w2a], 2)
+print('ABLATION 2 구간 [2,4]: 필요(실수 전체면 최대·최소 없음)')
+print('ABLATION 2 M+m=22: 필요(빼면 a가 정해지지 않음)')
 
 # ===== 3번 =====
-x1, x2 = t**3 - t**2 - 7*t, t**2 + 8*t
-D = expand(x1 - x2); assert factor(D) == t*(t - 5)*(t + 3)                                        # 결합 1의 인수 구조
-dv = factor(diff(D, t)); assert dv == (t - 3)*(3*t + 5)
-T = [r for r in solve(diff(D, t), t) if r >= 0]; assert T == [3]                                   # t≥0에서 유일
-assert (x1.subs(t, 3), x2.subs(t, 3)) == (-3, 33)
-val3 = abs(D.subs(t, 3)); assert val3 == 36
-w3 = abs(x2.subs(t, 3)) - abs(x1.subs(t, 3)); assert w3 == 30                                       # 위치 부호 버림
+x1, x2 = t**2 - 4*t, 2*t
+T = solve(diff(x1, t) - diff(x2, t), t); assert T == [3]                                           # 유일
+assert (x1.subs(t, 3), x2.subs(t, 3)) == (-3, 6)
+val3 = abs((x1 - x2).subs(t, 3)); assert val3 == 9
+w3 = abs(x2.subs(t, 3)) - abs(x1.subs(t, 3)); assert w3 == 3                                        # 위치 부호 버림
 chk(3, val3, [w3], 2)
-assert diff(D, t).subs(t, 0) != 0                                                                   # t=0은 속도가 같지 않음
-print('ABLATION 3 t≥0: 필요(빼면 t=-5/3도 속도가 같아 값이 둘)')
 print('ABLATION 3 위치식: 필요(원문식이면 27)')
 
 # ===== 4번 =====

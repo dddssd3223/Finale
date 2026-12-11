@@ -15,7 +15,7 @@ bd = S2['body']; subs = [q_ for q_, _ in S2['subs']]
 txt = bd + ''.join(subs)
 assert r"최고차항의 계수가 음수인 삼차함수 \(f(x)\)" in bd
 assert r"방정식 \(f(x)-8x=0\)의 서로 다른 실근의 개수와 방정식 \(f(x)+x=0\)의 서로 다른 실근의 개수가 모두 \(2\)" in bd
-assert r"\(f(0)=0\), \(f'(2)=11\)" in bd
+assert r"\(f(0)=0\), \(f'(1)=f'(3)\)" in bd
 assert r"\(f(2)\)" in subs[0] and r"\(f(x)=mx\)" in subs[1] and '정수 \\(m\\)의 최댓값' in subs[1] and r"\(f(x)=f'(t)x\)" in subs[2] and '최댓값' in subs[2]
 
 
@@ -47,7 +47,7 @@ def solve_family(k1, k2, cond3, sign=None):
     return list({sp.srepr(v): v for v in out}.values())
 
 
-c3 = lambda f: sp.diff(f, x).subs(x, 2) - 11
+c3 = lambda f: sp.diff(f, x).subs(x, 1) - sp.diff(f, x).subs(x, 3)
 sols = solve_family(8, -1, c3, 'neg')
 assert len(sols) == 1, sols
 f = sols[0]
@@ -86,7 +86,7 @@ print('M55 원문 OK: f(3)=51')
 
 # ---- 답이 서로 다르고 본문 수·서답형1 답과 다름
 BODY = {sp.Integer(v) for v in re.findall(r'\d+', re.sub(r'&[lg]t;|<[^>]+>', '', txt))}
-assert BODY == {8, 2, 0, 11, 3}, BODY       # 3은 (2)의 '3개'
+assert BODY == {8, 2, 0, 1, 3}, BODY
 assert len(set(got)) == 3 and not ({abs(v) for v in got} & BODY)
 p7 = os.path.join(HERE, 'p7.py')
 if os.path.exists(p7):
@@ -97,15 +97,16 @@ if os.path.exists(p7):
 
 # ---- 오답 경로 값
 W = S2['wrong']
-pos = solve_family(8, -1, c3, 'pos')                       # 원문 습관(양수 쪽) → 무리수 두 함수
-assert len(pos) == 2 and all(sp.Poly(v, x).LC().is_irrational for v in pos)
-assert sp.discriminant(sp.expand((3 - 3 * p)**2 + 32 * p), p) < 0
+pos = solve_family(8, -1, c3, 'pos')                       # 원문 습관(양수 쪽) → p=1, 음수 조건과 어긋남
+assert pos == [x**3 - 6 * x**2 + 8 * x] and pos[0].subs(x, 2) == 0
+pw = [v for v in sp.solve((-6 * p)**2 + 32 * p, p) if v != 0]; assert pw == [-R(8, 9)]
+assert (8 * pw[0] + 4 * (-6 * pw[0]) - 1) == R(119, 9)
 assert nroots(f - 8 * x) == 2                              # m=8은 실근 2개 → 오답 8
 w3a = max(sp.solve(fp.subs(x, t) - 8, t)); assert w3a == 3
 w3b = sorted(sp.solve(sp.Eq(f.subs(x, t), t * fp.subs(x, t)), t)); assert w3b == [0, 3]
-for wv in (r'\(8\)', r'큰 근 \(3\)', r'\(t=0,\ 3\)', r'\dfrac94\pm\sqrt5'): assert wv in W, wv
+for wv in (r'\(8\)', r'큰 근 \(3\)', r'\(t=0,\ 3\)', r'f(2)=0', r'\dfrac{119}9'): assert wv in W, wv
 assert A2 != 8 and A3 != 3
-print('실수 경로 값: (2) 8, (3) 3 — 정답과 다름; 양수 습관은 무리수 계수로 막힘')
+print('실수 경로 값: (2) 8, (3) 3 — 정답과 다름; 양수 습관은 p=1로 '음수'와 어긋남')
 
 # ---- 우회로 (답만 3단계)
 # ① 원문 답 51·원문 대칭 f'(1)=f'(0) 습관: 이 함수에서 f'(1)=8 != f'(0)
@@ -114,36 +115,36 @@ assert fp.subs(x, 1) != fp.subs(x, 0) and A1 != 51
 # ③ (3) f'(t)=f'(0)만 보면 t=4(정답)이지만 f'(t)=8의 근 3·1과 비교해야 최댓값 확정 — 두 갈래 모두 확인
 assert max(sp.solve(fp.subs(x, t) + 1, t)) == 4 and max(sp.solve(fp.subs(x, t) - 8, t)) == 3
 # ④ (2) m=-1 제외는 최댓값에 영향 없음 — 경계 8 포함 여부가 판단
-# ⑤ f(3)은 r=-1과 f'(2)=11만으로 24가 되어 (가)가 일하지 않음 → (1)은 f(2)로 물음
+# ⑤ r=-1, q=-6p만으로는 f(2)=-16p-1이 정해지지 않음 → (가)의 판별식이 일함
 pp_ = sp.Symbol('pp_', real=True)
-assert sp.expand((27 * pp_ + 9 * (3 - 3 * pp_) - 3)) == 24 and sp.expand(8 * pp_ + 4 * (3 - 3 * pp_) - 2).has(pp_)
+assert sp.expand(8 * pp_ + 4 * (-6 * pp_) - 2).has(pp_)
 print('우회로 확인')
 
 # ---- 빼 보기
 def abl(cn, m_): print(f'ABLATION S2 {cn}: {m_}')
 allf = solve_family(8, -1, c3, None)
-assert len(allf) == 3
+assert len(allf) == 2
 abl("'최고차항의 계수가 음수'", f'필요(빼면 함수 {len(allf)}개, f(2) 값 {len({v.subs(x, 2) for v in allf})}가지)')
 # f(0)=0 빼기: f(x)=f0(x)+c 꼴로 c를 바꿔도 다른 조건을 만족시키는 예가 생기는지 — f=-x^3+6x^2-x+c는 개수 조건이 깨지므로 일반 꼴로 확인
-# f(0)=0 없이: f-8x=P(x-s1)^2(x-u1), f+x=P(x-s2)^2(x-u2), f'(2)=11 을 P=-2에서 수치로 푼 예
+# f(0)=0 없이: f-8x=P(x-s1)^2(x-u1), f+x=P(x-s2)^2(x-u2), f'(1)=f'(3) 을 P=-2에서 수치로 푼 예
 P_, s1_, u1_, s2_, u2_ = sp.symbols('P_ s1_ u1_ s2_ u2_')
 Fx = -2 * (x - s1_)**2 * (x - u1_) + 8 * x; Gx = -2 * (x - s2_)**2 * (x - u2_) - x
-eqs_ = [sp.expand(Fx - Gx).coeff(x, k) for k in range(3)] + [sp.diff(Fx, x).subs(x, 2) - 11]
-sv = sp.nsolve(eqs_, [s1_, u1_, s2_, u2_], [2.42, 0.02, 0.16, 4.55], tol=1e-30, prec=40)
+eqs_ = [sp.expand(Fx - Gx).coeff(x, k) for k in range(3)] + [c3(Fx)]
+sv = sp.nsolve(eqs_, [s1_, u1_, s2_, u2_], [2.938, 0.123, 0.457, 5.086], tol=1e-30, prec=40)
 ex = sp.expand(Fx.subs({s1_: sv[0], u1_: sv[1]}))
 assert abs(sv[0] - sv[1]) > 1 and abs(sv[2] - sv[3]) > 1                       # 접점과 다른 교점이 따로 → 실근 각 2개
 assert all(abs(cf) < 1e-25 for cf in sp.Poly(sp.expand(ex - Gx.subs({s2_: sv[2], u2_: sv[3]})), x).all_coeffs())
-assert abs(sp.diff(ex, x).subs(x, 2) - 11) < 1e-25 and abs(ex.subs(x, 0)) > 0.1 and abs(ex.subs(x, 2) - 14) > 1
+assert abs(c3(ex)) < 1e-25 and abs(ex.subs(x, 0)) > 0.1 and abs(ex.subs(x, 2) - 14) > 1
 abl("'f(0)=0'", f'필요(빼면 최고차항 -2인 f(f(0)≈{float(ex.subs(x, 0)):.4f})도 만족, f(2)≈{float(ex.subs(x, 2)):.4f})')
-fam = {v: solve_family(8, -1, lambda f_, v=v: sp.diff(f_, x).subs(x, 2) - v, 'neg') for v in (10, 11, 12)}
-assert len(fam[11]) == 1 and len(fam[10]) == 2 and len(fam[12]) == 0
-abl("'f'(2)=11'", '필요(빼면 p 미정 — 값이 10이면 함수 둘, 12이면 없음: 11은 f\'의 최댓값이라 완전제곱으로 하나)')
+fam = {v: solve_family(8, -1, lambda f_, v=v: sp.diff(f_, x).subs(x, 1) - sp.diff(f_, x).subs(x, v), 'neg') for v in (2, 3, 5)}
+assert all(len(fv) == 1 for fv in fam.values()) and len({fv[0].subs(x, 2) for fv in fam.values()}) == 3
+abl("'f'(1)=f'(3)'", '필요(빼면 p 미정 — 축을 바꾸면 f(2)가 달라짐)')
 # 개수 조건 하나 빼기: (가)만 / (나)만
 def one_cond(k):
     f_ = x * (p * x**2 + q * x + r); out = set()
     for pv in (-1, -2, -R(1, 2)):
         for c_ in 'od':
-            eqs = [(r - k) if c_ == 'o' else (q**2 - 4 * p * (r - k)), sp.diff(f_, x).subs(x, 2) - 11]
+            eqs = [(r - k) if c_ == 'o' else (q**2 - 4 * p * (r - k)), c3(f_)]
             for s in sp.solve([e.subs(p, pv) for e in eqs], [q, r], dict=True):
                 fv = f_.subs(p, pv).subs(s)
                 if fv.free_symbols - {x}: continue
@@ -175,7 +176,7 @@ assert '학교식_예외' in S2['note'] and '18회' in S2['note'] and '4회' in 
 for fn in os.listdir('/home/user/Finale/output/N제'):
     if fn.endswith('.md'):
         t_ = open(os.path.join('/home/user/Finale/output/N제', fn)).read()
-        assert 'f(x)-8x=0' not in t_ and "f'(2)=11" not in t_, fn
+        assert not ('f(x)-8x=0' in t_ and "f'(1)=f'(3)" in t_), fn
 B = '/home/user/Finale/output/build/기말'
 for r_ in sorted(os.listdir(B)):
     pd = os.path.join(B, r_, 'parts')
@@ -183,7 +184,7 @@ for r_ in sorted(os.listdir(B)):
     for fn in os.listdir(pd):
         if fn.endswith('.py') and not fn.startswith('verify'):
             t_ = open(os.path.join(pd, fn)).read()
-            assert not ('f(x)-8x=0' in t_ and "f'(2)=11" in t_), (r_, fn)
+            assert not ('f(x)-8x=0' in t_ and "f'(1)=f'(3)" in t_), (r_, fn)
 # 같은 회차: 실근·교점 소재는 13번과 S2 둘까지
 cnt = []
 for fn in sorted(os.listdir(HERE)):
