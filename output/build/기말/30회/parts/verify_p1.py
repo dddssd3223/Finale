@@ -8,7 +8,7 @@ ns = {}
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), encoding='utf-8') as fh:
     exec(fh.read(), ns)
 IT = ns['ITEMS']
-WANT = {1: 3, 2: 5, 3: 1, 4: 4}            # 분담표 ③ ⑤ ① ④
+WANT = {1: 5, 2: 5, 3: 1, 4: 4}            # 분담표 ⑤ ⑤ ① ④
 KEY = {1: ('I51', 'I51 후보_순위 4'), 2: ('M18', 'M18 후보_순위 4'), 3: ('I1', 'I1 학교식_예상 1'), 4: ('M4', '자체 (가장 가까운 M4)')}
 assert sorted(IT) == [1, 2, 3, 4]
 for no, it in IT.items():
@@ -64,7 +64,7 @@ print('원문 풀이 OK (I51=2, M18=12, I1=8, M4=9)')
 # ===== 1번 =====
 e1 = integrate(3*x**2 + k*x, (x, 0, 2)); assert sp.expand(e1 - (8 + 2*k)) == 0
 s1 = solve(e1, k); assert s1 == [-4]                                                                # 유일
-w1 = solve(8 + (k*x**2).subs(x, 2), k); assert w1 == [-2]                                           # kx의 적분을 kx^2으로
+w1 = solve(12 + 2*k, k); assert w1 == [-6]                                                         # 위끝 피적분함수 값 0으로 착각
 chk(1, s1[0], w1, 1)
 print('ABLATION 1 위끝 2: 필요(다른 값이면 k가 달라짐)')
 print('ABLATION 1 정적분의 값 0: 필요(빼면 k가 정해지지 않음)')
