@@ -9,7 +9,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py'), enc
     exec(fh.read(), ns)
 IT = ns['ITEMS']
 WANT = {5: 2, 6: 4, 7: 3, 8: 1}            # 분담표 ② ④ ③ ①
-KEY = {5: ('I11', 'I11 학교식_예상 1'), 6: ('D19', 'D19 후보_순위 3'), 7: ('J35', 'J35 후보_순위 1'), 8: ('I21', 'I21 조작_보강 1')}
+KEY = {5: ('I11', 'I11 학교식_예상 2'), 6: ('D19', 'D19 후보_순위 3'), 7: ('J35', 'J35 후보_순위 1'), 8: ('I21', 'I21 조작_보강 1')}
 assert sorted(IT) == [5, 6, 7, 8]
 def text(n): return IT[n]['body'] + ''.join(v for _, v in IT[n].get('cond', []))
 for no, it in IT.items():
@@ -52,27 +52,26 @@ def chk(no, val, wrongs, step):
     print(f'{no}번: 계산 {val}, 선지 {ch[IT[no]["ans"] - 1]} (위치 {IT[no]["ans"]}), 공차 {dd}, 오답 {ws} {"OK" if good else "FAIL"}')
     assert good
 
-# ===== 5번 (식은 원문과 같음) =====
-# 미분하면 f'·(2f - 1 - (x^3-2x)) = 0. f'은 0이 아닌 다항식 → 2f - 1 = x^3 - 2x
-f5 = (x**3 - 2*x + 1)/2
-lhs = integrate(((t**3 - 2*t)*diff(f5, x).subs(x, t)), (t, 1, x))
-assert expand(lhs - (f5**2 - f5)) == 0                                                              # 원래 식을 항등적으로 만족(아래끝 확인 포함)
-assert f5.subs(x, 1) == 0
-assert f5.subs(x, 1) + diff(f5, x).subs(x, 1) == Rational(1, 2)                                     # 원문 I11 = 1/2
-# 유일성: 비상수 다항함수 해는 차수별 미정계수로도 이것뿐(1~4차 전수)
-for deg in range(1, 5):
-    cs = symbols(f'c0:{deg + 1}', real=True)
-    fg = sum(cs[i]*x**i for i in range(deg + 1))
-    eq = expand(integrate((t**3 - 2*t)*diff(fg, x).subs(x, t), (t, 1, x)) - (fg**2 - fg))
-    sols = solve(Poly(eq, x).all_coeffs(), cs, dict=True)
-    non = [s for s in sols if expand(diff(fg.subs(s), x)) != 0]
-    assert all(expand(fg.subs(s) - f5) == 0 for s in non), (deg, non)
-    assert (len(non) == 1) == (deg >= 3), (deg, non)
-val5 = f5.subs(x, 3); assert val5 == 11
-w5 = ((x**3 - 2*x - 1)/2).subs(x, 3); assert w5 == 10                                               # 1을 옮길 때 부호 실수
+# ===== 5번 (2판) =====
+# 원문 I11: f=(x^3-2x+1)/2 → f(1)+f'(1)=1/2
+fo = (x**3 - 2*x + 1)/2
+assert expand(integrate((t**3 - 2*t)*diff(fo, x).subs(x, t), (t, 1, x)) - (fo**2 - fo)) == 0
+assert fo.subs(x, 1) + diff(fo, x).subs(x, 1) == Rational(1, 2)
+a = symbols('a', real=True)
+R5 = x**3 - 2*x**2 + a*x
+a5 = solve(R5.subs(x, 1), a); assert a5 == [1]                                                      # 아래끝 x=1 대입, a 유일
+f5 = diff(R5, x); assert f5 == 3*x**2 - 4*x + a
+f5v = f5.subs(a, 1)
+assert expand(integrate(f5v.subs(x, t), (t, 1, x)) - R5.subs(a, 1)) == 0                            # 원래 식을 항등적으로 만족
+for aa in (0, 2, -1):                                                                               # 다른 a면 등식이 성립하지 않음
+    assert expand(integrate(f5.subs({a: aa, x: t}), (t, 1, x)) - R5.subs(a, aa)) != 0
+val5 = f5v.subs(x, 2); assert val5 == 5
+w5 = (3*x**2 - 4*x).subs(x, 2); assert w5 == 4                                                      # ax를 상수처럼 미분
 chk(5, val5, [w5], 1)
-print("ABLATION 5 '상수함수가 아닌': 필요(빼면 f=0, f=1도 해라서 f(3)이 0, 1, 11)")
+assert f5.subs(x, 2).has(a)
+print('ABLATION 5 아래끝 1(x=1 대입): 필요(쓰지 않으면 f(2)=4+a로 a가 남음)')
 print('ABLATION 5 정적분 등식: 필요(빼면 f가 정해지지 않음)')
+assert IT[5]['effect'] == '쉬워짐'
 
 # ===== 6번 =====
 f6 = x**3 - 3*x**2 - 9*x + k

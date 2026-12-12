@@ -31,7 +31,7 @@ for no, it in IT.items():
     assert len(set(it['choices'])) == 5
 # 소재 글자(본문): 수직선 운동 2번 하나, 극값 3번 하나, 최대·최소 4번 하나
 assert [n for n in IT if '수직선' in IT[n]['body'] or '속도' in IT[n]['body']] == [2]
-assert [n for n in IT if '극' in IT[n]['body']] == [3]
+assert [n for n in IT if '극' in IT[n]['body']] == []
 assert [n for n in IT if '최댓값' in IT[n]['body']] == [4]
 
 def num(v): return sp.Integer(v.strip())
@@ -82,18 +82,14 @@ print('ABLATION 2 다시 원점을 지나는 순간: 필요(빼면 시각이 정
 print('ABLATION 2 t≥0: 필요(빼면 t=-1도 후보, 가속도 -8)')
 
 # ===== 3번 =====
-f3 = integrate(12*x**2 - 4*c*x, x) + C
-C3 = solve(f3.subs(x, 0) - 5, C); assert C3 == [5]
-c3 = solve(f3.subs(C, 5).subs(x, 1) - c, c); assert c3 == [3]                                       # 자기참조: 유일
-F3 = f3.subs({C: 5, c: 3}); fp = diff(F3, x)
-assert factor(fp) == 12*x*(x - 1)
-crit = solve(fp, x); assert crit == [0, 1]
-assert diff(fp, x).subs(x, 1) > 0 and diff(fp, x).subs(x, 0) < 0                                    # x=1 극소, x=0 극대
-val3 = F3.subs(x, 1); assert val3 == 3
-w3 = F3.subs(x, 0); assert w3 == 5                                                                  # 극댓값을 답함
+f3 = integrate(6*x**2 - 2*x, x) + C
+C3 = solve(f3.subs(x, 0) - 4, C); assert C3 == [4]                                                  # 유일
+val3 = f3.subs(C, 4).subs(x, 2); assert val3 == 16
+assert 4 + integrate(6*x**2 - 2*x, (x, 0, 2)) == 16                                                 # 정적분으로 다시 계산
+w3 = (6*x**2 - 2*x).subs(x, 2); assert w3 == 20                                                     # f'(2)를 답함
+assert 8 not in [num(c_) for c_ in IT[3]['choices']]                                                # 원문 답은 선지 밖
 chk(3, val3, [w3], 1)
-print('ABLATION 3 f(0)=5: 필요(빼면 f(1)=(4+C)/3이 정해지지 않음)')
-print('ABLATION 3 f(1) 자기참조: 필요(계수가 정해지지 않으면 극소점을 모름)')
+print('ABLATION 3 f(0)=4: 필요(빼면 적분상수가 정해지지 않음)')
 
 # ===== 4번 =====
 f4 = x**3 - 3*x + a
