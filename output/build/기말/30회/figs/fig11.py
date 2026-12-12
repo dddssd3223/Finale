@@ -13,7 +13,7 @@ K.curve(ax, F, -0.3, 5.5)
 K.curve(ax, G, 0.38, 5.75)
 K.dash(ax, [3, 3], [0.0, 30.0])
 K.rich(ax, 3.0, -1.2, [('x=k', 0)], 'center', 'top', size=9)
-K.rich(ax, 4.8, 33.5, [('y=x', 0), ('3', 1), ('-6x', 0), ('2', 1), ('+11x-2', 0)], 'right', 'bottom', size=8)
+K.rich(ax, 5.0, 34.5, [('y=x', 0), ('3', 1), ('-6x', 0), ('2', 1), ('+11x-2', 0)], 'right', 'bottom', size=8)
 K.rich(ax, 6.0, 36.0, [('y=x', 0), ('3', 1), ('-9x', 0), ('2', 1), ('+29x-17', 0)], 'left', 'center', size=8)
 K.save(fig, out)
 if len(sys.argv) <= 1:
