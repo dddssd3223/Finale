@@ -7,14 +7,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'parts', 'fig_11.svg')
 F = lambda x: x**3 - 6 * x**2 + 11 * x - 2
 G = lambda x: x**3 - 9 * x**2 + 29 * x - 17
-fig, ax = K.new((-1.2, 7.6), (-9.0, 44.0), size=(2.6, 2.3), dx=0.1, dy=0.1)
+fig, ax = K.new((-1.2, 9.6), (-9.0, 46.0), size=(2.6, 2.3), dx=0.1, dy=0.1)
 K.shade(ax, F, 1, 5, G)
-K.curve(ax, F, -0.3, 5.62)
+K.curve(ax, F, -0.3, 5.5)
 K.curve(ax, G, 0.38, 5.75)
 K.dash(ax, [3, 3], [0.0, 30.0])
 K.rich(ax, 3.0, -1.2, [('x=k', 0)], 'center', 'top', size=9)
-K.rich(ax, 5.55, 41.5, [('y=x', 0), ('3', 1), ('-6x', 0), ('2', 1), ('+11x-2', 0)], 'right', 'bottom', size=8)
-K.rich(ax, 3.55, 12.5, [('y=x', 0), ('3', 1), ('-9x', 0), ('2', 1), ('+29x-17', 0)], 'left', 'center', size=8)
+K.rich(ax, 4.8, 33.5, [('y=x', 0), ('3', 1), ('-6x', 0), ('2', 1), ('+11x-2', 0)], 'right', 'bottom', size=8)
+K.rich(ax, 6.0, 36.0, [('y=x', 0), ('3', 1), ('-9x', 0), ('2', 1), ('+29x-17', 0)], 'left', 'center', size=8)
 K.save(fig, out)
 if len(sys.argv) <= 1:
     shutil.copyfile(out, os.path.join(HERE, '..', 'fig_11.svg'))
