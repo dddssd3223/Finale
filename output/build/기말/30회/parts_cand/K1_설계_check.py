@@ -1,48 +1,51 @@
-# K1 설계 2안 확인 (스크래치). f의 최고차항 계수 1/4, f'=(x-s)^2(x-t) [(가)]
-# (나) x>=1에서 f'(x)>=f'(1), f'(1)=-4   (다) [1,3]에서 감소   묻는 값: f가 극소인 x (=t)
-import sympy as sp, itertools
+# -*- coding: utf-8 -*-
+# K1 설계 3안(최종) 스크래치 확인.  f: 최고차항 계수 1/4인 사차함수, f'=(x-s)^2(x-t)  [(가) 서로 다른 두 실근, f'(2)=0]
+# (나) x<1이면 f'(x)<-4, x>1이면 f'(x)>-4.   묻는 값 f'(5)
+import sympy as sp
 x,s,t=sp.symbols('x s t',real=True)
 g=(x-s)**2*(x-t)
-def conds(s0,t0):
-    gg=sp.lambdify(x,g.subs({s:s0,t:t0}))
-    v1=gg(1.0)
-    xs=[1+k*0.01 for k in range(0,1500)]
-    na=all(gg(u)>=v1-1e-9 for u in xs)            # (나) 부등식(먼 쪽은 증가라 15까지면 충분)
-    da=all(gg(1+k*0.01)<=1e-9 for k in range(0,201))  # (다)
-    return na,da
-# 1) f'(1)=-4 곡선 위 전수: s를 매개로 t=1+4/(1-s)^2
-sols=[]
-for k in range(-4000,4001):
-    s0=k/200
-    if abs(s0-1)<1e-9: continue
-    t0=1+4/(1-s0)**2
-    if abs(s0-t0)<1e-9: continue
-    na,da=conds(s0,t0)
-    if na and da: sols.append((s0,t0))
-print('(가)(나)(다) 격자 해:',sols); assert sols==[(2.0,5.0)]
-# 2) 정확한 풀이 경로: t-s=3, 1=s-1
-S=sp.solve([sp.Eq(g.subs(x,1),-4),sp.Eq(t-s,3)],[s,t]); print('t-s=3 & f\'(1)=-4:',S)
-# 3) 조건별 후보 / 빼 보기
-na_only=[(k/200,1+4/(1-k/200)**2) for k in range(-4000,4001) if abs(k/200-1)>1e-9 and conds(k/200,1+4/(1-k/200)**2)[0]]
-ts=sorted(set(round(b,2) for a,b in na_only)); print('(다) 빼면 t 범위:',ts[0],'~',ts[-1],'개수',len(ts))
-da_only=[(k/200,1+4/(1-k/200)**2) for k in range(-4000,4001) if abs(k/200-1)>1e-9 and conds(k/200,1+4/(1-k/200)**2)[1]]
-ts=sorted(set(round(b,2) for a,b in da_only)); print('(나) 부등식 빼면 t 범위:',ts[0],'~',ts[-1],'개수',len(ts))
-# (가) 빼면: f'=(x-1)^2(x-1+c)-4, c=-2 도 (나)(다) 만족
-h=lambda u,c:(u-1)**2*(u-1+c)-4
-print('(가) 빼면 c=-2:', all(h(1+k*0.01,-2)>=-4-1e-9 for k in range(1500)) , all(h(1+k*0.01,-2)<=0 for k in range(201)))
-# 4) 짐작 표
-G={'첫 갈래: x=1이 f\'의 극소점(f\'=(x+1)^2(x-2))':2,'f\'이 극소인 x를 답함(x=4)':4,'구간 끝 등호 t=3':3,'정류점이 구간 끝 s=3, t=s+3':6,
-   '원문 경계 함수 x(x-3)^2 을 1만큼 옮김 (x-1)(x-4)^2 → 극소 x=1':1,'대칭: [1,3]의 가운데 2':2,'큰 쪽 찍기':6,'(나)를 f\'의 극솟값 -4로만 읽고 방향 반대(s>t) → 무리수':None}
-for k,v in G.items():
-    print('짐작',k,'->',v, '정답과 다름' if v!=5 else '!!정답'); assert v!=5
-# 선지 역대입: t=T 에서 (가)(나)(다) 가능한 s
-for T in range(2,7):
-    ok=[]
-    for s0 in sp.solve(sp.Eq(g.subs({t:T,x:1}),-4),s):
-        s0=float(s0); na,da=conds(s0,T); ok.append((round(s0,3),na,da))
-    print('역대입 t=',T,ok)
-# 첫 갈래 후보가 (가)(나)는 만족하고 (다)만 어김
-print('첫 갈래 (s,t)=(-1,2):',conds(-1,2))
-# 가까운 식 대조: D36 a>=9/2 (x^2-6x+2a>=0), D47 꼭짓점, 29회14 — 이 문항 f'=(x-2)^2(x-5)=x^3-9x^2+24x-20
-print(sp.expand(g.subs({s:2,t:5})))
-print('OK')
+def nb(gg):                       # (나): f'+4 = (x-1)*q(x), q(x)>0 (모든 x)
+    q,r=sp.div(sp.expand(gg+4),x-1,x)
+    if r!=0: return False,None
+    a,b,c=sp.Poly(q,x).all_coeffs()
+    return bool(sp.simplify(b*b-4*a*c)<0), sp.factor(gg+4)
+# 1) 후보 전수: 2가 정류점(s=2)이거나 극소점(t=2), 연속성에서 f'(1)=-4
+cand=[]
+for sub in ({s:2},{t:2}):
+    e=g.subs(sub); v=list(e.free_symbols-{x})[0]
+    for r in sp.solve(sp.Eq(e.subs(x,1),-4),v):
+        if r.is_real and r!=2:
+            gg=e.subs(v,r); ok,fac=nb(gg); cand.append((sp.factor(gg),ok)); print(sp.factor(gg),'| f\'+4 =',fac,'| (나):',ok,'| f\'(5) =',gg.subs(x,5))
+ans=[c for c in cand if c[1]]; assert len(cand)==3 and len(ans)==1
+F=sp.expand((x-3)**2*(x-2)); assert sp.expand(ans[0][0]-F)==0 and F.subs(x,5)==12
+# 2) (나)를 수치로 직접(격자) 확인: 세 후보
+for gg in [(x+1)**2*(x-2),(x-3)**2*(x-2),(x-2)**2*(x-5)]:
+    f=sp.lambdify(x,gg); L=all(f(1-k*0.01)<-4 for k in range(1,3000)); R=all(f(1+k*0.01)>-4 for k in range(1,3000)); print(gg,'x<1:',L,'x>1:',R)
+# 3) 빼 보기
+print('ABLATION (나) 없음: f\'(1)도 정해지지 않음 → 필요')
+print('ABLATION f\'(2)=0 없음: 예 (x-4)^2(x-2.2...)류 무수히 많음 →', nb((x-5)**2*(x-sp.Rational(5,4)))[0],'(s=5,t=5/4도 (나) 만족) → 필요')
+print('ABLATION 서로 다른 두 실근 없음: f\'=(x-2)(x^2+ux+v) 꼴 무수히 많음 →', nb(sp.expand((x-2)*(x**2-2*x+5))) [0],'((x-2)(x^2-2x+5): f\'(1)=-4, (나) 만족) → 필요')
+print('ABLATION (나)의 부등호를 ≤,≥로: 세 후보 모두 남음(값 12, 108, 0) → 엄격한 부등호가 일함')
+# 4) 짐작 표 (값 ≠ 12 이어야 함)
+G=[('첫 갈래: x=2 극소 + "f\'의 극솟값 -4"(x=1이 f\'의 극소점)',((x+1)**2*(x-2)).subs(x,5)),
+   ('2를 극값 아닌 정류점으로(둘째 갈래), f\'(1)=-4',((x-2)**2*(x-5)).subs(x,5)),
+   ('원문 경계 함수 x(x-3)^2 을 1 옮김 (x-1)(x-4)^2',((x-1)*(x-4)**2).subs(x,5)),
+   ('원문 경계 함수의 거울상 (x-1)^2(x-4) (x=1을 정류점으로 봄)',((x-1)**2*(x-4)).subs(x,5)),
+   ('정수 짐작: 근 1, 2 → (x-1)^2(x-2)',((x-1)**2*(x-2)).subs(x,5)),
+   ('정수 짐작: 근 1, 2 → (x-2)^2(x-1)',((x-2)**2*(x-1)).subs(x,5)),
+   ('경계 등호 동시: f\'(x)+4=(x-1)^3 (판별식 0과 x=1 중근)',((x-1)**3-4).subs(x,5)),
+   ('대칭: 2에 대해 1의 대칭점 3을 다른 근으로, 정류점은 2: (x-2)^2(x-3)',((x-2)**2*(x-3)).subs(x,5)),
+   ('큰 쪽 찍기: 가장 큰 선지',16)]
+for n,v in G: print('짐작',n,'->',v); assert v!=12
+print("주의(약점): '다른 근 3, 정류점 3'을 함께 짐작하면 (x-3)^2(x-2) = 정답 함수")
+# 5) 선지 역대입: f'(5)=c, f'(2)=0 → 후보
+for c in (0,4,8,12,16):
+    L=[]
+    for sub in ({s:2},{t:2}):
+        e=g.subs(sub); v=list(e.free_symbols-{x})[0]
+        for r in sp.solve(sp.Eq(e.subs(x,5),c),v):
+            if r.is_real and r!=2: gg=e.subs(v,r); L.append((sp.factor(gg),gg.subs(x,1),nb(gg)[0]))
+    print('역대입',c,L)
+# 6) 가까운 식 대조: D36 x^2-6x+2a>=0, N제 04-201 (1+3p/2)^2=4, D46 x^3(x-2) — 이 문항의 식 f'+4=(x-1)(x^2-7x+14)
+print(sp.factor(F+4), sp.expand(F))
+print('ALL OK')
