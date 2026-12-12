@@ -11,8 +11,8 @@ SRC = open(os.path.join(HERE, 'p4.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
 WANT = {13: 3, 14: 1, 15: 3, 16: 2}  # 13번은 4판에서 ⑤ → ③(진행자 허용)
-DBREF = {13: 'M10 후보_순위 2', 14: 'J62 학교식_예상 2', 15: 'M59 후보_순위 5', 16: 'D72 결합 2'}
-KEYS = {13: 'M10', 14: 'J62', 15: 'M59', 16: 'D72'}
+DBREF = {13: 'D20 후보_순위 2', 14: 'J62 학교식_예상 2', 15: 'M59 후보_순위 5', 16: 'D72 결합 2'}
+KEYS = {13: 'D20', 14: 'J62', 15: 'M59', 16: 'D72'}
 OKS = []
 
 def ok(cond, msg):
@@ -58,40 +58,28 @@ ok(sum('begin{cases}' in text(IT[n_]) for n_ in IT) == 1 and 'begin{cases}' in t
 ok(not any('fig_' in text(IT[n_]) for n_ in IT), '그림 없음')
 
 # =====================================================================
-# 13번 (M10): f=x⁴+a, g=(4/3)x³+4x²−5/3, h'=f−g. h가 극값을 갖는 x의 개수가 2인 자연수 a의 개수
+# 13번 (D20): f=x³−3(a+1)x²+3a(a+2)x+8, 극댓값 28 → 극솟값
 # =====================================================================
-g13 = R(4, 3) * x**3 + 4 * x**2 - R(5, 3)
-k13 = g13 - x**4
-ok("f(x)=x^4+a" in IT[13]['body'] and r"\dfrac43x^3+4x^2-\dfrac53" in IT[13]['body'] and "h'(x)=f(x)-g(x)" in IT[13]['body'], '13번 본문의 두 함수와 h′ 식')
-ok(expand(diff(k13, x) + 4 * x * (x - 2) * (x + 1)) == 0, "13번 k′(x)=−4x(x+1)(x−2)")
-ok([k13.subs(x, p_) for p_ in (-1, 0, 2)] == [0, -R(5, 3), 9], '13번 k(−1)=0, k(0)=−5/3, k(2)=9')
-def next13(av, kk=k13):
-    """h′(x)=a−k(x)의 부호가 바뀌는 실수 x의 개수(홀수 겹근만 셈)"""
-    return sum(1 for r_, mu in sp.real_roots(Poly(av - kk, x), multiple=False) if mu % 2 == 1)
-def nroot13(av, kk=k13):
-    return len(sp.real_roots(Poly(av - kk, x), multiple=False))
-tab = {av: next13(av) for av in range(1, 41)}
-ok(all(tab[av] == 2 for av in range(1, 9)) and all(tab[av] == 0 for av in range(9, 41)), '13번 a=1…40 전수: 극값의 개수 2(a=1…8), 0(a≥9)')
-ok(sp.simplify(sp.maximum(k13, x, sp.S.Reals) - 9) == 0, '13번 k의 최댓값 9 → a>9이면 h′>0이라 극값 없음')
-ans13 = sum(1 for av in tab if tab[av] == 2)
-ok(ans13 == 8, f'13번 정답 {ans13}')
-ok(nroot13(9) == 1 and next13(9) == 0, '13번 경계 a=9: h′(x)=0인 x는 2 하나지만 부호가 바뀌지 않아 극값 없음')
-chk(13, R(8), 1)
-w9 = sum(1 for av in tab if nroot13(av) >= 1); w10 = sum(1 for av in range(1, 41) if av < R(32, 3))
-ok(w9 == 9 and w10 == 10 and (k13 + R(5, 3)).subs(x, 2) == R(32, 3) and all(s_ in IT[13]['choices'] for s_ in ('9', '10')), '13번 오답 9(a=9 포함)·10(상수항을 빠뜨린 32/3)')
+f13 = x**3 - 3 * (a + 1) * x**2 + 3 * a * (a + 2) * x + 8
+ok(r"f(x)=x^3-3(a+1)x^2+3a(a+2)x+8" in IT[13]['body'] and r"극댓값이 \(28\)" in IT[13]['body'] and '극솟값은?' in IT[13]['body'], '13번 본문 식')
+ok(expand(diff(f13, x) - 3 * (x - a) * (x - a - 2)) == 0, "13번 f′(x)=3(x−a)(x−a−2) → x=a 극대, x=a+2 극소")
+ok(expand(f13.subs(x, a) - (a**3 + 3 * a**2 + 8)) == 0 and expand(f13.subs(x, a) - f13.subs(x, a + 2)) == 4, '13번 극댓값 f(a)=a³+3a²+8, 극댓값−극솟값=4')
+ra = sp.real_roots(Poly(a**3 + 3 * a**2 + 8 - 28, a))
+ok(ra == [2] and expand((a - 2) * (a**2 + 5 * a + 10) - (a**3 + 3 * a**2 - 20)) == 0 and sp.discriminant(a**2 + 5 * a + 10, a) < 0, '13번 a³+3a²−20=(a−2)(a²+5a+10), 실수 a=2 하나')
+ans13 = f13.subs({a: 2, x: 4})
+ok(ans13 == 24 and f13.subs({a: 2, x: 2}) == 28, '13번 극솟값 f(4)=24(극댓값 f(2)=28)')
+chk(13, R(24), 2)
+ok(f13.subs({a: 2, x: 3}) == 26 and 28 - 8 == 20 and all(s_ in IT[13]['choices'] for s_ in ('26', '20')), '13번 오답 26(극소점을 a+1로)·20(차를 8로)')
 # 빼 보기
-ablation(13, "g의 상수항 −5/3", sum(1 for av in range(1, 41) if next13(av, R(4, 3) * x**3 + 4 * x**2 + R(4, 3) - x**4) == 2) != 8, '상수항이 4/3이면 개수가 10으로 바뀜')
-ablation(13, "개수 2", sum(1 for av in tab if tab[av] == 0) > 8, '개수 0이면 a가 끝없이 많음')
-ablation(13, "자연수", next13(-1) == 4 and next13(-5) == 2, '자연수가 아니면 a≤0 쪽(4개·2개)이 살아 개수가 정해지지 않음')
-ablation(13, "h′=f−g(부호가 바뀌는 곳만 극값)", w9 != ans13, 'h′=0인 x가 있는 a로 읽으면 9')
+ablation(13, '극댓값 28', len({sp.real_roots(Poly(a**3 + 3 * a**2 + 8 - v_, a))[0] for v_ in (28, 12, 62)}) == 3, '값이 없으면 a가 정해지지 않음(극솟값은 극댓값−4라 값에 따라 달라짐)')
+ablation(13, '상수항 8', sp.real_roots(Poly(a**3 + 3 * a**2 + 5 - 28, a)) != [2], '상수항이 바뀌면 a가 달라짐')
 # 우회로
-ok(ans13 not in (2, 4, 5, 3) and w9 != ans13, '13번 ①⑥ 정수 짐작·첫 갈래(h′=0인 x가 있으면 극값 → 9)는 정답 8과 다름')
-print('기록 13 ②③ 범위·구간 끝: 0<a<9의 자연수 8개 — 끝 a=9의 판정이 답을 가름')
-print('기록 13 ④⑤ 선지 소거·역대입: 선지가 개수라 역대입할 식이 없음')
+ok(ans13 not in (3, 1, 2, 8, 28) and f13.subs({a: 2, x: 3}) != ans13, '13번 ①⑥ 정수 짐작·첫 갈래(원문 간격 1 습관 → 26)는 정답 24와 다름')
+ok(sp.real_roots(Poly(a**3 + 3 * a**2 + 8 - 24, a)) != [2], '13번 ⑤ 선지 역대입: 극솟값 자리에 28을 넣는 식(극대·극소를 바꿔 읽음)은 a가 달라짐')
+print('기록 13 ②③④ 범위·구간 끝·선지 소거: 해당 없음(값 계산형). 극값의 차 4를 알면 a 없이 28−4로 바로 나옴 — 원문 D20도 같은 지름길(차 1)이 있는 꼴')
 # 원문
-ko = R(4, 3) * x**3 + 4 * x**2 - 2 - x**4
-vo = [ko.subs(x, p_) for p_ in (-1, 0, 2)]
-ok(vo == [-R(1, 3), -2, R(26, 3)] and vo[0] + vo[1] == -R(7, 3), '13번 원문 M10 정답 −7/3')
+fo13 = 2 * x**3 - 3 * (2 * a + 1) * x**2 + 6 * a * (a + 1) * x + 8
+ok(sp.real_roots(Poly(fo13.subs(x, a) - 4, a)) == [-2] and fo13.subs({a: -2, x: -1}) == 3, '13번 원문 D20 정답 3')
 
 # =====================================================================
 # 14번 (J62): f=4x³+mx, k<0, 모든 c에 대하여 ∫₀ᶜf−∫ₖᶜf=4, ∫ₖᶜf+∫_c^{2k}f=204 → ∫_{k−1}^{k+1}f
