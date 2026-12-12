@@ -1,0 +1,26 @@
+{
+ "round": "21회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "21회-17": {
+   "hash": "c645c1fdac3d",
+   "bunseok": false,
+   "key": "J44"
+  },
+  "21회-18": {
+   "hash": "ae9de8f90998",
+   "bunseok": false,
+   "key": "M35"
+  }
+ }
+}
