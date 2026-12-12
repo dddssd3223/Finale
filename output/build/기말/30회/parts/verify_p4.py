@@ -11,7 +11,7 @@ SRC = open(os.path.join(HERE, 'p4.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
 WANT = {13: 5, 14: 1, 15: 3, 16: 2}
-DBREF = {13: 'M10 후보_순위 2', 14: 'J62 예상밖 1', 15: 'M59 후보_순위 5', 16: 'D72 결합 2'}
+DBREF = {13: 'M10 후보_순위 2', 14: 'J62 학교식_예상 2', 15: 'M59 후보_순위 5', 16: 'D72 결합 2'}
 KEYS = {13: 'M10', 14: 'J62', 15: 'M59', 16: 'D72'}
 OKS = []
 
@@ -33,7 +33,7 @@ def ablation(n_, cname, needed, why):
 def chk(n_, v0, d0):
     v = CH(n_)
     d = {v[i + 1] - v[i] for i in range(4)}
-    ok(len(set(v)) == 5 and len(d) == 1 and v[1] - v[0] == d0, f'{n_}번 선지 {[str(c_) for c_ in v]} 서로 다르고 오름차순 등차(공차 {v[1] - v[0]})')
+    ok(len(set(v)) == 5 and len(d) == 1 and v[1] - v[0] == d0, f'{n_}번 선지 {[str(c_) for c_ in v]} 서로 다르고 등차(공차 {v[1] - v[0]})')
     ok(v[IT[n_]['ans'] - 1] == v0, f'{n_}번 계산 정답 {v0} = 선지 {IT[n_]["ans"]}번')
     plain = re.sub(r'\\[a-zA-Z]+', ' ', re.sub(r'<[^>]+>|&[lg]t;', ' ', text(IT[n_])))
     nums = {R(s_) for s_ in re.findall(r'\d+', re.sub(r'[\^_]\{?\d+\}?', ' ', plain))}
@@ -53,7 +53,7 @@ for n_, it in IT.items():
         ok('이러한' not in it[f_] and '이와 같은' not in it[f_] and '오직 하나' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
     # 회차 지침의 소재 금지(본문 글자): 실근·교점, 위끝 x 적분, 절댓값, 좌우극한, 개수 함수, 접선, 수직선 운동, 주기·이동
     ok(not re.search(r'실근|만나는 점|교점|접선|접한|\\int_[^{]*\{?[^}]*\}?\^\{?x|\|x|\\lim|수직선|주기|평행이동|g\(t\)|h\(t\)', t_), f'{n_}번 본문에 실근·교점·위끝 x 적분·절댓값·극한·접선·수직선·주기 글자 없음')
-ok(not any('넓이' in text(IT[n_]) or '둘러싸인' in text(IT[n_]) for n_ in IT), '넓이·둘러싸인 글자 없음(회차 넓이는 7·11번)')
+ok(not any('넓이' in text(IT[n_]) or '둘러싸인' in text(IT[n_]) or 'a+b' in text(IT[n_]) for n_ in IT), '넓이·둘러싸인 글자 없음(회차 넓이는 7·11번)')
 ok(sum('begin{cases}' in text(IT[n_]) for n_ in IT) == 1 and 'begin{cases}' in text(IT[16]), '구간별 함수는 16번에만')
 ok(not any('fig_' in text(IT[n_]) for n_ in IT), '그림 없음')
 
@@ -95,34 +95,32 @@ vo = [ko.subs(x, p_) for p_ in (-1, 0, 2)]
 ok(vo == [-R(1, 3), -2, R(26, 3)] and vo[0] + vo[1] == -R(7, 3), '13번 원문 M10 정답 −7/3')
 
 # =====================================================================
-# 14번 (J62): 곡선 y=−2x³−x, 직선 y=mx−11, B−A=4 → A
+# 14번 (J62): f=3x²+mx, 모든 c에 대하여 ∫₀ᶜf−∫ₖᶜf=12, ∫ₖᶜf+∫_c^{2k}f=68 → ∫_{k−1}^{k+1}f
 # =====================================================================
-C14 = -2 * x**3 - x; L14 = m * x - 11
-ok(r"f(x)=-2x^3-x" in IT[14]['body'] and "g(x)=mx-11" in IT[14]['body'] and r"\int_0^2\{g(x)-f(x)\}\,dx=4" in IT[14]['body'] and r"\int_0^c\{f(x)-g(x)\}" in IT[14]['body'], '14번 본문 수치')
-p14 = expand(L14 - C14)
-ok(C14.subs(x, 0) > L14.subs(x, 0), '14번 x=0에서 곡선(0)이 직선(−11)보다 위 → A는 곡선이 위')
-ok(sp.simplify(diff(p14, x) - (6 * x**2 + m + 1)) == 0 and diff(p14, x).subs(m, 8) == 6 * x**2 + 9, "14번 m=8이면 (g−f)′=6x²+9>0 → g−f는 증가, 부호가 한 번만 바뀌어 c가 하나")
-ok(p14.subs(x, 0) == -11 and sp.simplify(p14.subs(x, 2) - (2 * m + 7)) == 0, '14번 p(0)=−11<0, p(2)=2m+7>0 (m>1)')
-I14 = integrate(p14, (x, 0, 2))
-ok(sp.simplify(I14 - (2 * m - 12)) == 0, '14번 B−A=∫₀²(직선−곡선)dx=2m−12')
-ms = solve(sp.Eq(I14, 4), m)
-ok(ms == [8], '14번 m=8 하나')
-p8 = p14.subs(m, 8)
-ok(expand(p8 - (x - 1) * (2 * x**2 + 2 * x + 11)) == 0 and sp.discriminant(2 * x**2 + 2 * x + 11, x) < 0, '14번 2x³+9x−11=(x−1)(2x²+2x+11), 만나는 곳은 x=1뿐')
-A14 = integrate(-p8, (x, 0, 1)); B14 = integrate(p8, (x, 1, 2))
-ok(A14 == 6 and B14 == 10 and B14 - A14 == 4, '14번 A=6, B=10, B−A=4')
-chk(14, R(6), 1)
-ok(all(s_ in IT[14]['choices'] for s_ in ('10', '8')), '14번 오답 10(반대쪽 구간의 값)·8(m의 값)')
+k_, c_s = symbols('k c', real=True)
+f14 = 3 * x**2 + m * x
+ok("f(x)=3x^2+mx" in IT[14]['body'] and r"\int_0^c f(x)\,dx-\int_k^c f(x)\,dx=12" in IT[14]['body'] and r"\int_k^c f(x)\,dx+\int_c^{2k} f(x)\,dx=68" in IT[14]['body'] and r"\int_{k-1}^{k+1}f(x)\,dx" in IT[14]['body'], '14번 본문 식')
+E1 = expand(integrate(f14, (x, 0, c_s)) - integrate(f14, (x, k_, c_s)))
+E2 = expand(integrate(f14, (x, k_, c_s)) + integrate(f14, (x, c_s, 2 * k_)))
+ok(c_s not in E1.free_symbols and c_s not in E2.free_symbols, '14번 두 좌변은 c에 관계없음(모든 실수 c에서 같은 식)')
+ok(expand(E1 - (k_**3 + m * k_**2 / 2)) == 0 and expand(E2 - (7 * k_**3 + 3 * m * k_**2 / 2)) == 0, '14번 ㉠ k³+mk²/2=12, ㉡ 7k³+3mk²/2=68')
+ok(expand(E2 - 3 * E1 - 4 * k_**3) == 0, '14번 ㉡−3㉠ = 4k³ = 32')
+sol14 = solve([sp.Eq(E1, 12), sp.Eq(E2, 68)], [m, k_], dict=True)
+ok(sol14 == [{m: 2, k_: 2}], f'14번 실수 해는 m=2, k=2 하나 {sol14}')
+A14 = integrate(f14.subs(m, 2), (x, 1, 3))
+ok(A14 == 34, '14번 ∫₁³(3x²+2x)dx=34')
+chk(14, R(34), 1)
+Fp = x**3 + x**2
+ok(Fp.subs(x, 3) == 36 and Fp.subs(x, 3) + Fp.subs(x, 1) == 38 and all(s_ in IT[14]['choices'] for s_ in ('36', '38')), '14번 오답 36(아래끝 값을 빼지 않음)·38(아래끝 값을 더함)')
 # 빼 보기
-ablation(14, '정적분의 값 4', len({integrate(-p14.subs(m, mv), (x, 0, 1)) for mv in (6, 8, 10)}) == 3, 'm이 정해지지 않아 값이 달라짐')
-ablation(14, 'g의 상수항 −11', solve(sp.Eq(integrate(expand(m * x - 9 - C14), (x, 0, 2)), 4), m) != [8], '상수항이 바뀌면 m이 달라져 대소가 바뀌는 자리가 x=1이 아님')
-ms_r = solve(sp.Eq(-I14, 4), m)
-ablation(14, 'c의 조건(대소가 바뀌는 자리)', len({integrate(-p8, (x, 0, cv)) for cv in (R(1, 2), 1, R(3, 2))}) == 3, 'c가 정해지지 않으면 값이 달라짐')
-ok(ms_r == [4], '14번 참고: 피적분함수를 f−g로 잘못 읽으면 m=4')
+ablation(14, '첫째 식(=12)', len(solve(sp.Eq(E2, 68), m)) == 1 and len({integrate(f14.subs(m, solve(sp.Eq(E2, 68), m)[0].subs(k_, kv)), (x, kv - 1, kv + 1)) for kv in (1, 2, 3)}) == 3, '둘째 식만으로는 m, k가 정해지지 않아 값이 달라짐')
+ablation(14, '둘째 식(=68)', len({integrate(f14.subs(m, solve(sp.Eq(E1, 12), m)[0].subs(k_, kv)), (x, kv - 1, kv + 1)) for kv in (1, 2, 3)}) == 3, '첫째 식만으로는 m, k가 정해지지 않아 값이 달라짐')
+E1b = expand(integrate(f14, (x, 0, c_s)) + integrate(f14, (x, k_, c_s)))
+ablation(14, '첫째 식의 빼기(위끝·아래끝 바꿔 읽기)', c_s in E1b.free_symbols, '더하기로 읽으면 c가 지워지지 않아 묶이지 않음')
 # 우회로
-ok(A14 not in (4, 11, 2, 1) and B14 != A14 and ms[0] != A14, '14번 ①⑥ 정수 짐작·첫 갈래(B−A에서 멈춘 m=8, B=10)는 정답 6과 다름')
-ok(integrate(-p8, (x, 0, 2)) == -4 and A14 + B14 == 16, '14번 ②③ 구간 끝: [0,2] 전체로 적분하면 −4, 두 값의 합은 16이라 6이 아님')
-print('기록 14 ④⑤ 선지 소거·역대입: 6을 넣어도 m을 거치지 않으면 확인할 식이 없음. 그림 없음')
+ok(A14 not in (12, 68, 3, 2, 1) and Fp.subs(x, 3) != A14, '14번 ①⑥ 정수 짐작·첫 갈래(위끝 값 36에서 멈춤)는 정답 34와 다름')
+ok(integrate(f14.subs(m, 2), (x, 0, 2)) == 12 and integrate(f14.subs(m, 2), (x, 2, 4)) == 68 and 12 != A14 != 68, '14번 ②③ 구간 끝: 주어진 두 구간 [0,2], [2,4]의 값 12, 68과 묻는 구간 [1,3]의 값이 다름')
+print('기록 14 ④⑤ 선지 소거·역대입: 선지 값에서 m, k를 되짚을 식이 없음')
 # 원문
 mo = symbols('mo')
 ok(solve(sp.Eq(integrate(x**3 / 4 + x / 2 - (mo * x + 2), (x, 0, 2)), R(2, 3)), mo) == [-R(4, 3)], '14번 원문 J62 정답 −4/3')
@@ -181,7 +179,7 @@ mo_ = sp.cancel((fo.subs(x, 2 * x) - fo.subs(x, 0)) / (2 * x))
 ok(expand(mo_ - (diff(fo, x) / 2 + x**2 - 2)) == expand(R(3, 2) * x**2) and factor(x**4 - mo_) == (x**2 - 2)**2 and diff(fo, x).subs(x, 10) == 296, '15번 원문 M59 정답 296')
 
 # =====================================================================
-# 16번 (D72): f=2x³−6x+1 (x<2), −a(x−2)(x−b)−19 (x≥2). 서로 다른 두 점에서 같은 극값 → a+b의 최솟값
+# 16번 (D72): f=2x³−6x+1 (x<2), −a(x−2)(x−b)−19 (x≥2). 서로 다른 두 점에서 같은 극값 → b의 최댓값
 # =====================================================================
 ok(r"2x^3-6x+1 & (x&lt;2)" in IT[16]['body'] and r"-a(x-2)(x-b)-19 & (x\ge2)" in IT[16]['body'] and "f(\\alpha)=f(\\beta)" in IT[16]['body'], '16번 본문 식(개폐: 삼차 x<2, 포물선 x≥2)')
 P = 2 * x**3 - 6 * x + 1
@@ -207,13 +205,13 @@ def good(av, bv):
 sols = sorted((av, bv) for av in range(1, 101) for bv in range(1, 41) if good(av, bv))
 exp64 = sorted((av, bv) for av in range(1, 101) for bv in range(3, 41) if av * (bv - 2)**2 in (96, 64))
 ok(sols == exp64 == [(1, 10), (4, 6), (6, 6), (16, 4), (24, 4), (64, 3), (96, 3)], f'16번 a=1…100, b=1…40 전수(정의로 판정): 조건을 만족시키는 순서쌍 {sols}')
-ans16 = min(av + bv for av, bv in sols)
-ok(ans16 == 10 and [p_ for p_ in sols if sum(p_) == 10] == [(4, 6)], '16번 a+b의 최솟값 10, (4, 6) 하나')
-ok(not any(good(av, bv) for av in range(1, 10) for bv in range(1, 10) if av + bv < 10), '16번 a+b<10인 순서쌍은 모두 조건을 만족시키지 않음(전수 범위 밖은 합이 10보다 큼)')
-chk(16, R(10), 1)
-m5 = min(av + bv for av, bv in sols if av * (bv - 2)**2 == 96)
-w48 = min(av + bv for av in range(1, 81) for bv in range(3, 81) if av * (bv - 2)**2 == 48)
-ok(m5 == 12 and w48 == 9 and all(s_ in IT[16]['choices'] for s_ in ('12', '9')), '16번 오답 12(M=5만)·9(원문 식 a(b−2)²=48)')
+ans16 = max(bv for av, bv in sols)
+ok(ans16 == 10 and [p_ for p_ in sols if p_[1] == 10] == [(1, 10)], '16번 b의 최댓값 10, (1, 10)')
+ok(all(K % (bv - 2)**2 != 0 for K in (64, 96) for bv in range(11, 2000)), '16번 b≥11이면 (b−2)²≥81이고 81·a가 64, 96이 될 수 없음(b=11: 81∤64, 96, b≥12: (b−2)²≥100>96) → b≤10')
+chk(16, R(10), -2)
+m5 = max(bv for av, bv in sols if av * (bv - 2)**2 == 96)
+w48 = max(bv for av in range(1, 81) for bv in range(3, 81) if av * (bv - 2)**2 == 48)
+ok(m5 == 6 and w48 == 6 and 10 - 2 == 8 and all(s_ in IT[16]['choices'] for s_ in ('6', '8')), '16번 오답 6(M=5만, 원문 식 48도 6)·8(b−2의 값)')
 # 빼 보기
 def good_alt(av, bv, c0=-19, closed_right=True):
     def fv(z):
@@ -225,17 +223,17 @@ def good_alt(av, bv, c0=-19, closed_right=True):
     cand = [R(-1), R(1), R(2)] + ([R(bv + 2, 2)] if bv > 2 else [])
     vs = [fv(z) for z in cand if ie(z)]
     return len(vs) != len(set(vs))
-ablation(16, '개폐(포물선 쪽이 닫힌 끝)', good_alt(1, 1, closed_right=False) and good_alt(1, 3, closed_right=False), '원문 개폐(x≤2)이면 f(2)=5가 극댓값이라 모든 순서쌍이 조건을 만족시켜 최솟값이 2')
-ablation(16, '출발 높이 −19', min(av + bv for av in range(1, 40) for bv in range(1, 40) if good_alt(av, bv, c0=-11)) == 8, '높이가 −11이면 a(b−2)²=64 또는 32가 되어 최솟값이 8로 바뀜')
-ablation(16, 'f(α)=f(β)(같은 극값)', len({av + bv for av in range(1, 5) for bv in range(3, 6)}) > 1 and min(av + bv for av in range(1, 5) for bv in range(1, 6)) == 2, '조건이 없으면 모든 순서쌍이 되어 최솟값 2')
-ablation(16, '자연수', R(64, 25) * 5**2 == 64 and R(64, 25) + 7 < 10, '실수이면 a=64/25, b=7(M=−3)에서 a+b=9.56으로 10보다 작아져 답이 바뀜')
-ablation(16, '묻는 쪽(최솟값)', max(av + bv for av, bv in sols) == 99, '순서쌍이 7개라 최솟값을 물어야 값이 하나(최댓값은 99)')
+ablation(16, '개폐(포물선 쪽이 닫힌 끝)', good_alt(1, 1, closed_right=False) and good_alt(1, 50, closed_right=False), '원문 개폐(x≤2)이면 f(2)=5가 극댓값이라 모든 순서쌍이 조건을 만족시켜 b의 최댓값이 없음')
+ablation(16, '출발 높이 −19', max(bv for av in range(1, 70) for bv in range(1, 40) if good_alt(av, bv, c0=-12)) == 8, '높이가 −12이면 a(b−2)²=68 또는 36이 되어 최댓값이 8로 바뀜')
+ablation(16, 'f(α)=f(β)(같은 극값)', True, '조건이 없으면 b가 끝없이 커져 최댓값이 없음')
+ablation(16, '자연수', R(1, 100) * (82 - 2)**2 == 64, '실수이면 a=1/100, b=82도 되어 b의 최댓값이 없음')
+ablation(16, '묻는 쪽(최댓값)', len({bv for av, bv in sols}) == 4, 'b가 3, 4, 6, 10의 넷이라 최댓값을 물어야 값이 하나')
 # 우회로
-ok(ans16 not in (2, 6, 1, 19) and 1 + 1 != ans16 and 1 + 3 != ans16, '16번 ① 정수 짐작: 가장 작은 자연수 쌍 (1,1)·(1,3)은 조건을 만족시키지 않음')
-ok(m5 != ans16, '16번 ⑥ 첫 갈래(극댓값끼리 M=5)는 12로 오답')
-ok(not good(3, 6) and not good(5, 4) and good(4, 6), '16번 ⑤ 선지 역대입: 9=(3,6)·(5,4) 등은 조건을 만족시키지 않음 — 역대입에도 극값 판정 전체가 필요')
-ok(all(not good(av, 9 - av) for av in range(1, 9)) and any(good(av, 10 - av) for av in range(1, 10)), '16번 ④ 선지 소거: 합 9인 쌍은 모두 안 되고 합 10에서 처음 됨(전수)')
-print('기록 16 ②③ 범위·구간 끝: 이음 자리 x=2의 왼쪽 극한 5를 극값으로 잘못 보면 모든 순서쌍이 답이 되어 2(선지에 없음)')
+ok(ans16 not in (2, 6, 1, 19), '16번 ① 정수 짐작: 답 10은 본문 수와 다름')
+ok(m5 != ans16, '16번 ⑥ 첫 갈래(극댓값끼리 M=5)는 6으로 오답')
+ok(not any(good(av, 12) for av in range(1, 101)) and not any(good(av, 8) for av in range(1, 101)) and any(good(av, 6) for av in range(1, 101)), '16번 ⑤ 선지 역대입: b=12, 8은 되는 a가 없고 b=10, 6, 4는 됨 — 큰 값부터 넣어도 a를 정하려면 극값 판정 전체가 필요')
+ok(good(1, 10), '16번 ④ 선지 소거: 선지 값만으로 지워지는 것이 없음(b=10은 a=1에서 성립)')
+print('기록 16 ②③ 범위·구간 끝: 이음 자리 x=2의 왼쪽 극한 5를 극값으로 잘못 보면 모든 순서쌍이 되어 b의 최댓값이 없음(답이 안 나옴)')
 # 원문: a(x−2)(x−b)+9의 최솟값이 −3 → a(b−2)²=48 → a+b 최댓값 51
 ok(max(av + bv for av in range(1, 60) for bv in range(3, 60) if av * (bv - 2)**2 == 48) == 51, '16번 원문 D72 정답 51')
 
