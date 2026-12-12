@@ -76,7 +76,7 @@ print('ABLATION 5 정적분 등식: 필요(빼면 f가 정해지지 않음)')
 
 # ===== 6번 =====
 f6 = x**3 - 3*x**2 - 9*x + k
-assert factor(diff(f6, x)) == 3*(x - 3)*(x + 1)
+assert expand(diff(f6, x) - 3*(x - 3)*(x + 1)) == 0
 mx, mn = f6.subs(x, -1), f6.subs(x, 3); assert (mx, mn) == (k + 5, k - 27)
 assert solve(mx, k)[0] + solve(mn, k)[0] == 22                                                      # 원문 D19 = 22
 assert f6.subs(x, 4) == k - 20
@@ -101,7 +101,7 @@ A, fgen = area(1, dp); assert sp.simplify(A - dp**4/2) == 0
 assert expand(fgen - ((x - 1)**3 - dp**2*(x - 1))) == 0
 assert solve(dp**4/2 - 128, dp) == [4] and fgen.subs({dp: 4, x: 6}) == 45                           # 원문 J35 = 45
 s7 = solve(dp**4/2 - 8, dp); assert s7 == [2]                                                       # d>0에서 유일
-F7 = fgen.subs(dp, 2); assert factor(F7) == (x - 3)*(x - 1)*(x + 1)
+F7 = fgen.subs(dp, 2); assert expand(F7 - (x - 3)*(x - 1)*(x + 1)) == 0
 assert integrate(sp.Abs(F7), (x, -1, 3)) == 8
 val7 = F7.subs(x, 4); assert val7 == 15
 w7 = ((x - 1)**3 - 2*(x - 1)).subs(x, 4); assert w7 == 21                                           # d^2을 d로
