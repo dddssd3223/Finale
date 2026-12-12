@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = open(os.path.join(HERE, 'p4.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
-WANT = {13: 5, 14: 1, 15: 3, 16: 2}
+WANT = {13: 3, 14: 1, 15: 3, 16: 2}  # 13번은 4판에서 ⑤ → ③(진행자 허용)
 DBREF = {13: 'M10 후보_순위 2', 14: 'J62 학교식_예상 2', 15: 'M59 후보_순위 5', 16: 'D72 결합 2'}
 KEYS = {13: 'M10', 14: 'J62', 15: 'M59', 16: 'D72'}
 OKS = []
@@ -58,37 +58,35 @@ ok(sum('begin{cases}' in text(IT[n_]) for n_ in IT) == 1 and 'begin{cases}' in t
 ok(not any('fig_' in text(IT[n_]) for n_ in IT), '그림 없음')
 
 # =====================================================================
-# 13번 (M10): f=x⁴+a, g=(4/3)x³+4x²+4/3, h'=f−g. h가 극값을 갖는 x의 개수가 2인 자연수 a의 개수
+# 13번 (M10): f=x⁴+a, g=(4/3)x³+4x²−5/3, h'=f−g. h가 극값을 갖는 x의 개수가 2인 자연수 a의 개수
 # =====================================================================
-g13 = R(4, 3) * x**3 + 4 * x**2 + R(4, 3)
+g13 = R(4, 3) * x**3 + 4 * x**2 - R(5, 3)
 k13 = g13 - x**4
-ok("f(x)=x^4+a" in IT[13]['body'] and r"\dfrac43x^3+4x^2+\dfrac43" in IT[13]['body'] and "h'(x)=f(x)-g(x)" in IT[13]['body'], '13번 본문의 두 함수와 h′ 식')
+ok("f(x)=x^4+a" in IT[13]['body'] and r"\dfrac43x^3+4x^2-\dfrac53" in IT[13]['body'] and "h'(x)=f(x)-g(x)" in IT[13]['body'], '13번 본문의 두 함수와 h′ 식')
 ok(expand(diff(k13, x) + 4 * x * (x - 2) * (x + 1)) == 0, "13번 k′(x)=−4x(x+1)(x−2)")
-ok([k13.subs(x, p_) for p_ in (-1, 0, 2)] == [3, R(4, 3), 12], '13번 k(−1)=3, k(0)=4/3, k(2)=12')
+ok([k13.subs(x, p_) for p_ in (-1, 0, 2)] == [0, -R(5, 3), 9], '13번 k(−1)=0, k(0)=−5/3, k(2)=9')
 def next13(av, kk=k13):
     """h′(x)=a−k(x)의 부호가 바뀌는 실수 x의 개수(홀수 겹근만 셈)"""
-    return sum(1 for r_, mu in sp.roots(Poly(av - kk, x)).items() if r_.is_real and mu % 2 == 1) if False else \
-        sum(1 for r_, mu in sp.real_roots(Poly(av - kk, x), multiple=False) if mu % 2 == 1)
+    return sum(1 for r_, mu in sp.real_roots(Poly(av - kk, x), multiple=False) if mu % 2 == 1)
 def nroot13(av, kk=k13):
     return len(sp.real_roots(Poly(av - kk, x), multiple=False))
 tab = {av: next13(av) for av in range(1, 41)}
-ok(tab[1] == 2 and tab[2] == 4 and all(tab[av] == 2 for av in range(3, 12)) and all(tab[av] == 0 for av in range(12, 41)), '13번 a=1…40 전수: 극값의 개수 2(a=1), 4(a=2), 2(a=3…11), 0(a≥12)')
-ok(sp.simplify(sp.maximum(k13, x, sp.S.Reals) - 12) == 0, '13번 k의 최댓값 12 → a>12이면 h′>0이라 극값 없음(자연수 a는 11 이하만 후보)')
-ans13 = sum(1 for av in range(1, 11) if tab[av] == 2)
-ok(ans13 == 9 and '10\\) 이하의 자연수' in IT[13]['body'], f'13번 정답 {ans13}(a=1, 3…10)')
-ok([next13(R(q_)) for q_ in (R(4, 3), R(1, 2), R(5, 2), 3, 12)] == [2, 2, 4, 2, 0], '13번 경계: a=4/3 → 2, a<4/3 → 2, 4/3<a<3 → 4, a=3 → 2, a=12 → 0')
-chk(13, R(9), 1)
-w9 = sum(1 for av in range(1, 11) if nroot13(av) == 2); w8 = sum(1 for av in range(1, 11) if 3 < av < 12)
-ok(nroot13(3) == 3 and w9 == 8 and w8 == 7 and all(s_ in IT[13]['choices'] for s_ in ('8', '7')), '13번 오답 8(서로 다른 근이 2개인 a만: a=3에서 근 3개라 뺌)·7(3<a만)')
+ok(all(tab[av] == 2 for av in range(1, 9)) and all(tab[av] == 0 for av in range(9, 41)), '13번 a=1…40 전수: 극값의 개수 2(a=1…8), 0(a≥9)')
+ok(sp.simplify(sp.maximum(k13, x, sp.S.Reals) - 9) == 0, '13번 k의 최댓값 9 → a>9이면 h′>0이라 극값 없음')
+ans13 = sum(1 for av in tab if tab[av] == 2)
+ok(ans13 == 8, f'13번 정답 {ans13}')
+ok(nroot13(9) == 1 and next13(9) == 0, '13번 경계 a=9: h′(x)=0인 x는 2 하나지만 부호가 바뀌지 않아 극값 없음')
+chk(13, R(8), 1)
+w9 = sum(1 for av in tab if nroot13(av) >= 1); w10 = sum(1 for av in range(1, 41) if av < R(32, 3))
+ok(w9 == 9 and w10 == 10 and (k13 + R(5, 3)).subs(x, 2) == R(32, 3) and all(s_ in IT[13]['choices'] for s_ in ('9', '10')), '13번 오답 9(a=9 포함)·10(상수항을 빠뜨린 32/3)')
 # 빼 보기
-ablation(13, "g의 상수항 4/3", sum(1 for av in range(1, 11) if next13(av, g13 - R(4, 3) - 2 - x**4) == 2) != 9, '원문 상수 −2이면 개수가 8로 바뀜')
-ablation(13, "10 이하", sum(1 for av in tab if tab[av] == 2) == 10, '범위가 없으면 a=11이 더해져 10') if True else None
-ablation(13, "개수 2", sum(1 for av in tab if tab[av] == 4) == 1, '개수 4이면 a=2 하나로 답이 바뀜')
-ablation(13, "자연수", next13(-5) == 2 and next13(-50) == 2, '자연수가 아니면 a≤4/3인 a가 끝없이 많아 개수가 정해지지 않음')
-ablation(13, "h′=f−g(부호가 바뀌는 곳만 극값)", w9 != ans13, '근의 개수로 읽으면 8')
+ablation(13, "g의 상수항 −5/3", sum(1 for av in range(1, 41) if next13(av, R(4, 3) * x**3 + 4 * x**2 + R(4, 3) - x**4) == 2) != 8, '상수항이 4/3이면 개수가 10으로 바뀜')
+ablation(13, "개수 2", sum(1 for av in tab if tab[av] == 0) > 8, '개수 0이면 a가 끝없이 많음')
+ablation(13, "자연수", next13(-1) == 4 and next13(-5) == 2, '자연수가 아니면 a≤0 쪽(4개·2개)이 살아 개수가 정해지지 않음')
+ablation(13, "h′=f−g(부호가 바뀌는 곳만 극값)", w9 != ans13, 'h′=0인 x가 있는 a로 읽으면 9')
 # 우회로
-ok(ans13 not in (2, 4, 10, 3) and w9 != ans13, '13번 ①⑥ 정수 짐작·첫 갈래(근의 개수 습관 8)는 정답 9와 다름')
-ok(len({1} | set(range(3, 11))) == 9 and 2 not in [av for av in tab if tab[av] == 2], '13번 ②③ 범위·구간 끝: 10 이하 전체(10)에서 a=2만 빠짐 — a=2와 a=3(접함)의 판정이 필요')
+ok(ans13 not in (2, 4, 5, 3) and w9 != ans13, '13번 ①⑥ 정수 짐작·첫 갈래(h′=0인 x가 있으면 극값 → 9)는 정답 8과 다름')
+print('기록 13 ②③ 범위·구간 끝: 0<a<9의 자연수 8개 — 끝 a=9의 판정이 답을 가름')
 print('기록 13 ④⑤ 선지 소거·역대입: 선지가 개수라 역대입할 식이 없음')
 # 원문
 ko = R(4, 3) * x**3 + 4 * x**2 - 2 - x**4
@@ -96,31 +94,34 @@ vo = [ko.subs(x, p_) for p_ in (-1, 0, 2)]
 ok(vo == [-R(1, 3), -2, R(26, 3)] and vo[0] + vo[1] == -R(7, 3), '13번 원문 M10 정답 −7/3')
 
 # =====================================================================
-# 14번 (J62): f=3x²+mx, 모든 c에 대하여 ∫₀ᶜf−∫ₖᶜf=12, ∫ₖᶜf+∫_c^{2k}f=68 → ∫_{k−1}^{k+1}f
+# 14번 (J62): f=4x³+mx, k<0, 모든 c에 대하여 ∫₀ᶜf−∫ₖᶜf=4, ∫ₖᶜf+∫_c^{2k}f=204 → ∫_{k−1}^{k+1}f
 # =====================================================================
 k_, c_s = symbols('k c', real=True)
-f14 = 3 * x**2 + m * x
-ok("f(x)=3x^2+mx" in IT[14]['body'] and r"\int_0^c f(x)\,dx-\int_k^c f(x)\,dx=12" in IT[14]['body'] and r"\int_k^c f(x)\,dx+\int_c^{2k} f(x)\,dx=68" in IT[14]['body'] and r"\int_{k-1}^{k+1}f(x)\,dx" in IT[14]['body'], '14번 본문 식')
+f14 = 4 * x**3 + m * x
+ok("음수 \\(k\\)" in IT[14]['body'] and "f(x)=4x^3+mx" in IT[14]['body'] and r"\int_0^c f(x)\,dx-\int_k^c f(x)\,dx=4" in IT[14]['body'] and r"\int_k^c f(x)\,dx+\int_c^{2k} f(x)\,dx=204" in IT[14]['body'] and r"\int_{k-1}^{k+1}f(x)\,dx" in IT[14]['body'], '14번 본문 식')
 E1 = expand(integrate(f14, (x, 0, c_s)) - integrate(f14, (x, k_, c_s)))
 E2 = expand(integrate(f14, (x, k_, c_s)) + integrate(f14, (x, c_s, 2 * k_)))
-ok(c_s not in E1.free_symbols and c_s not in E2.free_symbols, '14번 두 좌변은 c에 관계없음(모든 실수 c에서 같은 식)')
-ok(expand(E1 - (k_**3 + m * k_**2 / 2)) == 0 and expand(E2 - (7 * k_**3 + 3 * m * k_**2 / 2)) == 0, '14번 ㉠ k³+mk²/2=12, ㉡ 7k³+3mk²/2=68')
-ok(expand(E2 - 3 * E1 - 4 * k_**3) == 0, '14번 ㉡−3㉠ = 4k³ = 32')
-sol14 = solve([sp.Eq(E1, 12), sp.Eq(E2, 68)], [m, k_], dict=True)
-ok(sol14 == [{m: 2, k_: 2}], f'14번 실수 해는 m=2, k=2 하나 {sol14}')
-A14 = integrate(f14.subs(m, 2), (x, 1, 3))
-ok(A14 == 34, '14번 ∫₁³(3x²+2x)dx=34')
-chk(14, R(34), 1)
-Fp = x**3 + x**2
-ok(Fp.subs(x, 3) == 36 and Fp.subs(x, 3) + Fp.subs(x, 1) == 38 and all(s_ in IT[14]['choices'] for s_ in ('36', '38')), '14번 오답 36(아래끝 값을 빼지 않음)·38(아래끝 값을 더함)')
+ok(c_s not in E1.free_symbols and c_s not in E2.free_symbols, '14번 두 좌변은 c에 관계없음')
+ok(expand(E1 - (k_**4 + m * k_**2 / 2)) == 0 and expand(E2 - (15 * k_**4 + 3 * m * k_**2 / 2)) == 0, '14번 ㉠ k⁴+mk²/2=4, ㉡ 15k⁴+3mk²/2=204')
+ok(expand(E2 - 3 * E1 - 12 * k_**4) == 0 and 204 - 12 == 192, '14번 ㉡−3㉠ = 12k⁴ = 192')
+sol14 = solve([sp.Eq(E1, 4), sp.Eq(E2, 204)], [m, k_], dict=True)
+ok(sorted((d[m], d[k_]) for d in sol14) == [(-6, -2), (-6, 2)], f'14번 실수 해 (m,k)=(−6,±2) {sol14}')
+neg = [d for d in sol14 if d[k_] < 0]
+ok(len(neg) == 1, '14번 k<0이면 k=−2, m=−6 하나')
+A14 = integrate(f14.subs(m, -6), (x, -3, -1))
+ok(A14 == -56, '14번 ∫₋₃⁻¹(4x³−6x)dx=−56')
+chk(14, R(-56), 2)
+Fp = x**4 - 3 * x**2
+ok(Fp.subs(x, -1) == -2 and Fp.subs(x, -3) == 54 and all(s_ in IT[14]['choices'] for s_ in ('-54', '-52')) and '56' not in IT[14]['choices'], '14번 오답 −54(위끝 값 −2를 빠뜨림)·−52(2−54), k=2로 둔 56은 선지에 없음')
 # 빼 보기
-ablation(14, '첫째 식(=12)', len(solve(sp.Eq(E2, 68), m)) == 1 and len({integrate(f14.subs(m, solve(sp.Eq(E2, 68), m)[0].subs(k_, kv)), (x, kv - 1, kv + 1)) for kv in (1, 2, 3)}) == 3, '둘째 식만으로는 m, k가 정해지지 않아 값이 달라짐')
-ablation(14, '둘째 식(=68)', len({integrate(f14.subs(m, solve(sp.Eq(E1, 12), m)[0].subs(k_, kv)), (x, kv - 1, kv + 1)) for kv in (1, 2, 3)}) == 3, '첫째 식만으로는 m, k가 정해지지 않아 값이 달라짐')
+ablation(14, '음수 k', integrate(f14.subs(m, -6), (x, 1, 3)) == 56, 'k=2도 되어 값이 ±56 둘')
+ablation(14, '첫째 식(=4)', len({integrate(f14.subs(m, solve(sp.Eq(E2, 204), m)[0].subs(k_, kv)), (x, kv - 1, kv + 1)) for kv in (-1, -2, -3)}) == 3, '둘째 식만으로는 m, k가 정해지지 않음')
+ablation(14, '둘째 식(=204)', len({integrate(f14.subs(m, solve(sp.Eq(E1, 4), m)[0].subs(k_, kv)), (x, kv - 1, kv + 1)) for kv in (-1, -2, -3)}) == 3, '첫째 식만으로는 m, k가 정해지지 않음')
 E1b = expand(integrate(f14, (x, 0, c_s)) + integrate(f14, (x, k_, c_s)))
 ablation(14, '첫째 식의 빼기(위끝·아래끝 바꿔 읽기)', c_s in E1b.free_symbols, '더하기로 읽으면 c가 지워지지 않아 묶이지 않음')
 # 우회로
-ok(A14 not in (12, 68, 3, 2, 1) and Fp.subs(x, 3) != A14, '14번 ①⑥ 정수 짐작·첫 갈래(위끝 값 36에서 멈춤)는 정답 34와 다름')
-ok(integrate(f14.subs(m, 2), (x, 0, 2)) == 12 and integrate(f14.subs(m, 2), (x, 2, 4)) == 68 and 12 != A14 != 68, '14번 ②③ 구간 끝: 주어진 두 구간 [0,2], [2,4]의 값 12, 68과 묻는 구간 [1,3]의 값이 다름')
+ok(abs(A14) not in (4, 204, 3, 2, 1) and 56 != A14, '14번 ①⑥ 정수 짐작·첫 갈래(k=2 → 56)는 정답 −56과 다름')
+ok(integrate(f14.subs(m, -6), (x, 0, -2)) == 4 and integrate(f14.subs(m, -6), (x, -2, -4)) == 204, '14번 ②③ 구간 끝: 주어진 두 구간의 값 4, 204 대입 확인(묻는 구간 [−3,−1]과 다름)')
 print('기록 14 ④⑤ 선지 소거·역대입: 선지 값에서 m, k를 되짚을 식이 없음')
 # 원문
 mo = symbols('mo')
