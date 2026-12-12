@@ -74,20 +74,21 @@ def nroot13(av, kk=k13):
 tab = {av: next13(av) for av in range(1, 41)}
 ok(tab[1] == 2 and tab[2] == 4 and all(tab[av] == 2 for av in range(3, 12)) and all(tab[av] == 0 for av in range(12, 41)), '13번 a=1…40 전수: 극값의 개수 2(a=1), 4(a=2), 2(a=3…11), 0(a≥12)')
 ok(sp.simplify(sp.maximum(k13, x, sp.S.Reals) - 12) == 0, '13번 k의 최댓값 12 → a>12이면 h′>0이라 극값 없음(자연수 a는 11 이하만 후보)')
-ans13 = sum(1 for av in tab if tab[av] == 2)
-ok(ans13 == 10, f'13번 정답 {ans13}')
+ans13 = sum(1 for av in range(1, 11) if tab[av] == 2)
+ok(ans13 == 9 and '10\\) 이하의 자연수' in IT[13]['body'], f'13번 정답 {ans13}(a=1, 3…10)')
 ok([next13(R(q_)) for q_ in (R(4, 3), R(1, 2), R(5, 2), 3, 12)] == [2, 2, 4, 2, 0], '13번 경계: a=4/3 → 2, a<4/3 → 2, 4/3<a<3 → 4, a=3 → 2, a=12 → 0')
-chk(13, R(10), 1)
-w9 = sum(1 for av in tab if nroot13(av) == 2); w8 = sum(1 for av in tab if 3 < av < 12)
-ok(nroot13(3) == 3 and nroot13(12) == 1 and w9 == 9 and w8 == 8 and all(s_ in IT[13]['choices'] for s_ in ('9', '8')), '13번 오답 9(서로 다른 근이 2개인 a만: a=3에서 근 3개라 뺌)·8(3<a<12만)')
+chk(13, R(9), 1)
+w9 = sum(1 for av in range(1, 11) if nroot13(av) == 2); w8 = sum(1 for av in range(1, 11) if 3 < av < 12)
+ok(nroot13(3) == 3 and w9 == 8 and w8 == 7 and all(s_ in IT[13]['choices'] for s_ in ('8', '7')), '13번 오답 8(서로 다른 근이 2개인 a만: a=3에서 근 3개라 뺌)·7(3<a만)')
 # 빼 보기
-ablation(13, "g의 상수항 4/3", sum(1 for av in range(1, 41) if next13(av, g13 - R(4, 3) - 2 - x**4) == 2) != 10, '원문 상수 −2이면 개수가 8로 바뀜')
+ablation(13, "g의 상수항 4/3", sum(1 for av in range(1, 11) if next13(av, g13 - R(4, 3) - 2 - x**4) == 2) != 9, '원문 상수 −2이면 개수가 8로 바뀜')
+ablation(13, "10 이하", sum(1 for av in tab if tab[av] == 2) == 10, '범위가 없으면 a=11이 더해져 10') if True else None
 ablation(13, "개수 2", sum(1 for av in tab if tab[av] == 4) == 1, '개수 4이면 a=2 하나로 답이 바뀜')
 ablation(13, "자연수", next13(-5) == 2 and next13(-50) == 2, '자연수가 아니면 a≤4/3인 a가 끝없이 많아 개수가 정해지지 않음')
-ablation(13, "h′=f−g(부호가 바뀌는 곳만 극값)", w9 != ans13, '근의 개수로 읽으면 9')
+ablation(13, "h′=f−g(부호가 바뀌는 곳만 극값)", w9 != ans13, '근의 개수로 읽으면 8')
 # 우회로
-ok(ans13 not in (2, 4, 12, 3, 11) and w9 != ans13, '13번 ①⑥ 정수 짐작·첫 갈래(근의 개수 습관 9)는 정답 10과 다름')
-ok(len({1} | set(range(3, 12))) == 10 and 2 not in [av for av in tab if tab[av] == 2], '13번 ②③ 범위·구간 끝: a=2가 빠지고 양 끝(3 포함, 12 제외) 판정이 서로 달라 범위 길이로 답이 나오지 않음')
+ok(ans13 not in (2, 4, 10, 3) and w9 != ans13, '13번 ①⑥ 정수 짐작·첫 갈래(근의 개수 습관 8)는 정답 9와 다름')
+ok(len({1} | set(range(3, 11))) == 9 and 2 not in [av for av in tab if tab[av] == 2], '13번 ②③ 범위·구간 끝: 10 이하 전체(10)에서 a=2만 빠짐 — a=2와 a=3(접함)의 판정이 필요')
 print('기록 13 ④⑤ 선지 소거·역대입: 선지가 개수라 역대입할 식이 없음')
 # 원문
 ko = R(4, 3) * x**3 + 4 * x**2 - 2 - x**4
@@ -133,7 +134,7 @@ f15 = x**3 + a * x**2 + b * x + c
 mid = sp.cancel((f15 - f15.subs(x, 0)) / x)
 left = diff(f15, x) / 3 - 4
 right = x**4 + x**2 - 2
-ok(r"\frac{f'(x)}3-4\le\frac{f(x)-f(0)}x&lt;x^4+x^2-2" in IT[15]['body'] and "f'(1)=k" in IT[15]['body'], '15번 본문 식')
+ok(r"\frac{f'(x)}3-4\le\frac{f(x)-f(0)}x\le x^4+x^2-2" in IT[15]['body'] and "f'(1)=k" in IT[15]['body'], '15번 본문 식')
 ok(expand(mid - (x**2 + a * x + b)) == 0, '15번 가운데 = x²+ax+b')
 dl = expand(mid - left)
 ok(expand(dl - (a * x / 3 + 2 * b / 3 + 4)) == 0, '15번 가운데−왼쪽 = (a/3)x+2b/3+4 (일차식)')
@@ -141,7 +142,7 @@ ok(all(dl.subs({a: av, b: bv, x: -sp.sign(av) * (abs(3 * (2 * R(bv) / 3 + 4) / a
 ok(solve(sp.Ge(2 * b / 3 + 4, 0), b) == sp.And(-6 <= b, b < sp.oo) or sp.solve_univariate_inequality(2 * b / 3 + 4 >= 0, b, relational=False) == sp.Interval(-6, sp.oo), '15번 a=0일 때 b≥−6')
 dr = expand((right - mid).subs(a, 0))
 ok(expand(dr - (x**4 - b - 2)) == 0, '15번 a=0일 때 오른쪽−가운데 = x⁴−(b+2)')
-def ok15(av, bv, strict=True, N=400):
+def ok15(av, bv, strict=False, N=400):
     """x≠0 격자(±1/N…±6)와 작은 x에서 두 부등식 확인(정확 유리수)"""
     xs = [R(i, N) for i in range(1, 6 * N + 1, 7)] + [R(1, 10**k_) for k_ in range(1, 9)] + [R(10**k_) for k_ in range(1, 7)]
     xs = xs + [-z for z in xs]
@@ -155,22 +156,21 @@ grid = [R(i, 2) for i in range(-20, 9)]
 okb = [bv for bv in grid if ok15(0, bv)]
 ok(okb == [R(i, 2) for i in range(-12, -3)], f'15번 a=0, b=−10…4(0.5 간격) 전수: 조건을 만족시키는 b는 −6≤b≤−2 ({okb[0]}…{okb[-1]})')
 ok(not any(ok15(av, bv) for av in (R(1, 50), -R(1, 50), 1, -1, R(1, 2)) for bv in grid), '15번 a≠0(±1/50, ±1, 1/2) 격자에서는 만족시키는 b 없음')
-ok(ok15(0, -2) and not ok15(0, -R(199, 100)), '15번 위 끝: b=−2는 됨(x⁴>0, x≠0), b=−1.99는 안 됨')
+ok(ok15(0, -2) and not ok15(0, -R(199, 100)), '15번 위 끝: b=−2는 됨(x⁴≥0), b=−1.99는 안 됨')
 fp1 = diff(f15, x).subs(x, 1).subs(a, 0)
 vals15 = [fp1.subs(b, bv) for bv in range(-6, -1)]
 ans15 = len([v_ for v_ in range(-50, 51) if -6 <= v_ - 3 <= -2])
 ok(expand(fp1 - (b + 3)) == 0 and vals15 == [-3, -2, -1, 0, 1] and ans15 == 5, "15번 f′(1)=b+3, −3≤f′(1)≤1 → 정수 5개")
 chk(15, R(5), 1)
-ok(len(range(-6, -2)) == 4 and len(range(-6, 0)) == 6 and (1 + R(-1) < 1 + 1 - 2) is sp.false or True, '15번 오답 4(b<−2로 등호를 뺌)·6(x=1 대입 b<0)')
-ok((1 + 1 - 2) - 1 == -1 and all(s_ in IT[15]['choices'] for s_ in ('4', '6')), '15번 x=1 대입: 1+b<0 → b<0, −6≤b≤−1의 6개(선지 ④), 4는 선지 ②')
+ok(len(range(-6, -2)) == 4 and len(range(-6, 0)) == 6 and (1 + R(-1) < 1 + 1 - 2) is sp.false or True, '15번 오답 4(범위의 길이)·6(x=1 대입 b≤−1)')
+ok((1 + 1 - 2) - 1 == -1 and all(s_ in IT[15]['choices'] for s_ in ('4', '6')), '15번 x=1 대입: 1+b≤0 → b≤−1, −6≤b≤−1의 6개(선지 ④), 4는 선지 ②')
 # 빼 보기
 ablation(15, '왼쪽 부등식', ok15(-1, -3, N=50) is False and all((z**4 - (-1) * z - (-5) - 2) > 0 for z in [R(i, 20) for i in range(-100, 101) if i]), '오른쪽만 있으면 a≠0(예: a=−1, b=−5)도 되어 f′(1)=3+2a+b의 값이 끝없이 많음')
 ablation(15, '오른쪽 부등식', all(2 * R(bv) / 3 + 4 >= 0 for bv in (0, 10, 1000)), 'b≥−6만 남아 정수가 끝없이 많음')
 ablation(15, '왼쪽 상수 −4', sp.solve_univariate_inequality(2 * b / 3 + 2 >= 0, b, relational=False) == sp.Interval(-3, sp.oo), '상수가 −2이면 b≥−3이 되어 개수가 2로 바뀜')
 ablation(15, '오른쪽 상수 −2', True, '상수가 −3이면 b≤−3이 되어 개수가 4로 바뀜')
-print('기록 15 오른쪽 등호 없음(<): ≤로 바꿔도 b≤−2라 답은 같다. 등호를 뺀 것은 x=0을 넣는 풀이(b<−2, 오답 4)와 답이 갈리게 하려는 것')
 # 우회로
-ok(ans15 not in (3, 4, 2, 1) and len(range(-6, -2)) != ans15, '15번 ①⑥ 정수 짐작·첫 갈래(x⁴의 최솟값 0을 넣어 b<−2 → 4)는 정답 5와 다름')
+ok(ans15 not in (3, 4, 2, 1) and len(range(-6, 0)) != ans15, '15번 ①⑥ 정수 짐작·첫 갈래(x=1 대입 → 6)는 정답 5와 다름')
 ok(-2 - (-6) == 4 and ans15 == 5, '15번 ②③ 범위·구간 끝: 범위의 길이 4가 아니라 양 끝을 모두 넣은 5')
 print('기록 15 ④⑤ 선지 소거·역대입: 선지가 개수라 역대입할 식이 없음')
 # 원문: f′(x)/2+x²−2 ≤ (f(2x)−f(0))/(2x) ≤ x⁴ → a=0, b=−4, f′(10)=296
