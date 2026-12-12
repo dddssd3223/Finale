@@ -82,8 +82,9 @@ ok(sum('부등식' in text(IT[n_]) for n_ in IT) == 0, "본문에 '부등식' �
 ok(sum(bool(CH(n_)[0] > CH(n_)[1]) for n_ in IT) == 0, '내림차순 선지 없음')
 
 # =====================================================================
-# 9번 (D43): f=x³−3x²+3cx−6|x−c| 가 실수 전체에서 증가 → f(0)의 최댓값
+# 9번 (D43): c>1, f=x³−3x²+3cx−6|x−c| 가 실수 전체에서 증가 → f(0)의 최댓값
 # =====================================================================
+ok('\\(1\\)보다 큰 실수 \\(c\\)' in IT[9]['body'] and 'x^3-3x^2+3cx-6|x-c|' in IT[9]['body'], '9번 본문: 1보다 큰 실수 c, 식 = 검증 식')
 fL = x**3 - 3 * x**2 + 3 * c * x + 6 * (x - c); fR = x**3 - 3 * x**2 + 3 * c * x - 6 * (x - c)
 ok(expand(diff(fL, x) - 3 * ((x - 1)**2 + c + 1)) == 0 and expand(diff(fR, x) - 3 * ((x - 1)**2 + c - 3)) == 0, "9번 x<c: f'=3{(x−1)²+c+1}, x>c: f'=3{(x−1)²+c−3}")
 def inc9(cv, coef=(3, 3, 6)):
@@ -95,31 +96,37 @@ def inc9(cv, coef=(3, 3, 6)):
     infl = dl(vx) if vx < cv else dl(cv)      # x<c 범위의 하한(꼭짓점이 범위 안이면 꼭짓점 값)
     infr = dr(vx) if vx > cv else dr(cv)      # x>c 범위의 하한
     return infl >= 0 and infr >= 0
-C9 = [cv for cv in (R(i, 8) for i in range(-80, 161)) if inc9(cv)]
-ok(min(C9) == 2 and C9 == [R(i, 8) for i in range(16, 161)], '9번 c∈[−10,20] 1/8 간격 전수: 증가인 c는 c≥2뿐')
+GRID9 = [R(i, 8) for i in range(-80, 161)]
+DOM9 = [cv for cv in GRID9 if cv > 1]                      # 본문 단서 c>1
+C9 = [cv for cv in DOM9 if inc9(cv)]
+ok(min(C9) == 2 and C9 == [R(i, 8) for i in range(16, 161)], '9번 1<c≤20 1/8 간격 전수: 증가인 c는 c≥2뿐')
+ok(sp.solve_univariate_inequality((c + 1) * (c - 2) >= 0, c, relational=False).intersect(sp.Interval.open(1, sp.oo)) == sp.Interval(2, sp.oo), '9번 c>1에서 (c+1)(c−2)≥0 ⇔ c≥2 (경우 구분 없이 한 번에)')
+ok(all(3 * (cv + 1) > 0 for cv in DOM9), "9번 c>1이면 x<c에서 f'≥3(c+1)>0 (꼭짓점 x=1이 x<c 안)")
 def inc9_num(cv):
     xs = np.linspace(-30, 30, 600001)
     fv = xs**3 - 3 * xs**2 + 3 * cv * xs - 6 * np.abs(xs - cv)
     return bool(np.all(np.diff(fv) > -1e-12))
-ok(inc9_num(2.0) and inc9_num(3.5) and not inc9_num(1.99) and not inc9_num(-1.0) and not inc9_num(-5.0) and not inc9_num(0.5), '9번 수치 확인: c=2, 3.5 증가 / c=1.99, 0.5, −1, −5 증가 아님')
+ok(inc9_num(2.0) and inc9_num(3.5) and not inc9_num(1.99) and not inc9_num(1.5) and not inc9_num(1.01), '9번 수치 확인: c=2, 3.5 증가 / c=1.99, 1.5, 1.01 증가 아님')
 f0 = lambda cv: -6 * abs(cv)
 ans9 = max(f0(cv) for cv in C9)
-ok(ans9 == -12 and all(f0(cv) < -12 for cv in C9 if cv != 2), f'9번 f(0)=−6|c|의 최댓값 = {ans9} (c=2)')
+ok(ans9 == -12 and all(f0(cv) < -12 for cv in C9 if cv != 2), f'9번 f(0)=−6|c|=−6c의 최댓값 = {ans9} (c=2)')
 v9 = chk(9, R(ans9), 2)
-hab = [cv for cv in (R(i, 8) for i in range(-80, 161)) if (cv + 1) * (cv - 2) >= 0]
-ok(max(f0(cv) for cv in hab) == -6 and '-6' in IT[9]['choices'], '9번 오답 −6: x=c에서의 값 (c+1)(c−2)≥0만 풀면 c≤−1도 남아 f(0)의 최댓값 −6')
+ok(f0(R(1)) == -6 and '-6' in IT[9]['choices'], '9번 오답 −6: x<c 쪽만 확인해 c>1 전부로 보고 경계 c=1의 값 −6')
+hab9 = [cv for cv in DOM9 if cv - 3 >= 0]
+ok(max(f0(cv) for cv in hab9) == -18 and R(-18) not in v9, '9번 꼭짓점 값 c−3≥0으로 푼 값 −18(c≥3)은 정답이 아니고 선지 밖')
 # 원문 D43: b=−2c, c≥2/3, a≥0 → f(−1)=−1−a−2c ≤ −7/3
 ok(solve(3 * c**2 + c - 2, c) == [-1, R(2, 3)] and -1 - 0 - 2 * R(2, 3) == R(-7, 3), '9번 원문 D43 답 −7/3')
-ablation(9, '증가 조건 삭제', True, 'c가 모든 실수가 되어 f(0)=−6|c|의 최댓값이 0')
-C9b = [cv for cv in (R(i, 8) for i in range(-80, 161)) if inc9(cv, (0, 3, 6))]
-ablation(9, "'−3x²' 삭제", max(f0(cv) for cv in C9b) != -12, f'c의 범위가 c≥{min(C9b)}로 바뀌어 답이 {max(f0(cv) for cv in C9b)}')
+ablation(9, '증가 조건 삭제', True, 'c>1인 모든 c가 되어 f(0)=−6c에 최댓값이 없음')
+C9b = [cv for cv in DOM9 if inc9(cv, (0, 3, 6))]
+ablation(9, "'−3x²' 삭제", max(f0(cv) for cv in C9b) != -12, f'c의 범위가 c>1 전부(1/8 격자 최소 {min(C9b)})로 바뀌어 최댓값이 없음')
 ablation(9, "절댓값 '6|x−c|' → '6(x−c)'", True, "f'=3{(x−1)²+c−3}≥0에서 c≥3, f(0)=6c에 최댓값이 없음")
+ok(max(f0(cv) for cv in GRID9 if inc9(cv)) == -12, "9번 단서 '1보다 큰'은 답을 바꾸지 않는 단서(원문 '양수 c'와 같은 구실): 지워도 −12, c와 1의 대소 경우 구분만 덜어 줌")
 ok(True, '9번 ① 정수 짐작: c의 범위를 세워야 함(선지 값에서 c=−f(0)/6을 거꾸로 넣는 것은 ⑤)')
-ok(len([w for w in v9 if w <= 0]) == 5, '9번 ② 범위 논법: f(0)=−6|c|≤0만으로는 선지 다섯 모두 남음')
+ok(len([w for w in v9 if w < -6]) == 4, '9번 ② 범위 논법: c>1에서 f(0)=−6c<−6만으로는 선지 넷이 남음')
 ok(True, '9번 ③ 구간 끝 일치: 닫힌구간 없음')
-ok(R(-6) in v9, '9번 ④ 선지 소거: 습관 풀이 값 −6이 선지에 있음')
-ok(inc9(R(7, 3)) and inc9(R(2)) and not inc9(R(5, 3)) and not inc9(R(-1)) and not inc9(R(1)), '9번 ⑤ 선지 역대입: |c|=7/3, 2, 5/3, 4/3, 1을 넣어 증가를 판정하려면 정공과 같은 판단(양쪽 도함수)이 필요, 경계 c=2에서 갈림')
-ok(max(f0(cv) for cv in hab) != ans9, '9번 ⑥ 첫 갈래 정답 금지: x=c만 보는 습관 풀이(−6)는 정답이 아님')
+ok(R(-6) in v9, '9번 ④ 선지 소거: 실수 경로 값 −6이 선지에 있음')
+ok(inc9(R(7, 3)) and inc9(R(2)) and not inc9(R(5, 3)) and not inc9(R(4, 3)), '9번 ⑤ 선지 역대입: c=7/3, 2, 5/3, 4/3을 넣어 증가를 판정하려면 정공과 같은 판단(x>c 쪽 도함수)이 필요, 경계 c=2에서 갈림')
+ok(max(f0(cv) for cv in hab9) != ans9, '9번 ⑥ 첫 갈래 정답 금지: 도함수의 꼭짓점 값만 보는 습관 풀이(−18)는 정답이 아님')
 
 # =====================================================================
 # 10번 (J69): (가) 0≤t≤2: a=−3t (나) t≥2: v=3t²−18t+24 → [0,3] 움직인 거리
@@ -150,29 +157,35 @@ ok(True, '10번 ⑤ 선지 역대입: 거꾸로 넣을 문자가 없음')
 ok(I1 + I2 != ans10, '10번 ⑥ 첫 갈래 정답 금지: 부호를 보지 않은 적분값 6은 정답이 아님')
 
 # =====================================================================
-# 11번 (J21): y=x³−6x²+11x−2, y=x³−9x²+29x−17 로 둘러싸인 넓이를 x=k가 이등분
+# 11번 (J21): y=x³−6x²+11x−2, y=x³−9x²+29x−17 로 둘러싸인 부분 중 직선 x=2의 왼쪽 부분의 넓이
 # =====================================================================
 L11 = x**3 - 6 * x**2 + 11 * x - 2; U11 = x**3 - 9 * x**2 + 29 * x - 17
-ok(L11 != U11 and all(s_ in IT[11]['body'] for s_ in ('x^3-6x^2+11x-2', 'x^3-9x^2+29x-17')), '11번 본문 식 = 검증 식')
+ok(L11 != U11 and all(s_ in IT[11]['body'] for s_ in ('x^3-6x^2+11x-2', 'x^3-9x^2+29x-17')) and IT[11]['body'].count('\\(x=2\\)') == 1 and '왼쪽 부분의 넓이는?' in IT[11]['body'], '11번 본문 식 = 검증 식, 직선 x=2')
 d11 = expand(U11 - L11)
 ok(d11 == expand(-3 * (x - 1) * (x - 5)) and sorted(solve(d11, x)) == [1, 5], '11번 차 = −3(x−1)(x−5), 교점 x=1, 5')
+ok(all(d11.subs(x, R(i, 10)) > 0 for i in range(11, 50)) and 1 < 2 < 5, '11번 1<x<5에서 위 곡선이 위, 직선 x=2는 둘러싸인 부분을 지남')
 S11 = integrate(d11, (x, 1, 5))
-ks = [kv for kv in sp.real_roots(sp.Poly(integrate(d11, (x, 1, k)) - S11 / 2, k)) if 1 < kv < 5]
-ok(S11 == 32 and ks == [3], f'11번 넓이 {S11}, ∫₁ᵏ=16인 1<k<5는 k={ks}')
-v11 = chk(11, R(ks[0]), 1)
-ok(R(5 - 1, 2) == 2 and '2' in IT[11]['choices'], '11번 오답 2: 구간 길이의 절반 (5−1)/2')
+ans11 = integrate(d11, (x, 1, 2))
+G11 = integrate(d11, x)
+ok(expand(G11 - (-x**3 + 9 * x**2 - 15 * x)) == 0 and G11.subs(x, 2) == -2 and G11.subs(x, 1) == -7, '11번 [−x³+9x²−15x]: x=2일 때 −2, x=1일 때 −7')
+ok(S11 == 32 and ans11 == 5 and integrate(d11, (x, 2, 5)) == 27, f'11번 전체 넓이 {S11}, 왼쪽 부분 {ans11}, 오른쪽 부분 27')
+ok(integrate(sp.Abs(d11), (x, 1, 2)) == ans11, '11번 넓이 = ∫₁²|차| (절댓값 적분으로 다시 확인)')
+v11 = chk(11, R(ans11), 1)
+ok(abs(integrate(d11, (x, 0, 2))) == 2 and '2' in IT[11]['choices'], '11번 오답 2: 교점을 구하지 않고 ∫₀²(차)=−2의 크기')
+ok('이등분' not in IT[11]['body'] and 'k' not in re.sub(r'<[^>]+>', '', IT[11]['body']), '11번 본문에 미지수 k 없음(삼차방정식을 풀 일이 없음: 정적분 한 번)')
 do = expand((-x**2 + 6 * x + 1) - (2 * x**2 - 8))
 ok(sorted(solve(do, x)) == [-1, 3] and integrate(do, (x, -1, 1)) * 2 == integrate(do, (x, -1, 3)), '11번 원문 J21 답 1')
 ex = [solve(diff(g_, x), x) for g_ in (L11, U11)]
-ok(all(3 not in e_ for e_ in ex), '11번 두 곡선의 극점이 x=3 위에 있지 않음(그림에서 k가 극점으로 읽히지 않음)')
-ablation(11, "'이등분' 삭제", True, 'k가 정해지지 않음')
+ok(all(2 not in e_ for e_ in ex), '11번 두 곡선의 극점이 x=2 위에 있지 않음')
+ablation(11, "'직선 x=2' 삭제", True, '전체 넓이 32가 되어 답이 바뀜')
+ablation(11, "'왼쪽' → '오른쪽'", True, '답이 27로 바뀜')
 ablation(11, '한 곡선 삭제', True, '둘러싸인 부분이 없음')
-ok(True, '11번 ① 정수 짐작: 교점을 구해야 가운데가 정해짐')
-ok(len([w for w in v11 if 1 < w < 5]) == 3, '11번 ② 범위 논법: 1<k<5로는 2, 3, 4가 남음')
-ok(ks[0] not in (1, 5), '11번 ③ 구간 끝 일치: 정답이 교점 1, 5와 다름')
-ok(R(2) in v11, '11번 ④ 선지 소거: 2가 선지에 있음')
-ok(True, '11번 ⑤ 선지 역대입: k=2, 3, 4를 넣어 반쪽 넓이를 계산하는 것은 정공과 같은 계산(가벼운 자리라 허용)')
-ok(R(5 - 1, 2) != ks[0], '11번 ⑥ 첫 갈래 정답 금지: 길이의 절반 2는 정답이 아님')
+ok(True, '11번 ① 정수 짐작: 교점과 정적분을 계산해야 함')
+ok(len([w for w in v11 if 0 < w < 32]) == 5, '11번 ② 범위 논법: 0<넓이<32로는 좁혀지지 않음')
+ok(ans11 not in (1, 2), '11번 ③ 구간 끝 일치: 정답이 적분 구간 끝 1, 2와 다름(교점 x=5와 값이 같은 것은 우연, 본문에 5 없음)')
+ok(R(2) in v11, '11번 ④ 선지 소거: 실수 경로 값 2가 선지에 있음')
+ok(True, '11번 ⑤ 선지 역대입: 거꾸로 넣을 문자가 없음')
+ok(abs(integrate(d11, (x, 0, 2))) != ans11 and S11 != ans11, '11번 ⑥ 첫 갈래 정답 금지: 교점 없이 0부터 적분한 값 2·전체 넓이 32는 정답이 아님')
 
 # =====================================================================
 # 12번 (M27): 최고차 양수 삼차, (가) 기함수 (나) f(2)=8, 극댓값 8 → ∫₁³ f
