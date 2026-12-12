@@ -96,7 +96,7 @@ def inc9(cv, coef=(3, 3, 6)):
     infr = dr(vx) if vx > cv else dr(cv)      # x>c 범위의 하한
     return infl >= 0 and infr >= 0
 C9 = [cv for cv in (R(i, 8) for i in range(-80, 161)) if inc9(cv)]
-ok(min(C9) == 2 and C9 == [R(i, 8) for i in range(16, 161)], 'c∈[−10,20] 1/8 간격 전수: 증가인 c는 c≥2뿐' if True else '')
+ok(min(C9) == 2 and C9 == [R(i, 8) for i in range(16, 161)], '9번 c∈[−10,20] 1/8 간격 전수: 증가인 c는 c≥2뿐')
 def inc9_num(cv):
     xs = np.linspace(-30, 30, 600001)
     fv = xs**3 - 3 * xs**2 + 3 * cv * xs - 6 * np.abs(xs - cv)
@@ -131,7 +131,7 @@ Cv = solve(vf.subs(t, 2) - vb.subs(t, 2), C)
 vf = vf.subs(C, Cv[0])
 ok(vb.subs(t, 2) == 0 and Cv == [6] and expand(vf - (6 - R(3, 2) * t**2)) == 0, '10번 v(2)=0 → 0≤t≤2에서 v=6−(3/2)t²')
 ok(diff(vb, t).subs(t, 2) == -6 == (-3 * t).subs(t, 2), '10번 t=2에서 가속도가 두 조건에서 같음(−6)')
-ok(all(vf.subs(t, R(i, 10)) >= 0 for i in range(0, 21)) and factor(vb) == 3 * (t - 2) * (t - 4) and all(vb.subs(t, R(i, 10)) <= 0 for i in range(20, 31)), '10번 0≤t≤2에서 v≥0, 2≤t≤3에서 v≤0')
+ok(all(vf.subs(t, R(i, 10)) >= 0 for i in range(0, 21)) and expand(vb - 3 * (t - 2) * (t - 4)) == 0 and all(vb.subs(t, R(i, 10)) <= 0 for i in range(20, 31)), '10번 0≤t≤2에서 v≥0, 2≤t≤3에서 v≤0')
 I1 = integrate(vf, (t, 0, 2)); I2 = integrate(vb, (t, 2, 3))
 ans10 = abs(I1) + abs(I2)
 ok(I1 == 8 and I2 == -2 and ans10 == 10, f'10번 거리 = {I1} + {-I2} = {ans10}')
@@ -175,41 +175,41 @@ ok(True, '11번 ⑤ 선지 역대입: k=2, 3, 4를 넣어 반쪽 넓이를 계�
 ok(R(5 - 1, 2) != ks[0], '11번 ⑥ 첫 갈래 정답 금지: 길이의 절반 2는 정답이 아님')
 
 # =====================================================================
-# 12번 (M27): 최고차 양수 삼차, (가) 기함수 (나) f(2)=4, 극댓값 4 → ∫₁³ f
+# 12번 (M27): 최고차 양수 삼차, (가) 기함수 (나) f(2)=8, 극댓값 8 → ∫₁³ f
 # =====================================================================
 f12 = a * x**3 + c * x
 def sols12(sign):
-    """a의 부호별: 극대인 점 p(f'(p)=0, f''(p)<0), f(p)=4, f(2)=4"""
+    """a의 부호별: 극대인 점 p(f'(p)=0, f''(p)<0), f(p)=8, f(2)=8"""
     out = []
     p = symbols('p', real=True)
-    for s_ in solve([diff(f12, x).subs(x, p), f12.subs(x, p) - 4, f12.subs(x, 2) - 4], [a, c, p], dict=True):
+    for s_ in solve([diff(f12, x).subs(x, p), f12.subs(x, p) - 8, f12.subs(x, 2) - 8], [a, c, p], dict=True):
         av, cv, pv = s_[a], s_[c], s_[p]
         if av != 0 and diff(f12, x, 2).subs({a: av, c: cv, x: pv}) < 0 and (av > 0) == (sign > 0):
             out.append((av, cv, pv))
     return out
 P12 = sols12(1); N12 = sols12(-1)
-ok(P12 == [(2, -6, -1)], f'12번 a>0: (a, c, 극대인 점) = {P12} 하나')
-ok(N12 == [(R(-1, 4), 3, 2)], f'12번 a<0이면 {N12}(x=2가 극대인 점) → 최고차항의 계수 양수 조건으로 버려짐')
-F12 = f12.subs({a: 2, c: -6})
-ok(expand(F12 - (2 * x**3 - 6 * x)) == 0 and F12.subs(x, 2) == 4 and F12.subs(x, -1) == 4 and expand(m**3 + 3 * m**2 - 4 - (m - 1) * (m + 2)**2) == 0, '12번 f=2x³−6x, f(2)=f(−1)=4, m³+3m²−4=(m−1)(m+2)²')
+ok(P12 == [(4, -12, -1)], f'12번 a>0: (a, c, 극대인 점) = {P12} 하나')
+ok(N12 == [(R(-1, 2), 6, 2)], f'12번 a<0이면 {N12}(x=2가 극대인 점) → 최고차항의 계수 양수 조건으로 버려짐')
+F12 = f12.subs({a: 4, c: -12})
+ok(expand(F12 - (4 * x**3 - 12 * x)) == 0 and F12.subs(x, 2) == 8 and F12.subs(x, -1) == 8 and expand(m**3 + 3 * m**2 - 4 - (m - 1) * (m + 2)**2) == 0, '12번 f=4x³−12x, f(2)=f(−1)=8, m³+3m²−4=(m−1)(m+2)²')
 ans12 = integrate(F12, (x, 1, 3))
-ok(ans12 == 16, f'12번 ∫₁³ f = {ans12}')
+ok(ans12 == 32, f'12번 ∫₁³ f = {ans12}')
 v12 = chk(12, ans12, 5)
 G12 = integrate(F12, x)
-ok(G12.subs(x, 3) + G12.subs(x, 1) == 11 and '11' in IT[12]['choices'], '12번 오답 11: 아래끝 값을 빼지 않고 더함')
-hab12 = integrate(f12.subs({a: R(-1, 4), c: 3}), (x, 1, 3))
-ok(hab12 == 7 and R(7) not in v12, '12번 버려지는 갈래(a=−1/4)의 값 7은 선지에 없음(공차 9가 되어야 해 넣지 않음)')
+ok(G12.subs(x, 3) == 27 and G12.subs(x, 1) == -5 and '27' in IT[12]['choices'], '12번 오답 27: 위끝 값만 계산(아래끝 값 −5를 빼지 않음)')
+hab12 = integrate(f12.subs({a: R(-1, 2), c: 6}), (x, 1, 3))
+ok(hab12 == 14 and R(14) not in v12, '12번 버려지는 갈래(a=−1/2)의 값 14는 선지에 없음(공차 18이 되어야 해 넣지 않음)')
 ok((2 * x**3 - 6 * x).subs(x, 3) == 36, '12번 원문 M27 답 36 (f=2x³−6x, f(3))')
 ablation(12, '(가) 삭제', True, '이차항·상수항이 남아 조건 수가 모자람')
-ablation(12, "(나) 'f(2)=4' 삭제", True, '2am³=4만 남아 a, m이 정해지지 않음')
-ablation(12, "(나) '극댓값 4' 삭제", True, '8a+2c=4만 남아 정해지지 않음')
-ablation(12, "'최고차항의 계수가 양수' 삭제", len(P12) + len(N12) == 2 and hab12 != ans12, 'a=−1/4, c=3도 되어 값이 16 또는 7')
+ablation(12, "(나) 'f(2)=8' 삭제", True, '2am³=8만 남아 a, m이 정해지지 않음')
+ablation(12, "(나) '극댓값 8' 삭제", True, '8a+2c=8만 남아 정해지지 않음')
+ablation(12, "'최고차항의 계수가 양수' 삭제", len(P12) + len(N12) == 2 and hab12 != ans12, 'a=−1/2, c=6도 되어 값이 32 또는 14')
 ok(True, '12번 ① 정수 짐작: 계수 둘을 정해야 함')
 ok(True, '12번 ② 범위 논법: 정적분의 부호만으로는 선지가 좁혀지지 않음(모두 양수)')
 ok(ans12 not in (1, 3), '12번 ③ 구간 끝 일치: 해당 없음')
-ok(R(11) in v12, '12번 ④ 선지 소거: 계산 실수 값 11이 선지에 있음')
+ok(R(27) in v12, '12번 ④ 선지 소거: 계산 실수 값 27이 선지에 있음')
 ok(True, '12번 ⑤ 선지 역대입: 정적분 값에서 f를 거꾸로 정할 수 없음')
-ok(hab12 != ans12, '12번 ⑥ 첫 갈래 정답 금지: x=2를 극대인 점으로 본 첫 갈래(7)는 정답이 아님')
+ok(hab12 != ans12, '12번 ⑥ 첫 갈래 정답 금지: x=2를 극대인 점으로 본 첫 갈래(14)는 정답이 아님')
 ok(integrate(F12, (x, -1, 1)) == 0 and (1, 3) != (-1, 1), '12번 묻는 구간 [1, 3]은 대칭 구간이 아님(기함수 정적분 0을 쓰지 않음)')
 
 print(f'{len(OKS)} checks')
