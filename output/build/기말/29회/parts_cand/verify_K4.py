@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 29회 17번 후보 K4 (I6 변형) 검증 · author='claude'
+# 29회 17번 후보 K4 2판 (I6 변형) 검증 · author='claude'
 # 정답 · 후보 전수 · sol 대조 · 선지 · 오답 경로 · 짐작 값 ≠ 정답 · 조건 빼 보기 · 우회로 여섯 · 가까운 원문 · N제 대조 · 원문 I6 재현
 import os, sys, re
 import sympy as sp
@@ -12,7 +12,7 @@ ns = {}
 exec(SRC, ns)
 IT = ns['ITEMS'][17]
 R = sp.Rational
-x, p, k, t = sp.symbols('x p k t', real=True)
+x, k, b, t = sp.symbols('x k b t', real=True)
 ok = True
 
 
@@ -22,7 +22,12 @@ def check(cond, msg):
     ok &= bool(cond)
 
 
-B1, B0, C0, M = 48, -36, 1, 3          # 본문: (가)의 일차항 계수 · 상수항, (나)의 극점, (다)의 극댓값
+def val(s):
+    m = re.fullmatch(r'\\dfrac(\d)(\d)', s)
+    return R(int(m.group(1)), int(m.group(2))) if m else R(s)
+
+
+B1, B0, C0, C1, M = 24, -24, 1, 2, 7       # 본문: (가)의 일차항 계수 · 상수항, (나)의 극점 · 비교하는 점, (다)의 극댓값
 
 # ---------- 필드 · 형식
 for fld in ('vtype', 'effect', 'precedent', 'wrongs', 'level', 'sol', 'fast', 'wrong', 'note', 'var', 'key', 'src', 'ops', 'db_ref', 'cand', 'cond'):
@@ -30,132 +35,140 @@ for fld in ('vtype', 'effect', 'precedent', 'wrongs', 'level', 'sol', 'fast', 'w
 check(IT['cand'] == 'K4' and IT['key'] == 'I6' and IT['level'] == '최상' and IT['ans'] == 5, 'cand K4 · key I6 · level 최상 · 정답 ⑤')
 check(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in IT['ops']), 'ops는 OP01–OP55')
 head = ''.join(l for l in SRC.splitlines(True)[:5] if l.startswith('#'))
-check(not re.search(r'극소|극대|삼차|p=|k=|갈래|범위', head), '머리 주석에 풀이 없음')
+check(not re.search(r'극소|극대|삼차|k=|b=|갈래|범위|이차항', head), '머리 주석에 풀이 없음')
 full = IT['body'] + ' '.join(c for _, c in IT['cond'])
 for w in ('부등식', '실근', '만나', '교점', r'\int', '수직선', '|', '넓이', '접선', '최솟값', '최댓값', '오직', '의 합', '보기', '주기', '역함수', '이러한', '이와 같은', '개수', '순서쌍', '구간', '처음', '삼차'):
     check(w not in full, f"본문에 '{w}' 없음")
 check(full.count('?') == 1, '질문 하나 · 묻는 값 하나')
 check(not re.search(r'\\\([^)]*[<>]', full), "수식 안 맨 '<' '>' 없음")
-check("xf'(x)=3f(x)-kx^2+48x-36" in full and r'\(x=1\)' in full and r'\(3\)' in full, '본문 수치 대조')
-K4_other = open(os.path.join(HERE, 'K3_원문.txt'), encoding='utf-8').read().strip() if os.path.exists(os.path.join(HERE, 'K3_원문.txt')) else ''
-check(K4_other != IT['key'], f"K3 원문({K4_other or '없음'})과 다른 원문")
+check("xf'(x)=2f(x)+kx^3+24x-24" in full and r'\(x=1\)' in full and 'f(1)&lt;f(2)' in full and r'\(7\)' in full, '본문 수치 대조')
+p3 = os.path.join(HERE, 'K3_원문.txt')
+other = open(p3, encoding='utf-8').read().strip() if os.path.exists(p3) else ''
+check(other != IT['key'], f"K3 원문({other or '없음'})과 다른 원문")
 
 # ---------- (J1) (가)에서 함수의 꼴: 6차 이하 일반 다항식으로 계수 비교
 cs = sp.symbols('c0:7')
 g = sum(cs[i] * x**i for i in range(7))
-eqs = sp.Poly(sp.expand(x * sp.diff(g, x) - 3 * g + k * x**2 - B1 * x - B0), x).all_coeffs()
-sl = sp.solve(eqs, list(cs[:3]) + list(cs[4:]), dict=True)
-check(len(sl) == 1 and sl[0][cs[0]] == 12 and sl[0][cs[1]] == -24 and sl[0][cs[2]] == k and all(sl[0][c] == 0 for c in cs[4:]),
-      '(가): f=px^3+kx^2-24x+12 (삼차항 계수 p는 자유, 사차 이상 계수는 0)')
-n_, a_ = sp.symbols('n a')
-check(sp.expand(x * sp.diff(a_ * x**n_, x) - 3 * a_ * x**n_ - (n_ - 3) * a_ * x**n_) == 0, "xf'-3f의 x^n 계수는 (n-3)a")
-f = p * x**3 + k * x**2 - 24 * x + 12
+eqs = sp.Poly(sp.expand(x * sp.diff(g, x) - 2 * g - k * x**3 - B1 * x - B0), x).all_coeffs()
+sl = sp.solve(eqs, [cs[0], cs[1], cs[3], cs[4], cs[5], cs[6]], dict=True)
+check(len(sl) == 1 and sl[0][cs[0]] == 12 and sl[0][cs[1]] == -24 and sl[0][cs[3]] == k and all(sl[0][c] == 0 for c in cs[4:]) and cs[2] not in sl[0],
+      '(가): f=kx^3+bx^2-24x+12 (이차항 계수 b는 자유, 사차 이상 계수는 0)')
+f = k * x**3 + b * x**2 - 24 * x + 12
 fp = sp.diff(f, x)
-check(sp.expand(x * fp - 3 * f + k * x**2 - B1 * x - B0) == 0, '(가) 항등식 성립(모든 p, k)')
+check(sp.expand(x * fp - 2 * f - k * x**3 - B1 * x - B0) == 0, '(가) 항등식 성립(모든 k, b)')
+habit = (k * x**3 - 24 * x + 12).subs(k, 8)
+check(sp.diff(habit, x).subs(x, 1) == 0 and habit.subs(x, -1) == 28, '이차항을 놓친 습관 f=kx^3-24x+12: k=8, 극댓값 28 ≠ 7 (막힘)')
 
 
-# ---------- 후보 전수: (나) f'(1)=0, 실제로 극값, (다) 극댓값 3
-def info(pv, kv):
-    """(극점 목록, 극댓값 목록, 극솟값 목록): 부호 변화로 판정"""
-    ff = f.subs({p: pv, k: kv})
+# ---------- 후보 전수
+def info(kv, bv):
+    """(극대점, 극댓값, 극소점, 극솟값) 목록: 부호 변화로 판정"""
+    ff = f.subs({k: kv, b: bv})
     d = sp.diff(ff, x)
-    mx, mn, pts = [], [], []
+    mx, mn = [], []
+    if d == 0 or sp.degree(d, x) < 1:
+        return mx, mn, ff
     for z in sorted(set(sp.real_roots(sp.Poly(d, x)))):
         e = R(1, 1000)
         l, r_ = d.subs(x, z - e), d.subs(x, z + e)
         if l > 0 > r_:
-            mx.append(ff.subs(x, z)); pts.append(z)
+            mx.append((z, ff.subs(x, z)))
         elif l < 0 < r_:
-            mn.append(ff.subs(x, z)); pts.append(z)
-    return pts, mx, mn
+            mn.append((z, ff.subs(x, z)))
+    return mx, mn, ff
 
 
-def valid(pv, kv):
-    pts, mx, mn = info(pv, kv)
-    return C0 in pts and mx == [M]
+def valid(kv, bv, need_cmp=True, need_max=True):
+    mx, mn, ff = info(kv, bv)
+    pts = [z for z, _ in mx + mn]
+    if C0 not in pts:
+        return False
+    if need_cmp and not ff.subs(x, C0) < ff.subs(x, C1):
+        return False
+    if need_max:
+        return [v for _, v in mx] == [M]
+    return M in [v for _, v in mx + mn]
 
 
-line = sp.solve(fp.subs(x, C0), k)[0]                     # k=(24-3p)/2
-check(sp.simplify(line - (24 - 3 * p) / 2) == 0, "(나): 3p+2k=24")
-cand = set()
-for s in sp.solve([fp.subs(x, C0), f.subs(x, C0) - M], [p, k], dict=True):      # 극값 3이 x=1에서
-    cand.add((s[p], s[k]))
-fb = f.subs({p: -8 / t, k: 12 + 12 / t})
-check(sp.simplify(sp.diff(fb, x).subs(x, t)) == 0 and sp.simplify(sp.diff(fb, x).subs(x, 1)) == 0, "p=-8/t, k=12+12/t이면 f'(1)=f'(t)=0")
+line = sp.solve(fp.subs(x, C0), b)[0]
+check(sp.simplify(line - (24 - 3 * k) / 2) == 0, '(나): 3k+2b=24')
+fb = f.subs({k: -8 / t, b: 12 + 12 / t})
+check(sp.simplify(sp.diff(fb, x).subs(x, t)) == 0 and sp.simplify(sp.diff(fb, x).subs(x, 1)) == 0, "k=-8/t, b=12+12/t이면 f'(1)=f'(t)=0")
 ft = sp.expand(sp.simplify(fb.subs(x, t)))
-check(ft == 4 * t**2 - 12 * t + 12 and sp.factor(ft - M) == (2 * t - 3)**2, 'f(t)=4t^2-12t+12, f(t)=3 ⇔ (2t-3)^2=0')
-for tv in sp.solve(ft - M, t):                                                   # 극값 3이 다른 극점에서
-    cand.add((-8 / tv, 12 + 12 / tv))
-cand.add((sp.Integer(0), sp.Integer(12)))                                        # 이차함수
-check(cand == {(sp.Integer(-6), sp.Integer(21)), (R(-16, 3), sp.Integer(20)), (sp.Integer(0), sp.Integer(12))}, f'후보 전부 {sorted(cand)}')
-good = [c for c in cand if valid(*c)]
-check(good == [(R(-16, 3), sp.Integer(20))], f'조건을 모두 만족시키는 것은 하나 {good}')
-ans = good[0][1]
-pA = info(-6, 21)
-check(pA[0] == [1, R(4, 3)] and pA[1] == [R(28, 9)] and pA[2] == [3], 'f(1)=3 갈래(p=-6, k=21): x=1은 극소, 극댓값 28/9')
-pQ = info(0, 12)
-check(pQ[1] == [] and pQ[2] == [0], '이차함수 갈래(k=12): 극댓값 없음')
-pV = info(R(-16, 3), 20)
-check(pV[0] == [1, R(3, 2)] and pV[1] == [3] and pV[2] == [R(8, 3)], '정답 함수: x=1 극솟값 8/3, x=3/2 극댓값 3')
-check(sp.expand(sp.diff(f.subs({p: R(-16, 3), k: 20}), x) + 8 * (x - 1) * (2 * x - 3)) == 0, "f'(x)=-8(x-1)(2x-3)")
-# 직선 3p+2k=24 위를 격자로 훑어 다시 확인(p≠0, 간격 1/12)
-hits = [R(n, 12) for n in range(-240, 241) if n != 0 and valid(R(n, 12), line.subs(p, R(n, 12)))]
-check(hits == [R(-16, 3)], f'직선 3p+2k=24 위 격자 전수(p=-20..20, 간격 1/12): {hits}')
-# 극대의 자리: p>0 → t, p<-8 → 1, -8<p<0 → t
-reg = []
-for pv in (R(2), R(-10), R(-3)):
-    pts, mx, mn = info(pv, line.subs(p, pv))
-    ff = f.subs({p: pv, k: line.subs(p, pv)})
-    reg.append([z for z in pts if ff.subs(x, z) == mx[0]][0] == 1)
-check(reg == [False, True, False] and info(-8, 24)[0] == [], '극대의 자리: p>0이면 t, p<-8이면 1, -8<p<0이면 t, p=-8이면 극값 없음')
+check(ft == 4 * t**2 - 12 * t + 12 and sp.factor(ft - M) == (2 * t - 1) * (2 * t - 5), 'f(t)=4t^2-12t+12, f(t)=7 ⇔ (2t-1)(2t-5)=0')
+cand = {}
+sA = sp.solve([fp.subs(x, C0), f.subs(x, C0) - M], [k, b], dict=True)[0]
+cand['x=1에서 값 7'] = (sA[k], sA[b])
+for tv in sp.solve(ft - M, t):
+    cand[f't={tv}에서 값 7'] = (-8 / tv, 12 + 12 / tv)
+cand['이차함수(k=0)'] = (sp.Integer(0), sp.Integer(12))
+check(set(cand.values()) == {(sp.Integer(-14), sp.Integer(33)), (sp.Integer(-16), sp.Integer(36)), (R(-16, 5), R(84, 5)), (sp.Integer(0), sp.Integer(12))}, f'후보 전부 {cand}')
+good = [c for c in cand.values() if valid(*c)]
+check(good == [(R(-16, 5), R(84, 5))], f'조건을 모두 만족시키는 것은 하나 {good}')
+mxv, mnv, fv = info(*good[0])
+ans = mxv[0][0]
+check(mxv == [(R(5, 2), 7)] and mnv == [(1, R(8, 5))] and fv.subs(x, 2) == R(28, 5), '정답 함수: x=1 극솟값 8/5, x=5/2 극댓값 7, f(2)=28/5')
+mA = info(-14, 33)
+check(mA[0] == [(1, 7)] and mA[2].subs(x, 2) == -16, 'x=1 극대 갈래(k=-14): 실제로 x=1에서 극댓값 7, f(2)=-16<f(1) → (나)의 대소가 버림')
+mB = info(-16, 36)
+check(mB[0] == [(1, 8)] and mB[1] == [(R(1, 2), 7)] and mB[2].subs(x, 2) == -20, '작은 근 갈래(k=-16): x=1/2은 극소(값 7), 극대는 x=1(값 8), f(2)=-20<f(1)')
+check(info(0, 12)[0] == [], '이차함수 갈래: 극댓값 없음')
+check(sp.expand((f.subs(x, C1) - f.subs(x, C0)).subs(b, line) - (R(5, 2) * k + 12)) == 0, 'f(2)-f(1)=5k/2+12 → (나)의 대소 ⇔ k>-24/5')
+hits = [R(n, 20) for n in range(-600, 601) if n != 0 and valid(R(n, 20), line.subs(k, R(n, 20)))]
+check(hits == [R(-16, 5)], f'직선 3k+2b=24 위 격자 전수(k=-30..30, 간격 1/20): {hits}')
+check(info(-8, 24)[0] == [] and info(-8, 24)[1] == [], 'k=-8: 극값 없음')
+# x=1의 종류: k>0 → 극소, k<-8 → 극대, -8<k<0 → 극소
+kind = [C0 in [z for z, _ in info(kv, line.subs(k, kv))[1]] for kv in (R(3), R(-10), R(-3))]
+check(kind == [True, False, True], 'x=1의 종류: k>0 극소, k<-8 극대, -8<k<0 극소')
+check(all(not valid(R(n, 4), line.subs(k, R(n, 4)), need_max=False) or R(n, 4) > -8 for n in range(-120, 121) if n != 0), 'f(1)<f(2)이면 x=1은 극대일 수 없음(k<-8에서 성립하지 않음)')
 
 # ---------- 선지
-ch = [R(c) for c in IT['choices']]
-check(ch == sorted(ch, reverse=True) and {ch[i] - ch[i + 1] for i in range(4)} == {1}, f'선지 내림차순 공차 1 {ch}')
-check(ch[IT['ans'] - 1] == ans == 20, '정답 ⑤ = 20')
-check(ans not in (B1, abs(B0), C0, M), '정답 ≠ 본문 수')
-check(all(s in IT['sol'] for s in ('3p+2k=24', '4t^2-12t+9=0', '(2t-3)^2=0', r't=\dfrac32', r'\dfrac{28}{9}', r'-\dfrac{16}{3}')), 'sol의 식 대조')
-check(all(R(w) in ch and R(w) != ans for w in IT['wrongs']) and len(IT['wrongs']) >= 2, 'wrongs 둘 이상, 선지에 있고 정답이 아님')
+ch = [val(c) for c in IT['choices']]
+check(ch == sorted(ch) and {ch[i + 1] - ch[i] for i in range(4)} == {R(1, 2)}, f'선지 오름차순 공차 1/2 {ch}')
+check(ch[IT['ans'] - 1] == ans == R(5, 2), '정답 ⑤ = 5/2')
+check(ans not in (B1, abs(B0), C0, C1, M), '정답 ≠ 본문 수')
+check(all(s in IT['sol'] for s in ('3k+2b=24', '4t^2-12t+5=0', '(2t-1)(2t-5)=0', r'-\dfrac{16}{5}', r'\dfrac{84}{5}', r'\dfrac{28}{5}')), 'sol의 식 대조')
+wr = [val(w) for w in IT['wrongs']]
+check(len(wr) >= 2 and all(w in ch and w != ans for w in wr), 'wrongs 둘 이상, 선지에 있고 정답이 아님')
+check(set(wr) == {mA[0][0][0], mB[1][0][0]}, '실제 경로 오답 둘: x=1 극대 갈래의 1, 작은 근 1/2')
 
 # ---------- 짐작 값 ≠ 정답 (같으면 실패)
-guess = {}
-guess['첫 갈래: x=1에서 극댓값 3'] = sp.solve(0 - (3 * M - k * C0**2 + B1 * C0 + B0), k)[0]      # (가)에 x=1 대입 한 줄
-guess['정수 짐작: p=-6'] = line.subs(p, -6)
-guess['정수 짐작: 다른 극점 t=2'] = 12 + R(12, 2)
-guess['경계: 두 극점이 겹침(p=-8)'] = line.subs(p, -8)
-guess['습관: 이차함수'] = sp.Integer(12)
-guess['대칭: 극점이 원점 대칭(t=-1)'] = 12 + R(12, -1)
-guess['최고차항 계수 1 습관'] = line.subs(p, 1)
+roots = sorted(sp.solve(ft - M, t))
+guess = {
+    '첫 갈래: x=1에서 극댓값 7': sp.Integer(C0),
+    '첫 근(작은 근)': roots[0],
+    '정수 짐작: 다른 극점 2': sp.Integer(2),
+    '대칭: 두 근의 평균': sum(roots) / 2,
+    '경계: 두 극점이 겹침': sp.Integer(1),
+    '습관: 이차항 놓침(k=8)': sp.Integer(-1),
+}
 for nm, v in guess.items():
     check(v != ans, f'짐작 [{nm}] → {v} ≠ 정답' + (' (선지)' if v in ch else ' (선지 밖)'))
-check(guess['첫 갈래: x=1에서 극댓값 3'] == 21 == ch[3] and guess['경계: 두 극점이 겹침(p=-8)'] == 24 == ch[0], '첫 갈래 → ④ 21, 경계 짐작 → ① 24')
-for nm, v in guess.items():                    # 선지 밖 값은 가장 가까운 선지가 정답이 아니어야 함(같은 거리면 실패)
-    if v not in ch:
-        near = min(ch, key=lambda c: abs(c - v))
-        check(near != ans or abs(v - ans) >= 2, f'선지 밖 [{nm}] {v}: 가까운 선지로 정답이 구조되지 않음')
+check(sum(v in ch for v in guess.values()) >= 5, '짐작 값 다섯 이상이 오답 선지에 있음')
+check(fb.subs({t: 2, x: 2}) == 4 and ft.subs(t, R(3, 2)) == 3, '정수 짐작 t=2는 극댓값 4, 평균 3/2는 값 3 → 조건에 안 맞음')
 
 # ---------- 조건 빼 보기
-fam = [line.subs(p, pv) for pv in (R(-3), R(-2), R(2))]
-check(len(set(fam)) == 3, f'(다)를 뺌: 직선 3p+2k=24 위 어디나 x=1에서 극값 → k가 정해지지 않음 {fam}')
-tt = sp.symbols('tt', positive=True)
-check(len({12 + 12 / tv for tv in (R(3, 2),)} | {21}) == 2, "(다)의 '극댓값'을 '극값'으로: k=21, 20 둘")
-k_free = sp.solve(sp.Eq(f.subs(x, t), M).subs(p, -(2 * k * t - 24) / (3 * t**2)), k)
-check(len(k_free) == 1 and k_free[0].has(t), '(나)를 뺌: 극점 t마다 k가 달라 정해지지 않음')
+no_cmp = sorted(info(*c)[0][0][0] for c in cand.values() if valid(*c, need_cmp=False))
+check(no_cmp == [1, R(5, 2)], f'f(1)<f(2)를 뺌: α가 둘 {no_cmp}')
+any_ext = [c for c in cand.values() if valid(*c, need_max=False)]
+check(any_ext == good, "'극댓값'을 '극값'으로 읽어도 f(1)<f(2)가 나머지를 버려 답은 그대로 → 버리는 근거는 낱말이 아니라 대소 조건")
+fam = [info(kv, line.subs(k, kv))[0][0][0] for kv in (R(-4), R(-2), R(2)) if valid(kv, line.subs(k, kv), need_max=False) or True]
+check(len(set(fam)) == 3, f'(다)를 뺌: 극대의 자리가 정해지지 않음 {fam}')
 
 # ---------- 우회로 여섯
 print('우회로')
-check(guess['정수 짐작: p=-6'] == 21 and guess['정수 짐작: 다른 극점 t=2'] == 18, '① 정수 짐작 → 21(④) 또는 18(밖)')
-check(all(line.subs(k, 0) is not None and sp.solve(sp.Eq(3 * p + 2 * c, 24), p)[0] < 0 for c in ch), '② · ④ 범위 · 소거: 다섯 선지 모두 p<0을 주어 부호로 지워지지 않음')
-check(guess['경계: 두 극점이 겹침(p=-8)'] == 24, '③ 경계 짐작 → 24(①)')
-check(f.subs({p: -6, k: 21, x: 1}) == M, '⑤ 역대입: k=21도 f(1)=3이라 맞아 보임 → 극대 판정이 남음')
-check(guess['첫 갈래: x=1에서 극댓값 3'] in ch, '⑥ 첫 갈래 → 21(④)')
+check(guess['정수 짐작: 다른 극점 2'] in ch and guess['정수 짐작: 다른 극점 2'] != ans, '① 정수 짐작 → 2(④)')
+check(len([c for c in ch if c > 1 or c < 0]) == 3, '② 범위 논법(α>1 또는 α<0): 선지 셋이 남음')
+check(guess['대칭: 두 근의 평균'] == ch[2], '③ 대칭 짐작 → 3/2(③)')
+check(all(c > 0 for c in ch), '④ 선지 소거: 다섯 모두 양수라 부호로 지워지지 않음')
+check([c for c in ch if c != 1 and ft.subs(t, c) == M] == [R(1, 2), R(5, 2)], '⑤ 역대입: f(α)=7은 1/2과 5/2이 함께 맞아 판정이 남음')
+check(guess['첫 갈래: x=1에서 극댓값 7'] == ch[1] and guess['첫 근(작은 근)'] == ch[0], '⑥ 첫 갈래 → 1(②), 작은 근 → 1/2(①)')
 
 # ---------- 가까운 원문 · N제의 핵심 방정식이 그대로 나오지 않음
-fv = f.subs({p: R(-16, 3), k: 20})
-check(sp.expand(2 * (fv - fv.subs(x, 0)) - x * sp.diff(fv, x)) != 0, 'N제 06-225 (2{f-f(0)}=xf\'): 이 문항의 f는 만족시키지 않음(삼차)')
-check(sp.degree(fv, x) == 3 and sp.expand(fv - 3 + 2 * x * sp.diff(fv, x)).coeff(x, 3) != 0, "N제 06-42 (f-3+2xf'=이차식): 삼차항이 남아 성립하지 않음")
-check(fv.coeff(x, 1) != 0 and sp.solve(4 * k**3 / 27 - 4, k) != [20], 'N제 06-40 (f=x^3+kx^2+3, 4k^3/27=4): 꼴 · 방정식 다름')
-check('M48' != IT['key'] and sp.expand((4 * t**2 - 12 * t + 9) - (t**2 - 12 * t + 32)) != 0, 'D40 · N제 239 (m^2-12m+32=0)와 방정식 다름')
+check(sp.expand(2 * (fv - fv.subs(x, 0)) - x * sp.diff(fv, x)) != 0, "N제 06-225 (2{f-f(0)}=xf'): 이 문항의 f는 만족시키지 않음(삼차항 · 일차항이 남음)")
+check(sp.degree(sp.expand(fv - 3 + 2 * x * sp.diff(fv, x)), x) == 3, "N제 06-42 (f-3+2xf'=이차식): 삼차항이 남아 성립하지 않음")
+check(fv.coeff(x, 1) != 0 and sp.expand((4 * t**2 - 12 * t + 5) - (4 * t**3 / 27 - 4)) != 0, 'N제 06-40 (f=x^3+kx^2+3, 4k^3/27=4): 꼴 · 방정식 다름')
+check(sp.expand((4 * t**2 - 12 * t + 5) - (t**2 - 12 * t + 32)) != 0, 'D40 · N제 239 (m^2-12m+32=0)와 방정식 다름')
 
 # ---------- 원문 I6 재현
 src = F.I['I6']
