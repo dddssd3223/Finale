@@ -172,7 +172,9 @@ def round_(d):
         k1718 = [str(its[n].get('db_ref', '')) for n in (17, 18) if n in its]
         _rn = int(re.search(r'(\d+)', os.path.basename(os.path.normpath(d))).group(1)) if re.search(r'(\d+)', os.path.basename(os.path.normpath(d))) else 0
         if _rn <= 24: out.append(('17·18 중 설계A ≥1 · 설계B ≤1', any('설계A' in r or r.startswith('자체') for r in k1718) and sum('설계B' in r for r in k1718) <= 1, k1718))
-        else: out.append(('17·18 학교식 (25회부터, front 4-00)', all('설계' not in r for r in k1718), k1718))
+        elif _rn <= 27: out.append(('17·18 학교식 (25회부터, front 4-00)', all('설계' not in r for r in k1718), k1718))
+        # 28회부터 '17번 킬러 기준 복원'(front 맨 끝, 사용자 2026-12-11)이 17번 학교식 항목보다 우선: 17은 설계 킬러 허용, 18은 외부 학교식
+        else: out.append(('18 학교식(외부) · 17 킬러 기준 복원 (28회부터, front 맨 끝)', '설계' not in (k1718[1] if len(k1718) > 1 else ''), k1718))
         # 계수·매개변수 자리 조작(3회 기준, 2026-11-07 사용자 "계수 붙히고 이런거 더 적극적으로"): round.json coef_min (4회부터 9)
         try: cmin = json.load(open(os.path.join(d, 'round.json'))).get('coef_min')
         except Exception: cmin = None
