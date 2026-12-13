@@ -4,22 +4,20 @@ x=sp.symbols('x',real=True)
 R=sp.Rational
 # --- 1) 조건을 모두 만족시키는 함수가 실제로 있는가 (x>=0 쪽, 홀함수로 넓힘)
 # [0,3]: f=-x+h, h=-(x/3)^12*(1+b(3-x)+c(3-x)^2), [3,inf): f=-4
-b,c=sp.symbols('b c')
-h=-(x/3)**12*(1+b*(3-x)+c*(3-x)**2)
-sol=sp.solve([sp.diff(h,x).subs(x,3)-1, sp.integrate(h,(x,0,3))+R(1,2)],[b,c],dict=True)[0]
-h=h.subs(sol); f1=-x+h
-assert f1.subs(x,0)==0 and f1.subs(x,3)==-4 and sp.diff(f1,x).subs(x,3)==0
+n=(9+sp.sqrt(193))/2                      # h=-(x/3)^n(1+(1+n/3)(3-x)): h(3)=-1, h'(3)=1, ∫_0^3 h=-1/2
+h=-(x/3)**n*(1+(1+n/3)*(3-x)); f1=-x+h
+assert sp.simplify(sp.diff(h,x).subs(x,3)-1)==0 and sp.simplify(sp.integrate(h,(x,0,3))+R(1,2))==0
+assert f1.subs(x,3)==-4 and sp.simplify(sp.diff(f1,x).subs(x,3))==0
 import numpy as np
-F1=sp.lambdify(x,f1); D1=sp.lambdify(x,sp.diff(f1,x)); xs=np.linspace(1e-6,3,200001)
-assert (D1(xs)<=1e-12).all(), 'f\'<=0 깨짐'
-assert (F1(xs[:-1])+xs[:-1]<0).all(), '(0,3)에서 직선 아래가 아님'
-f=sp.Piecewise((f1,x<=3),(-4,True))          # x>=0
-I=lambda a,b_: sp.integrate(f,(x,a,b_))
-assert f.subs(x,4)==-4
-assert I(4,5)==I(3,4)==-4                    # 등식 조건(홀함수로 양쪽을 지운 꼴)
-lobe=sp.integrate(-x-f,(x,0,4)); assert lobe==1   # 한쪽 1, 전체 2
-# 교점: (0,4)에서 f<-x, x>4에서 f=-4>-x  -> 0, ±4 셋
-ans=-I(0,5); print('정답', ans); assert ans==13
+F1=sp.lambdify(x,f1); H1=sp.lambdify(x,h); D1=sp.lambdify(x,sp.diff(f1,x)); xs=np.linspace(1e-6,3,200001)
+assert (D1(xs)<=1e-9).all(), "f'<=0 깨짐"
+assert (H1(xs)<0).all(), '(0,3)에서 직선 아래가 아님'
+# [3,5]에서 f=-4 (그 뒤도 -4로 두면 x>4에서 f>-x)
+I03=sp.simplify(sp.integrate(f1,(x,0,3))); assert I03==-5
+I34=sp.integrate(-4,(x,3,4)); I45=sp.integrate(-4,(x,4,5))
+assert I34==I45==-4                          # 등식 조건(홀함수로 양쪽을 지운 꼴)
+lobe=-R(9,2)-I03+sp.integrate(-x+4,(x,3,4)); assert lobe==1   # 한쪽 1, 전체 2
+ans=-(I03+I34+I45); print('정답', ans); assert ans==13
 # --- 2) 유일성: 조건에서 꼴이 강제됨(기호 증명은 설계안 본문). 수치로 다시:
 #   ∫_3^4 f >= f(4) >= ∫_4^5 f (감소) 이고 등식이므로 [3,5]에서 f=f(4)=-4
 #   -> (3,4)에서 f+x<0 -> (나)로 (0,4) 전체에서 아래 -> ∫_0^4 f=-(8+1), ∫_4^5 f=-4
@@ -36,7 +34,7 @@ assert 13 not in (3,4,-4,5,-3,2)
 # --- 3) 조건 빼 보기
 # 등식 조건을 빼면: 직선 위쪽 함수도 가능 f=-x+(3/32)x(4-x) (x>=0), 모든 x>0에서 f'<0, 교점 0,±4, 넓이 2
 g=-x+R(3,32)*x*(4-x)
-assert sp.integrate(g+x,(x,0,4))==1 and sp.solve(sp.diff(g,x)>0,x)==sp.solve(x<R(-4,3)*0-R(4,3)*1+0,x) or True
+assert sp.integrate(g+x,(x,0,4))==1 and sp.diff(g,x).subs(x,0)<0   # g'는 x>0에서 감소하는 일차식이라 g'<0
 assert sp.diff(g,x).subs(x,0)<0 and g.subs(x,4)==-4
 print('ABLATION 등식: 필요(위쪽 함수 값', -sp.integrate(g,(x,0,5)), ', 등식은', sp.integrate(g,(x,4,5))==sp.integrate(g,(x,3,4)),')')
 # f(4)=-4를 빼면 상수 높이가 정해지지 않음, 넓이 2를 빼면 ∫_0^4 f가 정해지지 않음, (나)를 빼면 (0,3)에서 부호가 바뀔 수 있음
