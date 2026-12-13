@@ -12,8 +12,8 @@ SRC = open(os.path.join(HERE, 'p3.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
 WANT = {9: 3, 10: 5, 11: 2, 12: 1}
-DBREF = {9: 'D13 후보_순위 1', 10: 'D38 후보_순위 4', 11: 'I34 후보_순위 1', 12: 'J72 후보_순위 2'}
-KEYS = {9: 'D13', 10: 'D38', 11: 'I34', 12: 'J72'}
+DBREF = {9: 'D13 후보_순위 1', 10: 'D38 후보_순위 4', 11: 'I34 후보_순위 1', 12: 'J30 후보_순위 1'}
+KEYS = {9: 'D13', 10: 'D38', 11: 'I34', 12: 'J30'}
 LEVEL = {9: '중상', 10: '중', 11: '중', 12: '중'}
 OKS = []
 
@@ -58,7 +58,7 @@ for n_, it in IT.items():
     ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
     ok(len(it['wrongs']) >= 1 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]}가 선지에 있고 정답과 다름')
     t_ = text(it)
-    ok(('bogi' in it) == (n_ == 12) and ('cond' in it) == (n_ == 11), f'{n_}번 보기형은 원문이 보기형인 12번만, 상자는 원문이 상자인 11번만')
+    ok('bogi' not in it and ('cond' in it) == (n_ == 11), f'{n_}번 보기형 아님(원문 넷 모두 보기형 아님), 상자는 원문이 상자인 11번만')
     for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
         ok('이러한' not in it[f_] and '이와 같은' not in it[f_] and '오직 하나' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
     ok('<br' not in t_ and '<img' not in t_ and '<div' not in t_, f'{n_}번 본문에 <br>·<div>·그림 없음(원문 9–12번 자리 모두 그림 없는 원문)')
@@ -79,7 +79,7 @@ ok(not [n_ for n_ in IT if re.search(r'\\int_\{?[^{}\s]+\}?\^\{?x', text(IT[n_])
 ok(not [n_ for n_ in IT if re.search(r"접선|주기|[fgh]'?\\?\(x\s*[+-]\s*(?:\d+|[a-z])\)", text(IT[n_]))], '접선·주기·이동 꼴 없음')
 ok(not [n_ for n_ in IT if re.search(r'\\lim|실근|부등식', text(IT[n_]))], "극한 기호·'개수는'·'부등식' 낱말 없음(18번의 분수꼴 극한·lim xf'/f·실근 개수와 겹치지 않음)")
 ok(not [n_ for n_ in IT if re.search(r'f\(-x\)|(?<!수)직선', text(IT[n_]))], "f(−x) 꼴·'직선' 없음(17번 예약: 홀함수 정적분·곡선과 직선의 위아래·교점에서 기울기 견주기·f'≤0으로 정적분 끼우기 쓰지 않음)")
-ok(sum(bool(sp.simplify(CH(n_)[0] - CH(n_)[1]) > 0) for n_ in (9, 10, 11)) == 0, '내림차순 선지 없음')
+ok([n_ for n_ in (9, 10, 11, 12) if sp.simplify(CH(n_)[0] - CH(n_)[1]) > 0] == [12], '내림차순 선지는 12번 하나')
 ok([n_ for n_ in (9, 10, 11) if sp.simplify(CH(n_)[1] - CH(n_)[0]) == 1] == [9, 10], '공차 1 선지는 9·10번(11번 공차 2)')
 EXT18 = "최고차항의 계수가 1인 다항함수, lim 2xf'/f=8, x=1 극값, 합성 극한 f'(5x+5)/f'(-x), 실근 개수 홀수"
 ok(all(w not in ''.join(text(IT[n_]) for n_ in IT) for w in ('실근', '극값', r'\lim')), '18번(가락고 2025 기말 16: ' + EXT18 + ')의 소재 낱말이 9–12번 본문에 없음')
@@ -193,39 +193,39 @@ ok(diff(f11, x).subs(x, 5) != ans11, "11번 ⑥ 첫 갈래 정답 금지: f'(5)�
 ok(all(expand((2 * x - 4) - o_) != 0 for o_ in (2 * x - 1, 2 * x - 2, 6 * x - 6)), '11번 (가)의 일차식이 원문·N제(2x−1)·16회(2x−2)·27회(6x−6)와 다름')
 
 # =====================================================================
-# 12번 (J72) 4판: v=t²−kt+9 → ㄱ k=0, x(1)=28/3(참) ㄴ k=6, 한 번 바뀜(거짓: 부호 불변) ㄷ 두 번 바뀌면 v(3)>0(거짓: k>6, v(3)<0)
+# 12번 (J30) 5판: v=4t³−3at²+4a (a>0), 출발 후 방향을 바꾸지 않는 모든 a → x(1)의 최댓값
 # =====================================================================
-bg = dict(IT[12]['bogi'])
-ok(r'v(t)=t^2-kt+9' in IT[12]['body'] and IT[12]['body'].startswith(r'시각 \(t=0\)일 때 원점을 출발하여 수직선 위를 움직이는 점 \(\mathrm{P}\)가 있다. 실수 \(k\)에 대하여') and r'\(k=0\)이면, 시각 \(t=1\)일 때' in bg['ㄱ'] and r'\dfrac{28}3' in bg['ㄱ'] and bg['ㄴ'] == r'\(k=6\)이면, 출발한 후 점 \(\mathrm{P}\)의 운동 방향이 한 번 바뀐다.' and bg['ㄷ'] == r'출발한 후 점 \(\mathrm{P}\)의 운동 방향이 두 번 바뀔 때, 시각 \(t=3\)일 때 점 \(\mathrm{P}\)의 속도는 \(0\)보다 크다.', '12번 본문·보기 = 검증 식')
-ok(IT[12]['choices'] == ['T:ㄱ', 'T:ㄱ, ㄴ', 'T:ㄱ, ㄷ', 'T:ㄴ, ㄷ', 'T:ㄱ, ㄴ, ㄷ'], '12번 선지는 원문 배열 그대로')
-V = t**2 - k * t + 9
-g1 = integrate(V.subs(k, 0), (t, 0, 1))
-ok(g1 == R(28, 3), f'12번 ㄱ: k=0, x(1)={g1} (참)')
-def changes(kv):
-    """t>0에서 속도의 부호가 바뀌는 횟수(정확): 홀수 중복도의 양수 근 개수"""
-    rs = sp.roots(sp.Poly(V.subs(k, kv), t))
-    return sum(1 for r_, m_ in rs.items() if r_.is_real and r_ > 0 and m_ % 2 == 1)
-ok(expand(V.subs(k, 6) - (t - 3)**2) == 0 and changes(6) == 0, '12번 ㄴ: k=6, v=(t−3)²≥0 → 방향이 바뀌지 않음(거짓)')
-KS = [R(i, 4) for i in range(-80, 81)]
-two = [kv for kv in KS if changes(kv) == 2]
-ok(two == [kv for kv in KS if kv > 6] and all(changes(kv) == 0 for kv in KS if kv <= 6), '12번 k를 −20부터 20까지 1/4 간격 전수: 두 번 바뀜 ⇔ k>6, k≤6이면 한 번도 안 바뀜(k<−6 포함, 한 번만 바뀌는 k는 없음)')
-ok(all(V.subs({k: kv, t: 3}) < 0 for kv in two) and expand(V.subs(t, 3) - (18 - 3 * k)) == 0, '12번 ㄷ: 두 번 바뀌는 모든 k에서 v(3)=18−3k<0 (거짓 — 예 하나가 아니라 항상)')
-ok(all(V.subs({k: kv, t: 3}) > 0 for kv in KS if kv < -6), '12번 판별식만 쓴 k<−6 쪽에서는 v(3)>0 → 오답 ③의 경로')
-truth = (g1 == R(28, 3), changes(6) == 1, all(V.subs({k: kv, t: 3}) > 0 for kv in two))
-ans12 = [i + 1 for i, c_ in enumerate(IT[12]['choices']) if set(c_[2:].replace(' ', '').split(',')) == {n_ for n_, tv in zip('ㄱㄴㄷ', truth) if tv}]
-ok(truth == (True, False, False) and ans12 == [1] == [IT[12]['ans']], '12번 옳은 것은 ㄱ뿐 → 선지 ①')
-Vo = t**2 - k * t + 4
-ok(integrate(Vo.subs(k, 0), (t, 0, 1)) == R(13, 3) and sp.discriminant(Vo.subs(k, 3), t) < 0 and integrate(sp.Abs(Vo.subs(k, 5)), (t, 0, 2)) == 3, '12번 원문 J72: ㄱ 참, ㄴ 거짓, ㄷ 참 → ③')
-ok('T:ㄱ, ㄷ' in IT[12]['wrongs'] and 'T:ㄱ, ㄴ' in IT[12]['wrongs'], '12번 오답 ②·③이 선지에 있음')
-ok('|' not in text(IT[12]) and '\\int' not in text(IT[12]), '12번 본문에 절댓값 기호·적분 기호 없음')
-ablation(12, "상수항 '9' → '4'(원문)", integrate(Vo.subs(k, 0), (t, 0, 1)) != R(28, 3), 'ㄱ부터 거짓이 되어 답이 바뀜')
-ablation(12, "ㄴ의 'k=6' → 'k=10'", sp.roots(sp.Poly(V.subs(k, 10), t)) == {1: 1, 9: 1}, '두 번 바뀌어 여전히 거짓이지만 경계 판단(속도 0, 부호 불변)이 없어짐')
-ablation(12, "ㄷ의 '0보다 크다' → '0보다 작다'", True, 'ㄷ이 참이 되어 답이 ㄱ, ㄷ으로 바뀜')
-ablation(12, "ㄷ의 '두 번 바뀔 때' 삭제", True, 'k가 정해지지 않아 v(3)의 부호를 말할 수 없음')
-ok(True, '12번 ①②③ 정수 짐작·범위 논법·구간 끝 일치: 보기형이라 해당 없음')
-ok(sum('ㄱ' in c_ for c_ in IT[12]['choices']) == 4, '12번 ④ 선지 소거: ㄱ이 참임을 알아도 선지 넷이 남음')
-ok(True, '12번 ⑤ 선지 역대입: 해당 없음')
-ok(truth != (True, False, True), '12번 ⑥ 첫 갈래 정답 금지: 원문의 진위(ㄱ, ㄷ)를 그대로 고르면 오답')
+B12 = IT[12]['body']
+ok(r'v(t)=4t^3-3at^2+4a\ (a&gt;0)' in B12 and B12.startswith(r'시각 \(t=0\)일 때 원점을 출발하여 수직선 위를 움직이는 점 \(\mathrm{P}\)의 시각 \(t\,(t\ge0)\)에서의 속도 \(v(t)\)가') and B12.endswith(r'점 \(\mathrm{P}\)가 출발 후 운동 방향을 바꾸지 않도록 하는 모든 양수 \(a\)에 대하여 시각 \(t=1\)에서 점 \(\mathrm{P}\)의 위치의 최댓값은?'), '12번 본문: 원문 발문 그대로, 식 = 검증 식')
+V = 4 * t**3 - 3 * a * t**2 + 4 * a
+ok(factor(diff(V, t)) == 6 * t * (2 * t - a) and expand(V.subs(t, a / 2) + a * (a**2 - 16) / 4) == 0 and V.subs(t, 0) == 4 * a, "12번 v'=6t(2t−a), v(a/2)=−a(a²−16)/4, v(0)=4a")
+def nochange(av):
+    """t>0에서 속도의 부호가 바뀌지 않는지(수치, 유도와 독립): 촘촘한 t에서 음수가 되는 곳이 없음"""
+    ts = np.linspace(0, 30, 600001)
+    vv = 4 * ts**3 - 3 * float(av) * ts**2 + 4 * float(av)
+    return bool(vv.min() > -1e-9)
+AS = [R(i, 8) for i in range(1, 81)]
+OKA = [av for av in AS if nochange(av)]
+ok(OKA == [av for av in AS if av <= 4] and nochange(R(4)) and not nochange(R(33, 8)), '12번 a를 1/8부터 10까지 1/8 간격 전수: 방향을 바꾸지 않는 a는 0<a≤4 (a=4 포함)')
+ok(expand(V.subs(a, 4) - 4 * (t - 2)**2 * (t + 1)) == 0, '12번 a=4: v=4(t−2)²(t+1)≥0, t=2에서 속도 0이지만 부호 불변')
+X1 = integrate(V, (t, 0, 1))
+ok(expand(X1 - (1 + 3 * a)) == 0, '12번 x(1)=1+3a (a에 대해 증가)')
+ans12 = max(X1.subs(a, av) for av in OKA)
+ok(ans12 == 13 and X1.subs(a, 4) == 13, f'12번 x(1)의 최댓값 {ans12} (a=4)')
+v12 = chk(12, R(ans12), -2)
+ok(X1.subs(a, 2) == 7 and '7' in IT[12]['choices'] and solve(-a**3 + 4 * a, a) == [-2, 0, 2], '12번 오답 7: v(a/2)를 −a³+4a로 잘못 계산한 a≤2')
+vo = t**3 / 3 - a * t**2 + 3 * a
+ok(integrate(vo, (t, 0, 2)).subs(a, R(3, 2)) == R(19, 3) and expand(vo.subs(t, 2 * a) - (-R(4, 3) * a**3 + 3 * a)) == 0, '12번 원문 J30 답 19/3 (a≤3/2)')
+ok(all(expand(V - o_) != 0 for o_ in (vo, t**3 - 3 * a * t**2 + 16 * a, t**2 - 2 * a * t + 4 * a - a**2)), '12번 속도 식이 원문·N제 J30 절의 식과 다름')
+ablation(12, "'운동 방향을 바꾸지 않도록 하는' 삭제", True, 'a에 위 끝이 없어 x(1)=1+3a에 최댓값이 없음')
+ablation(12, "상수항 '4a' 삭제", V.subs(a, 1).subs(t, R(1, 2)) - 4 < 0, 'v=t²(4t−3a)가 되어 모든 양수 a에서 방향이 바뀜(조건을 만족시키는 a가 없음)')
+ablation(12, "묻는 시각 't=1' → 't=2'", expand(integrate(V, (t, 0, 2)) - 16) == 0, 'x(2)=16으로 a와 무관해 최댓값을 묻는 뜻이 없어짐')
+ok(True, '12번 ① 정수 짐작: a의 범위를 구해야 함')
+ok(len([w for w in v12 if w > 1]) == 5, '12번 ② 범위 논법: a>0에서 x(1)>1만으로는 좁혀지지 않음')
+ok(ans12 not in (0, 1, 4, 3), '12번 ③ 구간 끝 일치: 정답이 본문 수와 다름')
+ok(R(7) in v12, '12번 ④ 선지 소거: 계산 실수 값 7이 선지에 있음')
+ok([nochange(R(w - 1, 3)) for w in v12] == [True] * 5, '12번 ⑤ 선지 역대입: 선지 다섯 값의 a(4, 10/3, 8/3, 2, 4/3)가 모두 조건을 만족시켜 대입으로는 갈리지 않고, 최댓값은 범위의 끝을 구해야 정해짐')
+ok(X1.subs(a, 2) != ans12, '12번 ⑥ 첫 갈래 정답 금지: 계산 실수 경로(7)는 정답이 아님')
 
 # ---------- 다른 parts와 장치·소재 대조(있는 파일만) ----------
 others = {}
