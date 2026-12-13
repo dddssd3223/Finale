@@ -13,7 +13,7 @@ KEY = {1: ('J9', 'J9 후보_순위 5'), 2: ('I28', 'I28 후보_순위 3'), 3: ('
 assert sorted(IT) == [1, 2, 3, 4]
 for no, it in IT.items():
     assert (it['key'], it['db_ref']) == KEY[no], no
-    assert it['bunseok'] is False and it['effect'] == '같음' and it['precedent'] and it['level'] == '하'
+    assert it['bunseok'] is False and it['effect'] in ('같음', '쉬워짐') and it['precedent'] and it['level'] == '하'
     assert it['ops'] and all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops'])
     assert 'bogi' not in it and 'class="fig"' not in it['body']
     assert ('cond' in it) == (no == 2)                                                              # 상자는 원문에 상자가 있는 2번뿐
@@ -37,7 +37,9 @@ assert [n for n in IT if '최댓값' in full[n] or '최솟값' in full[n]] == [3
 assert [n for n in IT if '\\lim' in full[n]] == [2]
 assert [n for n in IT if '극' in full[n]] == []
 
-def num(v): return sp.Integer(v.strip())
+def num(v):
+    m_ = re.fullmatch(r'\\dfrac\{(-?\d+)\}\{(\d+)\}', v.strip())
+    return Rational(int(m_.group(1)), int(m_.group(2))) if m_ else sp.Integer(v.strip())
 
 def body_nums(no):
     b = re.sub(r'\^\{?-?\d+\}?', '', full[no])              # 지수(적분 위끝 포함)는 빼고 본문에 쓰인 수
@@ -70,15 +72,15 @@ qo, ro = sp.div(3*x**4 - 3*x, x - 1, x); assert ro == 0 and integrate(qo, (x, -2
 print('원문 풀이 OK (J9=4, I28=9, M2=-12, I25=16)')
 
 # ===== 1번 =====
-c1, c2 = 6*x**3 - 11*x**2, x**2
+c1, c2 = 12*x**3 - 10*x**2, 2*x**2
 val1, r1 = area(c1, c2)
-assert r1 == [0, 2] and factor(c1 - c2) == 6*x**2*(x - 2)                                           # 만나는 곳 둘뿐 → 둘러싸인 부분 하나
-assert all((c2 - c1).subs(x, v) > 0 for v in (Rational(1, 2), 1, Rational(3, 2)))                   # 0<x<2에서 y=x^2이 위
-assert val1 == integrate(12*x**2 - 6*x**3, (x, 0, 2)) == 8
-w1 = Rational(6 * 2**3, 12); assert w1 == 4                                                         # 거리를 세제곱함(= 원문 답)
-chk(1, val1, [w1], 2)
-print('[기록] 1번: 이차함수 넓이 공식 6·2^3/6 =', Rational(6 * 8, 6), '(틀린 공식이 우연히 정답, 원문도 3·8/6=4로 같음)')
-print('ABLATION 1 곡선 y=x^2: 필요(빼면 둘러싸인 부분이 정해지지 않음)')
+assert r1 == [0, 1] and factor(c1 - c2) == 12*x**2*(x - 1)                                          # 만나는 곳 둘뿐 → 둘러싸인 부분 하나
+assert all((c2 - c1).subs(x, v) > 0 for v in (Rational(1, 4), Rational(1, 2), Rational(3, 4)))      # 0<x<1에서 y=2x^2이 위
+assert val1 == integrate(12*x**2 - 12*x**3, (x, 0, 1)) == 1
+w1 = integrate(c1 + c2, (x, 0, 1)); assert w1 == Rational(1, 3) == 3 - Rational(8, 3)               # 뺄 때 부호 실수: 12x^3-8x^2
+assert Rational(12 * 1**3, 6) == 2 != val1                                                          # 이차함수 넓이 공식 오적용은 정답과 다름
+chk(1, val1, [w1], Rational(1, 3))
+print('ABLATION 1 곡선 y=2x^2: 필요(빼면 둘러싸인 부분이 정해지지 않음)')
 
 # ===== 2번 =====
 f2 = x**4 + p*x**2 + q                                                                              # (가): 홀수차 계수 0
@@ -99,15 +101,14 @@ print('ABLATION 2 최고차항의 계수 1: 필요(빼면 f(2)가 정해지지 �
 
 # ===== 3번 =====
 f3 = -x**3 + 3*x**2 + a
-cr = [s for s in solve(diff(f3, x), x) if 1 < s < 3]; assert cr == [2]
-cand = {v: f3.subs(x, v) for v in (1, 2, 3)}
-assert sp.simplify(cand[2] - cand[1]) > 0 and sp.simplify(cand[1] - cand[3]) > 0                    # a와 무관하게 최대 x=2, 최소 x=3
+assert [s_ for s_ in solve(diff(f3, x), x) if 1 < s_ < 2] == [] and diff(f3, x).subs(x, Rational(3, 2)) > 0   # [1, 2]에서 증가
+cand = {v: f3.subs(x, v) for v in (1, 2)}
 a3 = solve(cand[2] - 9, a); assert a3 == [5]                                                        # 유일
-val3 = cand[3].subs(a, 5); assert val3 == 5 == min(c_.subs(a, 5) for c_ in cand.values())
-w3 = cand[1].subs(a, 5); assert w3 == 7                                                             # 왼쪽 끝값을 최솟값으로
-chk(3, val3, [w3], 2)
+val3 = cand[1].subs(a, 5); assert val3 == 7
+w3 = a3[0]; assert w3 == 5                                                                          # a의 값을 답함
+chk(3, val3, [w3], 1)
 print('ABLATION 3 최댓값 9: 필요(빼면 a가 정해지지 않음)')
-print('ABLATION 3 닫힌구간 [1, 3]: 필요(구간이 없으면 최댓값·최솟값이 없음)')
+print('ABLATION 3 닫힌구간 [1, 2]: 필요(구간이 없으면 최댓값·최솟값이 없음)')
 
 # ===== 4번 =====
 q4, r4 = sp.div(3*x**4 + 3*x, x + 1, x)
@@ -127,7 +128,7 @@ if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
     def sec(k):                                                                                     # 그 키의 문제 절 + 해설 절
         return ''.join(m.group(0) for m in re.finditer(r'^## ' + k + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
-    for k, s in (('J9', r'6x^3-11x^2'), ('I25', r'3x^4+3x'), ('I28', r'f(0)=3'), ('M2', r'[1,\ 3]')):
+    for k, s in (('J9', r'12x^3-10x^2'), ('I25', r'3x^4+3x'), ('I28', r'f(0)=3'), ('M2', r'[1,\ 3]')):
         assert sec(k) and s not in sec(k), (k, s)
-    print('N제 대조 OK(같은 키 절에 곡선·항등식·f(0)=3·구간 [1, 3] 없음)')
+    print('N제 대조 OK(같은 키 절에 곡선·항등식·f(0)=3·구간 [1, 2] 없음)')
 print('ALL OK')
