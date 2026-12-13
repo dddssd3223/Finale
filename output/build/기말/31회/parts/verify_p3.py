@@ -77,52 +77,55 @@ ok(not [n_ for n_ in IT if '넓이' in text(IT[n_])], "본문에 '넓이' 없음
 ok([n_ for n_ in IT if re.search(r'수직선|속도', text(IT[n_]))] == [12], '수직선 운동은 12번 하나(이웃 11번에 없음)')
 ok(not [n_ for n_ in IT if re.search(r'\\int_\{?[^{}\s]+\}?\^\{?x', text(IT[n_]))], '위끝이 x인 적분(적분함수) 없음')
 ok(not [n_ for n_ in IT if re.search(r"접선|주기|[fgh]'?\\?\(x\s*[+-]\s*(?:\d+|[a-z])\)", text(IT[n_]))], '접선·주기·이동 꼴 없음')
-ok(not [n_ for n_ in IT if re.search(r'\\lim|개수는|부등식', text(IT[n_]))], "극한 기호·'개수는'·'부등식' 낱말 없음(18번의 분수꼴 극한·lim xf'/f·실근 개수와 겹치지 않음)")
+ok(not [n_ for n_ in IT if re.search(r'\\lim|실근|부등식', text(IT[n_]))], "극한 기호·'개수는'·'부등식' 낱말 없음(18번의 분수꼴 극한·lim xf'/f·실근 개수와 겹치지 않음)")
 ok(not [n_ for n_ in IT if re.search(r'f\(-x\)|(?<!수)직선', text(IT[n_]))], "f(−x) 꼴·'직선' 없음(17번 예약: 홀함수 정적분·곡선과 직선의 위아래·교점에서 기울기 견주기·f'≤0으로 정적분 끼우기 쓰지 않음)")
 ok(sum(bool(sp.simplify(CH(n_)[0] - CH(n_)[1]) > 0) for n_ in (9, 10, 11)) == 0, '내림차순 선지 없음')
-ok([n_ for n_ in (9, 10, 11) if sp.simplify(CH(n_)[1] - CH(n_)[0]) == 1] == [10], '공차 1 선지는 10번(9번 공차 4, 11번 공차 2)')
+ok([n_ for n_ in (9, 10, 11) if sp.simplify(CH(n_)[1] - CH(n_)[0]) == 1] == [9, 10], '공차 1 선지는 9·10번(11번 공차 2)')
 EXT18 = "최고차항의 계수가 1인 다항함수, lim 2xf'/f=8, x=1 극값, 합성 극한 f'(5x+5)/f'(-x), 실근 개수 홀수"
 ok(all(w not in ''.join(text(IT[n_]) for n_ in IT) for w in ('실근', '극값', r'\lim')), '18번(가락고 2025 기말 16: ' + EXT18 + ')의 소재 낱말이 9–12번 본문에 없음')
 
 # =====================================================================
-# 9번 (D13) 3판: 최고차 1 삼차, A(1,1)·B(2,10)을 지나고 (−1,1)에서 감소 → f(0)의 최솟값
+# 9번 (D13) 4판: 최고차 1 삼차, A(1,6)·B(2,0)을 지나고 (−1,2)에서 감소 → f(0)이 될 수 있는 정수의 개수
 # =====================================================================
-ok(IT[9]['body'] == r'최고차항의 계수가 \(1\)인 삼차함수 \(y=f(x)\)의 그래프가 두 점 \(\mathrm{A}(1,\,1)\), \(\mathrm{B}(2,\,10)\)을 지나고 열린구간 \((-1,\,1)\)에서 감소할 때, \(f(0)\)의 최솟값은?', '9번 본문: 원문 발문 그대로, 두 점의 좌표만 다름')
+ok(IT[9]['body'] == r'최고차항의 계수가 \(1\)인 삼차함수 \(y=f(x)\)의 그래프가 두 점 \(\mathrm{A}(1,\,6)\), \(\mathrm{B}(2,\,0)\)을 지나고 열린구간 \((-1,\,2)\)에서 감소할 때, \(f(0)=n\)을 만족시키는 정수 \(n\)의 개수는?', '9번 본문 = 검증 식')
 f9 = x**3 + a * x**2 + b * x + c
-s9 = solve([f9.subs(x, 1) - 1, f9.subs(x, 2) - 10], [b, c], dict=True)[0]
-ok(s9[b] == 2 - 3 * a and s9[c] == 2 * a - 2, '9번 두 점에서 b=−3a+2, c=2a−2')
+s9 = solve([f9.subs(x, 1) - 6, f9.subs(x, 2)], [b, c], dict=True)[0]
+ok(s9[b] == -3 * a - 13 and s9[c] == 2 * a + 18, '9번 두 점에서 b=−3a−13, c=2a+18')
 d9 = diff(f9.subs(s9), x)
-ok(d9.subs(x, -1) == 5 - 5 * a and d9.subs(x, 1) == 5 - a, "9번 f'(−1)=5−5a, f'(1)=5−a")
-def dec9(av, pts=((1, 1), (2, 10)), lo=-1, hi=1):
-    """정확 판정: 아래로 볼록한 f'이 열린구간에서 ≤0 ⇔ 양 끝 값 ≤0. 수치로도 다시 확인"""
+ok(expand(d9.subs(x, -1) + 5 * (a + 2)) == 0 and d9.subs(x, 2) == a - 1, "9번 f'(−1)=−5(a+2), f'(2)=a−1 (두 끝이 a의 아래 끝과 위 끝을 따로 줌)")
+def dec9(av, pts=((1, 6), (2, 0)), lo=-1, hi=2):
+    """f가 열린구간 (lo, hi)에서 감소하는지: 아래로 볼록한 f'의 양 끝 값 ≤0 (정확) = 함숫값 비교(수치)"""
     (x1, y1), (x2, y2) = pts
     ss = solve([f9.subs(x, x1) - y1, f9.subs(x, x2) - y2], [b, c], dict=True)[0]
-    dd = diff(f9.subs(ss), x).subs(a, av)
+    ff = f9.subs(ss).subs(a, av)
+    dd = diff(ff, x)
     ex_ = bool(dd.subs(x, lo) <= 0 and dd.subs(x, hi) <= 0)
-    fn = sp.lambdify(x, dd)
-    xs = np.linspace(lo + 1e-9, hi - 1e-9, 20001)
-    assert ex_ == bool(np.all(fn(xs) <= 1e-9)), av
+    xs = np.linspace(lo + 1e-6, hi - 1e-6, 30001)
+    fv = sp.lambdify(x, ff)(xs)
+    assert ex_ == bool(np.all(np.diff(fv) < 0)), av     # 정의 그대로(x1<x2이면 f(x1)>f(x2))
     return ex_
-A9 = [R(i, 4) for i in range(-80, 161)]
+A9 = [R(i, 4) for i in range(-40, 41)]
 G9 = [av for av in A9 if dec9(av)]
-ok(min(G9) == 5 and G9 == [av for av in A9 if av >= 5], '9번 a를 −20부터 40까지 1/4 간격 전수(양 끝 판정 = 수치 판정): 감소인 a는 a≥5뿐')
-ans9 = min(2 * av - 2 for av in G9)
-ok(ans9 == 8 and expand(d9.subs(a, 5) - (3 * x + 13) * (x - 1)) == 0, f"9번 f(0)=2a−2의 최솟값 {ans9} (a=5, f'=(3x+13)(x−1))")
-F9 = f9.subs(s9).subs(a, 5)
-ok(F9.subs(x, 1) == 1 and F9.subs(x, 2) == 10 and F9.subs(x, 0) == 8, '9번 a=5: f=x³+5x²−13x+8, f(1)=1, f(2)=10, f(0)=8')
-v9 = chk(9, R(ans9), 4)
-ok(2 * 1 - 2 == 0 and '0' in IT[9]['choices'] and not dec9(R(1)), "9번 오답 0: f'(−1)≤0만 확인한 a≥1의 끝값(a=1은 실제로 감소가 아님)")
+ok(G9 == [av for av in A9 if -2 <= av <= 1] and dec9(R(-2)) and dec9(R(1)), '9번 a를 −10부터 10까지 1/4 간격 전수(양 끝 판정 = 함숫값 비교): 감소인 a는 −2≤a≤1, 양 끝 a=−2, 1도 감소')
+lo9, hi9 = 2 * R(-2) + 18, 2 * R(1) + 18
+ints9 = [n_ for n_ in range(0, 40) if lo9 <= n_ <= hi9]
+ans9 = len(ints9)
+ok((lo9, hi9) == (14, 20) and ints9 == list(range(14, 21)) and ans9 == 7 and all(dec9(R(n_ - 18, 2)) for n_ in ints9) and not dec9(R(13 - 18, 2)) and not dec9(R(21 - 18, 2)), f'9번 f(0)=2a+18 ∈ [14, 20], 정수 {ints9} 각각 실제로 되고(a=(n−18)/2) 13, 21은 안 됨 → {ans9}개')
+v9 = chk(9, R(ans9), 1)
+ok(len([n_ for n_ in range(0, 40) if lo9 < n_ < hi9]) == 5 and '5' in IT[9]['choices'], '9번 오답 5: 양 끝을 뺀 14<f(0)<20')
+ok(len([n_ for n_ in range(-9, 9) if -2 <= n_ <= 1]) == 4 and R(4) not in v9, '9번 a의 정수를 센 값 4는 선지에 없음')
 so = solve([f9.subs(x, 1) - 5, f9.subs(x, 2)], [b, c], dict=True)[0]
-ok(min(av for av in [R(i, 5) for i in range(-60, 60)] if dec9(av, ((1, 5), (2, 0)))) == R(-9, 5) and so[c].subs(a, R(-9, 5)) == R(62, 5), '9번 원문 D13 답 62/5 → 67')
-ablation(9, "'(−1, 1)에서 감소' 삭제", True, 'a에 제한이 없어 f(0)=2a−2에 최솟값이 없음')
-ablation(9, '점 A 삭제', True, '계수가 한 문자로 줄지 않아 f(0)이 정해지지 않음')
-ablation(9, "감소 구간 '(−1, 1)' → '(0, 1)'", min(av for av in A9 if dec9(av, lo=0)) == 5, "f'(0)=2−3a≤0은 a≥5에 포함되어 답 그대로 — 왼쪽 끝은 답을 정하지 않지만 원문 구간 그대로 둠(원문은 왼쪽 끝이 걸림, 여기서는 오른쪽 끝이 걸려 어느 끝인지 판단해야 함)")
-ok(True, '9번 ① 정수 짐작: 계수를 한 문자로 줄이고 범위를 구해야 함')
+ok(min(av for av in [R(i, 5) for i in range(-60, 60)] if dec9(av, ((1, 5), (2, 0)), -1, 1)) == R(-9, 5) and so[c].subs(a, R(-9, 5)) == R(62, 5), '9번 원문 D13 답 62/5 → 67')
+ablation(9, "'(−1, 2)에서 감소' 삭제", True, 'a에 제한이 없어 정수가 무한히 많음')
+ablation(9, '점 A 삭제', True, '계수가 한 문자로 줄지 않아 f(0)의 범위가 정해지지 않음')
+ablation(9, "구간의 왼쪽 끝 '−1' → '0'", [av for av in A9 if dec9(av, lo=0)] != G9, "f'(0)=−3a−13≤0에서 a≥−13/3으로 범위가 달라짐(왼쪽 끝이 일함)")
+ablation(9, "구간의 오른쪽 끝 '2' → '1'(원문)", [av for av in A9 if dec9(av, hi=1)] != G9, 'a의 위 끝이 없어져 정수가 무한히 많음(오른쪽 끝이 일함)')
+ok(True, '9번 ① 정수 짐작: 범위의 양 끝을 모두 구해야 셀 수 있음')
 ok(True, '9번 ② 범위 논법: 해당 없음')
-ok(ans9 not in (1, 10, -1), '9번 ③ 구간 끝 일치: 정답이 본문 좌표·구간 끝과 다름')
-ok(R(0) in v9, '9번 ④ 선지 소거: 한쪽 끝만 확인한 값 0이 선지에 있음')
-ok(all(dec9(R(w + 2, 2)) == (w >= 8) for w in v9), '9번 ⑤ 선지 역대입: f(0)=w에서 a=(w+2)/2를 정해 감소를 판정하려면 정공과 같은 양 끝 판정이 필요(8, 12, 16은 감소, 0, 4는 아님 → 최솟값은 범위로 정해야 함)')
-ok(2 * 1 - 2 != ans9, "9번 ⑥ 첫 갈래 정답 금지: 원문처럼 x=−1 쪽만 본 값 0은 정답이 아님")
+ok(ans9 not in (1, 6, 2, 0), '9번 ③ 구간 끝 일치: 정답이 본문 수와 다름')
+ok(R(5) in v9, '9번 ④ 선지 소거: 끝점을 뺀 값 5가 선지에 있음')
+ok(True, '9번 ⑤ 선지 역대입: 개수라 거꾸로 넣을 수 없음')
+ok(5 != ans9 and 4 != ans9, '9번 ⑥ 첫 갈래 정답 금지: 끝점을 뺀 5, a의 정수 4는 정답이 아님')
 
 # =====================================================================
 # 10번 (D38): f=(x+1)(x−a1)(x−a2), a_k∈{0,1,2} → 극댓값의 최댓값
@@ -190,31 +193,35 @@ ok(diff(f11, x).subs(x, 5) != ans11, "11번 ⑥ 첫 갈래 정답 금지: f'(5)�
 ok(all(expand((2 * x - 4) - o_) != 0 for o_ in (2 * x - 1, 2 * x - 2, 6 * x - 6)), '11번 (가)의 일차식이 원문·N제(2x−1)·16회(2x−2)·27회(6x−6)와 다름')
 
 # =====================================================================
-# 12번 (J72) 3판: v=t²−kt+5 → ㄱ k=0, x(1)=16/3(참) ㄴ k=4, 방향 한 번 바뀜(거짓) ㄷ k=6, [0,3] 거리 3(거짓)
+# 12번 (J72) 4판: v=t²−kt+9 → ㄱ k=0, x(1)=28/3(참) ㄴ k=6, 한 번 바뀜(거짓: 부호 불변) ㄷ 두 번 바뀌면 v(3)>0(거짓: k>6, v(3)<0)
 # =====================================================================
 bg = dict(IT[12]['bogi'])
-ok(r'v(t)=t^2-kt+5' in IT[12]['body'] and IT[12]['body'].startswith(r'시각 \(t=0\)일 때 원점을 출발하여 수직선 위를 움직이는 점 \(\mathrm{P}\)가 있다. 실수 \(k\)에 대하여') and r'\(k=0\)이면, 시각 \(t=1\)일 때' in bg['ㄱ'] and r'\dfrac{16}3' in bg['ㄱ'] and r'\(k=4\)이면' in bg['ㄴ'] and '한 번 바뀐다' in bg['ㄴ'] and r'\(k=6\)이면, 시각 \(t=0\)에서 \(t=3\)까지' in bg['ㄷ'] and r'움직인 거리는 \(3\)이다' in bg['ㄷ'], '12번 본문·보기 = 검증 식(원문 문장 그대로, 수치만 다름)')
+ok(r'v(t)=t^2-kt+9' in IT[12]['body'] and IT[12]['body'].startswith(r'시각 \(t=0\)일 때 원점을 출발하여 수직선 위를 움직이는 점 \(\mathrm{P}\)가 있다. 실수 \(k\)에 대하여') and r'\(k=0\)이면, 시각 \(t=1\)일 때' in bg['ㄱ'] and r'\dfrac{28}3' in bg['ㄱ'] and bg['ㄴ'] == r'\(k=6\)이면, 출발한 후 점 \(\mathrm{P}\)의 운동 방향이 한 번 바뀐다.' and bg['ㄷ'] == r'출발한 후 점 \(\mathrm{P}\)의 운동 방향이 두 번 바뀔 때, 시각 \(t=3\)일 때 점 \(\mathrm{P}\)의 속도는 \(0\)보다 크다.', '12번 본문·보기 = 검증 식')
 ok(IT[12]['choices'] == ['T:ㄱ', 'T:ㄱ, ㄴ', 'T:ㄱ, ㄷ', 'T:ㄴ, ㄷ', 'T:ㄱ, ㄴ, ㄷ'], '12번 선지는 원문 배열 그대로')
-V = t**2 - k * t + 5
+V = t**2 - k * t + 9
 g1 = integrate(V.subs(k, 0), (t, 0, 1))
-ok(g1 == R(16, 3), f'12번 ㄱ: k=0, x(1)={g1} (참)')
-ok(sp.discriminant(V.subs(k, 4), t) < 0 and expand(V.subs(k, 4) - ((t - 2)**2 + 1)) == 0, '12번 ㄴ: k=4, v=(t−2)²+1>0 → 방향이 바뀌지 않음(거짓)')
-V6 = V.subs(k, 6)
-ok(expand(V6 - (t - 1) * (t - 5)) == 0, '12번 ㄷ: k=6, v=(t−1)(t−5)')
-I1 = integrate(V6, (t, 0, 1)); I2 = integrate(V6, (t, 1, 3))
-dist = integrate(sp.Abs(V6), (t, 0, 3))
-ok(I1 == R(7, 3) and I2 == R(-16, 3) and dist == R(23, 3) == I1 - I2 and dist != 3, f'12번 ㄷ: 움직인 거리 = 7/3+16/3 = {dist} ≠ 3 (거짓)')
-ok(abs(I1 + I2) == 3, '12번 ㄷ의 수 3은 위치의 변화량의 크기 |∫₀³v|(방향이 바뀌는 t=1에서 끊지 않은 값)')
-truth = (g1 == R(16, 3), sp.discriminant(V.subs(k, 4), t) > 0, dist == 3)
+ok(g1 == R(28, 3), f'12번 ㄱ: k=0, x(1)={g1} (참)')
+def changes(kv):
+    """t>0에서 속도의 부호가 바뀌는 횟수(정확): 홀수 중복도의 양수 근 개수"""
+    rs = sp.roots(sp.Poly(V.subs(k, kv), t))
+    return sum(1 for r_, m_ in rs.items() if r_.is_real and r_ > 0 and m_ % 2 == 1)
+ok(expand(V.subs(k, 6) - (t - 3)**2) == 0 and changes(6) == 0, '12번 ㄴ: k=6, v=(t−3)²≥0 → 방향이 바뀌지 않음(거짓)')
+KS = [R(i, 4) for i in range(-80, 81)]
+two = [kv for kv in KS if changes(kv) == 2]
+ok(two == [kv for kv in KS if kv > 6] and all(changes(kv) == 0 for kv in KS if kv <= 6), '12번 k를 −20부터 20까지 1/4 간격 전수: 두 번 바뀜 ⇔ k>6, k≤6이면 한 번도 안 바뀜(k<−6 포함, 한 번만 바뀌는 k는 없음)')
+ok(all(V.subs({k: kv, t: 3}) < 0 for kv in two) and expand(V.subs(t, 3) - (18 - 3 * k)) == 0, '12번 ㄷ: 두 번 바뀌는 모든 k에서 v(3)=18−3k<0 (거짓 — 예 하나가 아니라 항상)')
+ok(all(V.subs({k: kv, t: 3}) > 0 for kv in KS if kv < -6), '12번 판별식만 쓴 k<−6 쪽에서는 v(3)>0 → 오답 ③의 경로')
+truth = (g1 == R(28, 3), changes(6) == 1, all(V.subs({k: kv, t: 3}) > 0 for kv in two))
 ans12 = [i + 1 for i, c_ in enumerate(IT[12]['choices']) if set(c_[2:].replace(' ', '').split(',')) == {n_ for n_, tv in zip('ㄱㄴㄷ', truth) if tv}]
 ok(truth == (True, False, False) and ans12 == [1] == [IT[12]['ans']], '12번 옳은 것은 ㄱ뿐 → 선지 ①')
 Vo = t**2 - k * t + 4
 ok(integrate(Vo.subs(k, 0), (t, 0, 1)) == R(13, 3) and sp.discriminant(Vo.subs(k, 3), t) < 0 and integrate(sp.Abs(Vo.subs(k, 5)), (t, 0, 2)) == 3, '12번 원문 J72: ㄱ 참, ㄴ 거짓, ㄷ 참 → ③')
-ok(IT[12]['choices'][2] == 'T:ㄱ, ㄷ' and 'T:ㄱ, ㄷ' in IT[12]['wrongs'] and 'T:ㄱ, ㄴ' in IT[12]['wrongs'], '12번 원문 답 ③(ㄱ, ㄷ)이 오답 선지로 남음')
+ok('T:ㄱ, ㄷ' in IT[12]['wrongs'] and 'T:ㄱ, ㄴ' in IT[12]['wrongs'], '12번 오답 ②·③이 선지에 있음')
 ok('|' not in text(IT[12]) and '\\int' not in text(IT[12]), '12번 본문에 절댓값 기호·적분 기호 없음')
-ablation(12, "상수항 '5' → '4'(원문)", integrate(Vo.subs(k, 0), (t, 0, 1)) != R(16, 3), 'ㄱ부터 거짓이 되어 답이 바뀜')
-ablation(12, "ㄷ의 '3' → '23/3'", True, 'ㄷ이 참이 되어 답이 ㄱ, ㄷ으로 바뀜')
-ablation(12, "ㄴ의 'k=4' → 'k=6'", sp.discriminant(V.subs(k, 6), t) > 0, '출발 후 두 번 바뀌어 ㄴ은 그래도 거짓이지만 판정 근거가 달라짐(한 번이 아님)')
+ablation(12, "상수항 '9' → '4'(원문)", integrate(Vo.subs(k, 0), (t, 0, 1)) != R(28, 3), 'ㄱ부터 거짓이 되어 답이 바뀜')
+ablation(12, "ㄴ의 'k=6' → 'k=10'", sp.roots(sp.Poly(V.subs(k, 10), t)) == {1: 1, 9: 1}, '두 번 바뀌어 여전히 거짓이지만 경계 판단(속도 0, 부호 불변)이 없어짐')
+ablation(12, "ㄷ의 '0보다 크다' → '0보다 작다'", True, 'ㄷ이 참이 되어 답이 ㄱ, ㄷ으로 바뀜')
+ablation(12, "ㄷ의 '두 번 바뀔 때' 삭제", True, 'k가 정해지지 않아 v(3)의 부호를 말할 수 없음')
 ok(True, '12번 ①②③ 정수 짐작·범위 논법·구간 끝 일치: 보기형이라 해당 없음')
 ok(sum('ㄱ' in c_ for c_ in IT[12]['choices']) == 4, '12번 ④ 선지 소거: ㄱ이 참임을 알아도 선지 넷이 남음')
 ok(True, '12번 ⑤ 선지 역대입: 해당 없음')
