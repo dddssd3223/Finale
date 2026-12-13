@@ -109,15 +109,16 @@ so = solve([sp.Eq(a - 1, -1 + b), sp.Eq(integrate(p0, (x, 0, 1)) + 2 * b, R(11, 
 ok(so[a] + so[b] == 4, '14번 원문 I36 정답 4(⑤)')
 
 # =====================================================================
-# 15번 (D70): f=x³−2ax², 열린구간 (k,k+5/2), 정수 k의 최솟값 −9 → f′(1)
+# 15번 (D70): f=x³−2ax², 열린구간 (k,k+3/2), 정수 k의 최솟값 −8 → f′(1)
 # =====================================================================
-ok(r"f(x)=x^3-2ax^2" in IT[15]['body'] and r"최솟값이 \(-9\)" in IT[15]['body'] and r"\left(k,\ k+\dfrac52\right)" in IT[15]['cond'][0][1] and r"\[" not in IT[15]['cond'][0][1] and r"\(f'(1)\)의 값은?" in IT[15]['body'], '15번 본문 식')
-def Kset(av, L=Fr(5, 2), kr=range(-80, 81)):
+ok(r"f(x)=x^3-2ax^2" in IT[15]['body'] and r"최솟값이 \(-8\)" in IT[15]['body'] and r"\left(k,\ k+\dfrac32\right)" in IT[15]['cond'][0][1] and r"\[" not in IT[15]['cond'][0][1] and r"\(f'(1)\)의 값은?" in IT[15]['body'], '15번 본문 식')
+L15 = Fr(3, 2)
+def Kset(av, L=L15, kr=range(-80, 81)):
     """조건을 만족시키는 정수 k: 열린구간 (k,k+L)에 f′의 부호가 바뀌는 점(0, 4a/3)이 있음"""
     if av == 0: return []
     ex = [Fr(0), Fr(4 * av, 3)]
     return [kv for kv in kr if any(kv < e < kv + L for e in ex)]
-def cond_direct(av, kv, L=Fr(5, 2), N=24):
+def cond_direct(av, kv, L=L15, N=24):
     """정의대로: 구간 안 격자 세 점으로 두 평균변화율의 곱 < 0 찾기"""
     f = lambda z: z**3 - 2 * av * z**2
     pts = [kv + L * Fr(i, N) for i in range(1, N)]
@@ -129,29 +130,29 @@ def cond_direct(av, kv, L=Fr(5, 2), N=24):
                 if l in (i, j): continue
                 if s1 * (f(pts[j]) - f(pts[l])) / (pts[j] - pts[l]) < 0: return True
     return False
-ok(all(cond_direct(av, kv) == (kv in Kset(av)) for av in (-6, -5, 3) for kv in range(-12, 6)), '15번 조건 ⇔ 구간 안에 극점(정의대로 격자 세 점 확인, a=−6, −5, 3, k=−12…5)')
-ok(Kset(-5) == [-9, -8, -7, -2, -1] and Kset(-6) == [-10, -9, -2, -1], f'15번 a=−5: {Kset(-5)}, a=−6: {Kset(-6)}')
-good15 = [av for av in range(-40, 41) if av != 0 and min(Kset(av)) == -9]
-ok(good15 == [-5], f'15번 a=−40…40 전수: 최솟값 −9인 a는 {good15}')
-first15 = [av for av in range(-40, 41) if av != 0 and -9 in Kset(av)]
-ok(first15 == [-6, -5], f'15번 k=−9가 조건을 만족시키는 a는 {first15}(두 후보), 최솟값으로 a=−6 탈락')
+ok(all(cond_direct(av, kv) == (kv in Kset(av)) for av in (-6, -5, 3) for kv in range(-12, 6)), '15번 조건 ⇔ 구간 안에 f′의 부호가 바뀌는 점(정의대로 격자 세 점 확인, a=−6, −5, 3, k=−12…5)')
+ok(Kset(-5) == [-8, -7, -1] and Kset(-6) == [-9, -1], f'15번 a=−5: {Kset(-5)}, a=−6: {Kset(-6)}')
+good15 = [av for av in range(-40, 41) if av != 0 and min(Kset(av)) == -8]
+ok(good15 == [-5], f'15번 a=−40…40 전수: 최솟값 −8인 a는 {good15}')
+first15 = [av for av in range(-40, 41) if av != 0 and -8 in Kset(av)]
+ok(first15 == [-5], f'15번 k=−8이 조건을 만족시키는 a는 {first15} 하나(갈래 없음)')
 fp = lambda av: 3 - 4 * av
 ans15 = fp(-5)
 ok(ans15 == 23 and diff(x**3 + 10 * x**2, x).subs(x, 1) == 23, "15번 f′(1)=3−4a=23")
 chk(15, R(23), 4)
 ok(fp(-6) == 27 and fp(-7) == 31 and all(s_ in IT[15]['choices'] for s_ in ('27', '31')), '15번 오답 27(a=−6)·31(a=−7)')
-ok(max(av for av in range(-40, 0) if Fr(4 * av, 3) < -9) == -7, '15번 오답 31 경로: 4a/3<−9인 가장 큰 정수 a=−7')
+ok(Fr(4 * -6, 3) == -8 and [av for av in range(-40, 0) if Fr(-19, 2) < Fr(4 * av, 3) < -8] == [-7], '15번 오답 경로: 4a/3=−8 → a=−6, 구간 (k−3/2,k) → a=−7')
 # 빼 보기
 ablation(15, '정수 a', all(Fr(-15, 2) <= Fr(4, 3) * av < Fr(-13, 2) for av in (Fr(-5), Fr(-11, 2), Fr(-51, 10))), '실수 a이면 −15/2≤4a/3<−13/2인 모든 a가 되어 f′(1)이 정해지지 않음')
-ablation(15, '최솟값 −9', [av for av in range(-40, 41) if av and min(Kset(av)) == -10] != [-5], '값이 바뀌면 a가 바뀜')
-ablation(15, "'최솟값'(k=−9가 조건을 만족시킨다로 약하게)", len(first15) == 2, 'a=−6, −5 둘이 되어 정해지지 않음')
-ablation(15, '구간 길이 5/2', [av for av in range(-40, 41) if av and min(Kset(av, Fr(3, 2))) == -9] != [-5], '길이가 바뀌면 a가 바뀜(길이 3/2이면 최솟값 −9인 a가 없음)')
-print('기록 15 a≠0: 원문 단서 그대로(a=0이면 f=x³이라 조건을 만족시키는 k가 없어 최솟값이 없음) → 답에는 영향 없음')
+ablation(15, '최솟값 −8', [av for av in range(-40, 41) if av and min(Kset(av)) == -9] != [-5], '값이 바뀌면 a가 바뀜(−9이면 a=−6)')
+ablation(15, '열린구간(끝 제외)', -8 not in Kset(-6), '끝을 넣으면 a=−6도 k=−8에서 조건을 만족시켜 둘이 됨')
+ok([av for av in range(-40, 41) if av and min(Kset(av)) == -7] == [], "기록 15 '최솟값': 집합 {−8,−7,−1}의 어느 원소인지 정하는 구실 — 최솟값 −7인 a는 없음")
+print('기록 15 a≠0: 원문 단서 그대로(a=0이면 조건을 만족시키는 k가 없음) → 답에는 영향 없음')
 ok(Kset(0) == [], '15번 a=0이면 k 없음')
 # 우회로
-ok(fp(-6) != ans15, '15번 ⑥ 첫 갈래(a=−6 → 27)는 정답 23과 다름')
-ok([c_ for c_ in CH(15) if (3 - c_) % 4 == 0] == CH(15), '15번 ④⑤ 선지는 모두 정수 a(−4…−8)의 값이라 소거되지 않음 — a마다 k의 집합을 구해야 함')
-print('기록 15 ①②③: 정수 짐작·범위·구간 끝으로는 a=−6과 −5를 가르지 못함')
+ok(fp(-6) != ans15, '15번 ⑥ 습관(극점을 구간 끝에: a=−6 → 27)은 정답 23과 다름')
+ok([c_ for c_ in CH(15) if (3 - c_) % 4 == 0] == CH(15), '15번 ④⑤ 선지는 모두 정수 a(−4…−8)의 값이라 소거되지 않음')
+print('기록 15 ①②③: 정수 짐작·범위·구간 끝으로는 a=−6과 −5를 가르지 못함(열린구간 판정 필요)')
 # 원문 D70
 def Kprod(av):
     pr = 1
