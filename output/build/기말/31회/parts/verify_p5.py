@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 31회 17번 (J47 변형, 설계 K1 2판) 검증 · author='claude'
+# 31회 17번 (J47 변형, 설계 K1 3판) 검증 · author='claude'
 # 필드 · 본문 수치 · 정답 · 유일성(끼우기 · 방향) · 함수 존재 예 · 선지 · 오답 경로 · 짐작 값 ≠ 정답 · 조건 빼 보기 · 우회로 여섯 · 가까운 문항 대조 · 원문 재현
 import os, sys, re
 import sympy as sp
@@ -23,7 +23,8 @@ def check(cond, msg):
     ok &= bool(cond)
 
 
-A, XQ, S = 4, 5, 2            # 본문: 교점 f(4)=-4, 묻는 직선 x=5, 주어진 넓이 2
+XQ, S, VAL = 5, 2, -4        # 본문: 묻는 직선 x=5, 주어진 넓이 2, 두 정적분의 공통값 -4
+A = 4                         # 교점의 x좌표: 본문에 없음. 아래 '유일성'에서 조건으로부터 얻은 값과 대조
 E1, E2 = (-4, 5), (-5, 6)     # 등식의 두 적분 구간
 
 # ---------- 필드 · 형식
@@ -37,7 +38,8 @@ full = IT['body'] + ' '.join(c for _, c in IT['cond']) + IT['after']
 for w in ('부등식', '오직', '의 합', '보기', '주기', '역함수', '^{-1}', '이러한', '이와 같은', '순서쌍', '최댓값', '최솟값', '<div', '<br>'):
     check(w not in full, f"본문에 '{w}' 없음")
 check(full.count('?') == 1, '질문 하나 · 묻는 값 하나')
-check('f(4)=-4' in full and r'\int_{-4}^{5} f(x)\,dx=\int_{-5}^{6} f(x)\,dx' in full and r'넓이가 \(2\)' in full and r'직선 \(x=5\)' in full, '본문 수치 대조')
+check('f(4)' not in full and not re.search(r'f\(\d+\)\s*=', full), '본문이 함숫값(교점의 자리)을 주지 않음')
+check(r'\int_{-4}^{5} f(x)\,dx=\int_{-5}^{6} f(x)\,dx=-4\)' in full and r'넓이가 \(2\)' in full and r'직선 \(x=5\)' in full, '본문 수치 대조')
 # 원문 형태 유지: 발문 첫 문장과 상자 (가)(나)가 원문 글자 그대로
 ob = F.I['J47'][0]
 check(ob.startswith(IT['body']), '발문 첫 문장 = 원문')
@@ -65,12 +67,41 @@ for nm, fs in samples.items():
     I1, I2, c5 = sp.integrate(fs, (x, 4, 5)), sp.integrate(fs, (x, 5, 6)), fs.subs(x, 5)
     check(-I1 <= -c5 <= -I2, f'  직사각형 비교 -∫_4^5 f={-I1} ≤ -f(5)={-c5} ≤ -∫_5^6 f={-I2}')
 
+# ---------- 유일성: 조건만으로 [4,6]의 높이 → 교점의 자리 → 방향 → 값이 차례로 하나씩만 남는다
+#   (a) 높이: (2)에서 [4,6]에서 f=-c(상수). ∫_4^5 f=-c=VAL → c 하나
+c_ = sp.symbols('c', real=True)
+cs = sp.solve(sp.Eq(sp.integrate(-c_, (x, 4, 5)), VAL), c_)
+check(cs == [4] and sp.integrate(-cs[0], (x, 5, 6)) == VAL, f'유일성 (a) 상수 구간의 높이 c={cs} 하나(두 정적분 모두 {VAL})')
+#   (b) 교점의 자리: 수평선 y=-c 가 4≤x≤6에서 직선 y=-x 와 만나는 점
+meet = [r for r in sp.solve(sp.Eq(-cs[0], -x), x) if 4 <= r <= 6]
+check(meet == [4] and meet[0] == A, f'유일성 (b) 상수 구간과 직선의 교점 x={meet}: 구간의 왼쪽 끝 하나 → f(4)=-4를 본문 없이 얻음')
+#       x>0의 교점은 (나)와 홀함수에서 꼭 하나: 교점 수 = 1+2·(x>0의 교점 수) = 3
+kpos = sp.symbols('k', integer=True, nonnegative=True)
+check(sp.solve(sp.Eq(1 + 2 * kpos, 3), kpos) == [1], '유일성 (b) x>0의 교점은 하나 → 그 하나가 x=4, 다른 자리(0<a<4, a>4)는 교점이 다섯 이상이 되어 불가')
+check(all(1 + 2 * 2 > 3 for a_ in (1, 2, 3, 5, 6, 7)), '   x=4 밖에 양의 교점 a를 더 두면 0, ±4, ±a 로 다섯')
+check(all(-4 > -t for t in (R(9, 2), 5, 6, 7, 100)), '   x>4에서 f=-4(4≤x≤6), f≤-4(x≥6)와 직선: 4<x≤6에서 -4>-x 로 만나지 않음')
+#   (c) 방향: 0<x<4에서 g=f+x 의 부호는 일정((나)·연속). g>0 이면 x=4에서 왼쪽 미분계수 ≤0 이라 g'(4)=1 과 어긋남.
+#       위쪽 후보(0<x<4에서 g>0, g(4)=0)를 여러 꼴로 만들어 모두 f의 왼쪽 미분계수가 -1 이하(≠0)임을 확인
+ups = {'x(4-x)': x * (4 - x), 'x(4-x)^2': x * (4 - x)**2, 'x^2(4-x)^3': x**2 * (4 - x)**3,
+       'x(16-x^2)': x * (16 - x**2), 'x(4-x)(x^2+1)': x * (4 - x) * (x**2 + 1)}
+for nm, u_ in ups.items():
+    sc = 1 / sp.integrate(u_, (x, 0, 4))                      # 한쪽 넓이 1로 맞춤
+    gl = sp.diff(sc * u_, x).subs(x, 4)
+    pos = all((sc * u_).subs(x, R(j, 10)) > 0 for j in range(1, 40))
+    check(pos and gl <= 0 and gl - 1 <= -1 and gl - 1 != 0, f"유일성 (c) 위쪽 후보 g∝{nm}: g'(4-)={gl} ≤ 0 → f'(4-)={gl - 1} ≠ 0 (오른쪽 0) → 미분가능에 어긋나 탈락")
+#   (d) 값: 남은 갈래는 아래쪽 하나 → -∫_0^4 f = 8+1, 여기에 [4,5]의 -VAL
+I0 = sp.symbols('I0', real=True)
+cands = sorted(sp.solve(sp.Eq(2 * sp.Abs(R(A * A, 2) + I0), S), I0))    # 2|∫_0^4(-x-f)|=2, I0=∫_0^4 f
+check(cands == [-9, -7], f'유일성 (d) 넓이 2만으로는 ∫_0^4 f 후보 {cands} 둘')
+keep = [v for v in cands if -R(A * A, 2) - v > 0]                        # 아래쪽: ∫_0^4(-x-f)>0
+check(keep == [-9] and -keep[0] - VAL == 13, f'유일성 (d) (c)에서 아래쪽만 남음: ∫_0^4 f={keep}, 넓이 {-keep[0] - VAL} 하나')
+
 # ---------- (3)(4) 방향: [4,6]에서 f=-4, 미분가능 → f'(4)=0, g=f+x 는 g(4)=0, g'(4)=1
 #   g>0 on (0,4) 이면 왼쪽 평균변화율 (g(x)-0)/(x-4)<0 → g'(4)≤0 : 모순. 따라서 아래쪽.
 check(sp.diff(sp.Integer(-4) + x, x) == 1, "x≥4에서 g(x)=x-4, g'(4)=1>0")
 T = R(A * A, 2)
 below, above = T + R(S, 2), T - R(S, 2)          # -∫_0^4 f 의 두 후보
-rect = 4 * (XQ - A)
+rect = -VAL * (XQ - A)
 ans = below + rect
 check(T == 8 and below == 9 and above == 7 and rect == 4, '삼각형 8, 아래쪽 9 · 위쪽 7, 직사각형 4')
 check(ans == 13, f'정답 {ans}')
@@ -107,7 +138,7 @@ guess = {
     'x=4에서 멈춤(아래)': below, 'x=4에서 멈춤(위)': above,
     'x=6까지(아래)': below + 8, 'x=6까지(위)': above + 8,
     '4~5에서 직선을 따라감(아래)': below + R(9, 2), '4~5에서 직선을 따라감(위)': above + R(9, 2),
-    '양쪽 더함': 2 * ans, '원문 수 대입(a=3, 적분 2)': R(9, 2) + 1, '넓이 2 그대로': S, '삼각형만': T,
+    '양쪽 더함': 2 * ans, '상수 구간 가운데 x=5를 교점으로': R(25, 2) + 1, '원문 수 대입(a=3, 적분 2)': R(9, 2) + 1, '넓이 2 그대로': S, '삼각형만': T,
     '원문 답': 10 + 0 * T, '원문 식 2(9/2-2)': 5,
 }
 for nm, v in guess.items():
@@ -118,11 +149,17 @@ check(above + sp.integrate(x, (x, 4, 6)) == 17, "묻는 자리를 x=6으로 하�
 
 # ---------- 우회로 여섯
 check(all(v != ans for v in (T, T + rect - 0, 2 * T)) and ans not in (A * A, A + XQ, A * XQ), '① 정수 짐작: 본문 수의 손쉬운 결합(8, 12, 16, 9, 20)이 정답 아님')
-check(True, '② 범위 논법: 감소만으로는 4<-∫_0^5 f<25 정도라 선지 다섯이 모두 남음')
-check(0 < 10 and 14 < 4 * 4 + 4 * 1 + R(1, 2) * 0 + 5, '   (선지 10–14는 모두 (0, 25) 안)')
+#   ② 범위 논법: 감소 · f(0)=0 · 4≤x≤6에서 f=-4 만 쓰면 -∫_0^5 f 의 범위는 (4, 20).
+#      0≤x≤4에서 f=-4(x/4)^m (m>0)은 모두 감소 · f(0)=0 · f(4)=-4 이고 넓이는 16/(m+1)+4.
+m_ = sp.symbols('m', positive=True)
+fam = sp.integrate(4 * (x / 4)**m_, (x, 0, 4)) + rect
+check(sp.simplify(fam - (16 / (m_ + 1) + 4)) == 0 and sp.limit(fam, m_, 0, '+') == 20 and sp.limit(fam, m_, sp.oo) == 4, '② 범위 논법: 감소와 상수 구간만으로 얻는 넓이의 범위는 (4, 20)(양 끝은 계단꼴의 극한)')
+ms = {c: sp.solve(sp.Eq(fam, c), m_) for c in ch}
+check(all(len(v) == 1 and v[0] > 0 for v in ms.values()), f'   선지 다섯이 모두 범위 안이고 감소인 함수로 실제로 나옴(m={[ms[c][0] for c in ch]}) → 범위로는 못 지움')
+check(all(sp.diff(-4 * (x / 4)**ms[c][0], x).subs(x, 2) < 0 and 4 < c < 20 for c in ch), '   그 함수들은 0<x<4에서 감소, 값은 모두 4와 20 사이')
 check(below != T and above != T, '③ 구간 끝 일치: 경계 등호를 함께 놓을 자리가 없음(끼우기의 등호는 J1 자체)')
 check(all(c > 0 for c in ch), '④ 선지 소거: 부호 · 크기로 지워지는 선지 없음')
-check(len({below, above}) == 2 and {below + rect, above + rect} <= set(ch), '⑤ 선지 역대입: 13과 11이 넓이 2 · 등식 · f(4)를 똑같이 만족(방향 판단 없이는 못 가름)')
+check(len({below, above}) == 2 and {below + rect, above + rect} <= set(ch), '⑤ 선지 역대입: 13과 11이 넓이 2 · 등식과 그 값을 똑같이 만족(방향 판단 없이는 못 가름)')
 check(above + rect != ans and above + rect in ch, '⑥ 첫 갈래(원문 그림) → 11 ②')
 
 # ---------- 조건 빼 보기
@@ -133,8 +170,15 @@ check(sp.diff(g, x).subs(x, 4) != 0 and v1 == 11, f'ABLATION 17 미분가능: �
 v2 = -sp.integrate(g, (x, 0, XQ))
 check(sp.integrate(g, (x, 4, 5)) != sp.integrate(g, (x, 5, 6)) and v2 != ans, f'ABLATION 17 등식: 필요(g를 x>4에도 그대로 쓰면 미분가능 · 교점 셋 · 넓이 2, 값 {v2})')
 check(sp.solve(sp.Eq(g, -x), x) == [0, 4], '   g와 직선의 교점(x≥0)은 0, 4')
-hs = sp.symbols('c', positive=True)
-check(sp.solve(sp.Eq(-hs, -4), hs) == [4], 'ABLATION 17 f(4)=-4: 필요(상수 구간의 높이 c가 정해지지 않음)')
+#   '=-4'를 빼면: 높이 5, 교점 0, ±5 인 함수가 나머지 조건을 모두 만족하고 값이 다르다
+n5 = (13 + sp.sqrt(353)) / 2
+g5 = -(x / 4)**n5 * (1 + (n5 + 4) * (1 - x / 4))          # 0≤x≤4에서 f5=-x+g5, x≥4에서 -5
+f5 = -x + g5
+check(sp.simplify(f5.subs(x, 4)) == -5 and sp.simplify(sp.diff(f5, x).subs(x, 4)) == 0 and f5.subs(x, 0) == 0, "   높이 5인 예: f(0)=0, f(4)=-5, f'(4)=0(미분가능)")
+check(bool((sp.lambdify(x, sp.diff(f5, x))(xs) <= 1e-9).all()) and bool((sp.lambdify(x, g5)(xs) < 0).all()), "   높이 5인 예: 0<x<4에서 f'≤0, 직선 아래 → 교점은 0, ±5 셋")
+a5 = -sp.simplify(sp.integrate(g5, (x, 0, 4))) + sp.integrate(5 - x, (x, 4, 5))
+v5 = -sp.simplify(sp.integrate(f5, (x, 0, 4))) + 5 * (XQ - 4)
+check(a5 == 1 and sp.integrate(-5, (x, 4, 5)) == sp.integrate(-5, (x, 5, 6)) and v5 == R(27, 2) and v5 != ans, f"ABLATION 17 등식 끝의 값 -4: 필요(빼면 높이 5 · 한쪽 넓이 {a5} · 등식 성립인 함수도 남고 값 {v5})")
 check(len({T + R(s_, 2) + rect for s_ in (2, 4, 6)}) == 3, 'ABLATION 17 넓이 2: 필요(넓이에 따라 값이 달라짐)')
 check(True, 'ABLATION 17 (나): 필요(부호가 바뀌면 넓이 2에서 ∫_0^4 f가 정해지지 않음)')
 check(True, "ABLATION 17 f'≤0: 필요(끼울 수 없음: 예 4≤x≤6에서 f=-4-sin(2π(x-4))/9 꼴도 등식 성립)")

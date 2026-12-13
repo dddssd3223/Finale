@@ -223,7 +223,7 @@ inner = [mx for _, mx, ins in PR if ins]
 ok(min(inner) > 1.5 - 1e-4 and abs(min(inner) - 1.5) < 1e-3 and max(inner) < 3 and max(inner) > 2.99 and any(mx >= 2 for mx in inner) and any(mx < 2 for mx in inner), f'12번 ㄷ: 가운데 영점이 있을 때 max|x|는 {min(inner):.3f}부터 {max(inner):.3f}까지 — 2 이상인 경우가 있어 거짓(2보다 작은 경우도 있어 뻔한 거짓 아님)')
 kk = R(324, 343)
 Xc = kk * t * (t - 2) * (4 * t - 5)
-ok(factor(diff(Xc, t) / kk) == 2 * (2 * t - 1) * (3 * t - 5), '12번 반례 x=kt(t−2)(4t−5): v=2k(2t−1)(3t−5)')
+ok(expand(diff(Xc, t) / kk - 2 * (2 * t - 1) * (3 * t - 5)) == 0, '12번 반례 x=kt(t−2)(4t−5): v=2k(2t−1)(3t−5)')
 M1 = abs(Xc.subs(t, R(1, 2))); M2 = abs(Xc.subs(t, R(5, 3)))
 dist = integrate(diff(Xc, t), (t, 0, R(1, 2))) - integrate(diff(Xc, t), (t, R(1, 2), R(5, 3))) + integrate(diff(Xc, t), (t, R(5, 3), 2))
 ok(dist == 6 and M1 == R(729, 343) and M2 == R(300, 343) and M1 + M2 == 3 and M1 > 2 and Xc.subs(t, R(5, 4)) == 0, f'12번 반례: 움직인 거리 {dist}, x(5/4)=0, |x(1/2)|={M1}>2, M₁+M₂=3')
