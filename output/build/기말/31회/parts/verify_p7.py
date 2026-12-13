@@ -12,8 +12,8 @@ sys.path.insert(0, '/home/user/Finale/output/build/부교재_기말')
 import items_final as F
 
 bd = S1['body']; subs = [q_ for q_, _ in S1['subs']]; txt = bd + ''.join(subs)
-assert r"f(x)=x^3-12x+3\)" in bd and r"양의 실수 \(a\)" in bd and r"y=|f(x)-f(a)|" in bd and r"\(x=a\)에서만 미분가능하지 않다" in bd
-assert '극댓값과 극솟값' in subs[0] and r"최솟값을 \(m\)" in subs[1] and r"m+f(m)" in subs[1]
+assert r"f(x)=x^3-12x+3\)과 실수 \(a\)" in bd and '양의' not in bd and r"y=|f(x)-f(a)|" in bd and r"\(x=a\)에서만 미분가능하지 않다" in bd
+assert '극댓값과 극솟값' in subs[0] and r"\(f(a)\)의 값이 함수 \(f(x)\)의 극댓값과 같을 때" in subs[1] and r"\(a\)의 값" in subs[1]
 
 def kinks(fx, av):
     """y=|fx - fx(a)| 가 미분가능하지 않은 x: 홀수 중복도이면서 그 점에서 도함수가 0이 아닌 실근(단순근)"""
@@ -35,20 +35,19 @@ e = extremes(f); assert e == {'max': (-2, 19), 'min': (2, -13)}, e
 assert r'극댓값 \(19\)' in S1['ans'][0] and r'극솟값 \(-13\)' in S1['ans'][0]
 print('S1 (1) OK: 극댓값 f(-2)=19, 극솟값 f(2)=-13')
 
-# ---- (2) 양의 실수 a 전수(격자 1/16, 0<a<=10) + 경계의 기호 확인
+# ---- (2) f(a)=극댓값 인 실수 a 전수 → 조건(x=a에서만 미분가능하지 않음)에 맞는 것
 grid = [R(i, 16) for i in range(1, 161)]
-good = [av for av in grid if ok(f, av)]
-assert good == [av for av in grid if av >= 4], good[:5]
-assert sp.factor(f - 19) == (x - 4) * (x + 2)**2 and sp.factor(f + 13) == (x - 2)**2 * (x + 4)
-assert kinks(f, sp.Integer(2)) == [-4] and kinks(f, sp.Integer(4)) == [4]
-# a>4 이면 f(a)>19 (증가)라 다른 실근 없음: f(x)-f(a)=(x-a)(x^2+ax+a^2-12), 판별식 48-3a^2<0 ⇔ a>4
-a = sp.Symbol('a', positive=True)
-assert sp.expand((x - a) * (x**2 + a * x + a**2 - 12) - (f - f.subs(x, a))) == 0
-assert sp.solve_univariate_inequality(48 - 3 * x**2 < 0, x, relational=False).contains(5) and sp.solve(48 - 3 * a**2, a) == [4]
-m = min(good); assert m == 4
-A2 = m + f.subs(x, m); assert A2 == 23 and f.subs(x, 4) == 19
-assert r'\(23\)' in S1['ans'][1]
-print('S1 (2) OK: 조건 ⇔ a>=4 (양수 격자 전수 + 판별식), m=4, m+f(m)=23')
+cand = sorted(sp.solve(sp.Eq(f, 19), x)); assert cand == [-2, 4], cand
+assert sp.factor(f - 19) == (x - 4) * (x + 2)**2
+assert kinks(f, sp.Integer(-2)) == [4] and kinks(f, sp.Integer(4)) == [4]
+good = [c_ for c_ in cand if ok(f, c_)]; assert good == [4], good
+# 정의대로: h=(x+2)^2|x-4| 의 좌우 미분계수
+h = (x + 2)**2 * sp.Abs(x - 4)
+dl = lambda c_, sg: sp.limit((h.subs(x, c_ + x) - h.subs(x, c_)) / x, x, 0, sg)
+assert dl(-2, '+') == dl(-2, '-') == 0 and dl(4, '+') == 36 and dl(4, '-') == -36
+A2 = good[0]; assert A2 == 4
+assert r'\(4\)' in S1['ans'][1]
+print('S1 (2) OK: f(a)=19 ⇔ a=-2, 4, 조건에 맞는 것은 a=4 뿐(좌우 미분계수 확인)')
 
 # ---- 원문 D29 직접 풀이: 11
 bo, cho, anso, _ = F.I['D29']
@@ -62,26 +61,27 @@ print('D29 원문 OK: m=3, m+f(m)=11')
 BODY = {sp.Integer(v) for v in re.findall(r'\d+', re.sub(r'&[lg]t;|<[^>]+>|\^\d', '', txt))}
 print('본문 수(지수 제외):', sorted(BODY))
 assert BODY == {3, 12}, BODY
-ANS = {19, -13, 23}; assert not (ANS & BODY) and len(ANS) == 3
+ANS = {19, -13, 4}; assert not (ANS & BODY) and len(ANS) == 3
 assert S1['ans'][0] != S1['ans'][1]            # A9
 
 # ---- 조건 빼 보기
 def abl(cn, m_): print(f'ABLATION S1 {cn}: {m_}')
-neg = [av for av in [R(-i, 16) for i in range(1, 161)] if ok(f, av)]
-assert max(neg) == -4 and min(neg) == -10
-abl("'양의 실수'", '필요(빼면 a<=-4 도 조건에 맞아 최솟값이 없음)')
-one = [av for av in grid if len(kinks(f, av)) == 1]; assert min(one) == 2
-abl("'x=a에서만'", "필요('한 점에서만'으로 읽으면 a=2(꺾인 점은 x=-4)도 되어 최솟값 2, 2+f(2)=-11)")
-f0 = x**3 - 12 * x; assert 4 + f0.subs(x, 4) == 20 and extremes(f0)['max'][1] == 16
-abl('상수항 3', '필요(빼면 (1) 16, -16, (2) 20)')
-abl('(1)의 극값', '(2)의 판정 기준(직선 y=f(a)의 높이를 19, -13과 견줌)으로 쓰임')
+assert cand == [-2, 4]
+abl("'x=a에서만 미분가능하지 않다'", '필요(빼면 a=-2, 4 두 값)')
+assert [c_ for c_ in cand if c_ > 0] == [4]
+abl("'양의 실수'(원문 단서)", "뺌(두면 -2가 계산 없이 지워져 'x=a에서만' 조건이 군더더기가 됨)")
+abl("'극댓값과 같을 때'", '필요(빼면 a>=4 또는 a<=-4 인 모든 a)')
+lo = sorted(sp.solve(sp.Eq(f, -13), x)); assert lo == [-4, 2] and [c_ for c_ in lo if ok(f, c_)] == [-4]
+abl("'극댓값'을 '극솟값'으로", '답이 -4로 바뀜(오답 경로)')
+f0 = x**3 - 12 * x; assert extremes(f0)['max'][1] == 16
+abl('상수항 3', '필요(빼면 (1) 16, -16)')
 
 # ---- 오답 경로
 W = S1['wrong']
-assert -8 - 24 + 3 == -29 and 2 + f.subs(x, 2) == -11 and 3 + f.subs(x, 3) == -3
-for w in [r'=-29\)', r'=-11\)', r'=-3\)', r'극댓값 \(-13\)']:
+assert -8 - 24 + 3 == -29
+for w in [r'=-29\)', r'써서 \(-2\)', r'풀어 \(-4\)', r'극댓값 \(-13\)']:
     assert w in W, w
-assert not ({-29, -11, -3, 4} & ANS)
+assert not ({-29, -2, -4} & ANS)
 print('오답 OK')
 
 # ---- 형식·배점
