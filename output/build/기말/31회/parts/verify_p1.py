@@ -110,11 +110,13 @@ print('ABLATION 3 최댓값 9: 필요(빼면 a가 정해지지 않음)')
 print('ABLATION 3 닫힌구간 [1, 3]: 필요(구간이 없으면 최댓값·최솟값이 없음)')
 
 # ===== 4번 =====
-q4, r4 = sp.div(x**4 - 27*x, x - 3, x)
-assert r4 == 0 and sp.expand(q4 - (x**3 + 3*x**2 + 9*x)) == 0 and sp.degree(q4, x) == 3             # 삼차함수 하나로 정해짐
-val4 = integrate(q4, (x, -1, 1)); assert val4 == 2 == 2*integrate(3*x**2, (x, 0, 1))
-w4 = integrate(3*x**2, (x, 0, 1)); assert w4 == 1                                                   # 2배를 빠뜨림
-chk(4, val4, [w4], 1)
+q4, r4 = sp.div(3*x**4 + 3*x, x + 1, x)
+assert r4 == 0 and sp.expand(q4 - (3*x**3 - 3*x**2 + 3*x)) == 0 and sp.degree(q4, x) == 3           # 삼차함수 하나로 정해짐
+val4 = integrate(q4, (x, 0, 2)); assert val4 == 10 == 12 - 8 + 6
+w4 = 12 - 8 + (3*x**2).subs(x, 2); assert w4 == 16                                                  # 3x의 부정적분을 3x^2으로
+assert integrate(3*x**3 + 3*x**2 + 3*x, (x, 0, 2)) == 26 and q4.subs(x, 2) == 18                    # 선지 밖 실수 값
+assert '\\int_{0}^{2}' in IT[4]['body'] and '\\int_{-' not in IT[4]['body']                        # 대칭 구간 아님(7번 장치와 겹치지 않음)
+chk(4, val4, [w4], 2)
 print('ABLATION 4 항등식: 필요(빼면 f가 정해지지 않음)')
 print('ABLATION 4 삼차함수: 군더더기 아님(항등식에서 f의 차수가 따라 나오지만 원문 표현 그대로 둠)')
 
@@ -125,7 +127,7 @@ if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
     def sec(k):                                                                                     # 그 키의 문제 절 + 해설 절
         return ''.join(m.group(0) for m in re.finditer(r'^## ' + k + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
-    for k, s in (('J9', r'6x^3-11x^2'), ('I25', r'x^4-27x'), ('I28', r'f(0)=3'), ('M2', r'[1,\ 3]')):
+    for k, s in (('J9', r'6x^3-11x^2'), ('I25', r'3x^4+3x'), ('I28', r'f(0)=3'), ('M2', r'[1,\ 3]')):
         assert sec(k) and s not in sec(k), (k, s)
     print('N제 대조 OK(같은 키 절에 곡선·항등식·f(0)=3·구간 [1, 3] 없음)')
 print('ALL OK')
