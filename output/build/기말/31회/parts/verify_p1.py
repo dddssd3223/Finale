@@ -9,7 +9,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), enc
     exec(fh.read(), ns)
 IT = ns['ITEMS']
 WANT = {1: 3, 2: 1, 3: 4, 4: 2}            # 분담표 ③ ① ④ ②
-KEY = {1: ('J9', 'J9 후보_순위 5'), 2: ('I28', 'I28 후보_순위 3'), 3: ('M2', 'M2 후보_순위 4'), 4: ('I25', '자체 (가장 가까운 I25)')}
+KEY = {1: ('I2', 'I2 후보_순위 1'), 2: ('I28', 'I28 후보_순위 3'), 3: ('M2', 'M2 후보_순위 4'), 4: ('I25', '자체 (가장 가까운 I25)')}
 assert sorted(IT) == [1, 2, 3, 4]
 for no, it in IT.items():
     assert (it['key'], it['db_ref']) == KEY[no], no
@@ -20,7 +20,7 @@ for no, it in IT.items():
     txt = it['body'] + ''.join(c_[1] for c_ in it.get('cond', []))
     assert '<br' not in txt and '<div' not in txt and not any(l.startswith((' ', '\t')) for l in txt.split('\n'))
     for bad in ('이러한', '이와 같은', 'ㄱ', '오직 하나', '합은', '속한', '그림', '모든 값', '중근', '실근', '만나', '교점',
-                '부정적분', '역함수', '부등식', '주기', '|', '절댓값', '접선', '개수', '수직선', '속도'):
+                '넓이', '둘러싸인', '부정적분', '역함수', '부등식', '주기', '|', '절댓값', '접선', '개수', '수직선', '속도'):
         assert bad not in txt, (no, bad)
     assert not re.search(r"[fgh]'?\(x\s*[+-]\s*(?:\d+|[a-z])\)", txt), no                          # 이동 꼴 없음
     assert not re.search(r'\\int_\{?[^}]{0,8}\}?\^\{?x|\\int_x', txt), no                           # 적분으로 정의된 함수 없음
@@ -30,9 +30,8 @@ for no, it in IT.items():
         assert it[f]
     assert len(it['wrongs']) >= 1 and all(w in it['choices'] for w in it['wrongs'])
     assert len(set(it['choices'])) == 5
-# 소재 글자(본문): 넓이 1번 하나, 최대·최소 3번 하나, 극한 2번 하나
+# 소재 글자(본문): 넓이 없음, 최대·최소 3번 하나, 극한 2번 하나
 full = {n: IT[n]['body'] + ''.join(c_[1] for c_ in IT[n].get('cond', [])) for n in IT}
-assert [n for n in IT if '넓이' in full[n] or '둘러싸인' in full[n]] == [1]
 assert [n for n in IT if '최댓값' in full[n] or '최솟값' in full[n]] == [3]
 assert [n for n in IT if '\\lim' in full[n]] == [2]
 assert [n for n in IT if '극' in full[n]] == []
@@ -62,25 +61,22 @@ def area(f1, f2):
     return sum(abs(integrate(f1 - f2, (x, r[i], r[i + 1]))) for i in range(len(r) - 1)), r
 
 # ===== 원문 풀이 =====
-assert area(3*x**3 - 7*x**2, -x**2) == (4, [0, 2])                                                  # J9 = 4
+assert integrate(4*x**3 + 6*x, (x, 0, 1)) == 4                                                      # I2 = 4
 fo = x**4 + p*x**2 + q
 so = solve([fo.subs(x, 0) - 1, diff(fo, x).subs(x, 1)], [p, q]); assert fo.subs(so).subs(x, 2) == 9  # I28 = 9
 g = -x**3 + 3*x**2 + a
 ao = solve(max(g.subs(x, 1), g.subs(x, 2), g.subs(x, 4), key=lambda e: e.subs(a, 0)) - 8, a); assert ao == [4]
 assert min(g.subs(a, 4).subs(x, v) for v in (1, 2, 4)) == -12                                       # M2 = -12
 qo, ro = sp.div(3*x**4 - 3*x, x - 1, x); assert ro == 0 and integrate(qo, (x, -2, 2)) == 16         # I25 = 16
-print('원문 풀이 OK (J9=4, I28=9, M2=-12, I25=16)')
+print('원문 풀이 OK (I2=4, I28=9, M2=-12, I25=16)')
 
 # ===== 1번 =====
-c1, c2 = 12*x**3 - 10*x**2, 2*x**2
-val1, r1 = area(c1, c2)
-assert r1 == [0, 1] and factor(c1 - c2) == 12*x**2*(x - 1)                                          # 만나는 곳 둘뿐 → 둘러싸인 부분 하나
-assert all((c2 - c1).subs(x, v) > 0 for v in (Rational(1, 4), Rational(1, 2), Rational(3, 4)))      # 0<x<1에서 y=2x^2이 위
-assert val1 == integrate(12*x**2 - 12*x**3, (x, 0, 1)) == 1
-w1 = integrate(c1 + c2, (x, 0, 1)); assert w1 == Rational(1, 3) == 3 - Rational(8, 3)               # 뺄 때 부호 실수: 12x^3-8x^2
-assert Rational(12 * 1**3, 6) == 2 != val1                                                          # 이차함수 넓이 공식 오적용은 정답과 다름
-chk(1, val1, [w1], Rational(1, 3))
-print('ABLATION 1 곡선 y=2x^2: 필요(빼면 둘러싸인 부분이 정해지지 않음)')
+C = symbols('C')
+F1 = integrate(4*x**3 + 4*x, x) + C; assert sp.expand(F1 - (x**4 + 2*x**2 + C)) == 0
+val1 = sp.simplify(F1.subs(x, 1) - F1.subs(x, 0)); assert val1 == 3 and C not in val1.free_symbols     # 적분상수와 무관하게 하나
+w1 = (x**4 + 4*x**2).subs(x, 1); assert w1 == 5                                                     # 4x의 부정적분을 4x^2으로
+chk(1, val1, [w1], 1)
+print("ABLATION 1 f'(x)=4x^3+4x: 필요(빼면 값이 정해지지 않음)")
 
 # ===== 2번 =====
 f2 = x**4 + p*x**2 + q                                                                              # (가): 홀수차 계수 0
@@ -128,7 +124,7 @@ if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
     def sec(k):                                                                                     # 그 키의 문제 절 + 해설 절
         return ''.join(m.group(0) for m in re.finditer(r'^## ' + k + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
-    for k, s in (('J9', r'12x^3-10x^2'), ('I25', r'3x^4+3x'), ('I28', r'f(0)=3'), ('M2', r'[1,\ 3]')):
+    for k, s in (('I2', r'4x^3+4x'), ('I25', r'3x^4+3x'), ('I28', r'f(0)=3'), ('M2', r'[1,\ 2]')):
         assert sec(k) and s not in sec(k), (k, s)
-    print('N제 대조 OK(같은 키 절에 곡선·항등식·f(0)=3·구간 [1, 2] 없음)')
+    print('N제 대조 OK(같은 키 절에 도함수·항등식·f(0)=3·구간 [1, 2] 없음)')
 print('ALL OK')
