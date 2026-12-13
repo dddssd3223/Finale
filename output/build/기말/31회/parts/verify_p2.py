@@ -65,15 +65,15 @@ def solve56(pos, M):
     return sa[0], sb[0], other[0]
 assert solve56(1, 28) == (3, 1, -3)                                                                # 원문 D56: a+b=4
 a5, b5, xm = solve56(3, 13); assert (a5, b5, xm) == (-3, 8, -1)
-val5 = a5 + b5; assert val5 == 5
+val5 = (x**3 + a5*x**2 - 9*x + b5).subs(x, 3); assert val5 == -19                              # 극솟값 f(3)
 f5 = x**3 - 3*x**2 - 9*x + b
 assert expand(diff(f5, x) - 3*(x + 1)*(x - 3)) == 0 and f5.subs(x, -1) == 5 + b
-w5 = -3 + solve(1 - 3 + 9 + b - 13, b)[0]; assert w5 == 3                                           # (-1)^3을 1로
+w5 = f5.subs({x: 3, b: solve(1 - 3 + 9 + b - 13, b)[0]}); assert w5 == -21                                           # (-1)^3을 1로
 chk(5, val5, [w5], 1)
 fa = x**3 + a*x**2 - 9*x + b
 assert solve([diff(fa, x).subs(x, -1), fa.subs(x, -1) - 13], [a, b], dict=True) == [{a: -3, b: 8}]  # 극대점 쪽에서 풀어도 같은 답(유일)
 print('ABLATION 5 x=3에서 극소: 필요(빼면 a가 정해지지 않음)')
-print('ABLATION 5 극댓값 13: 필요(빼면 b가 정해지지 않아 a+b=-3+b)')
+print('ABLATION 5 극댓값 13: 필요(빼면 b가 정해지지 않아 극솟값 -27+b)')
 
 # ===== 6번 =====
 def tangent_area(c, px):

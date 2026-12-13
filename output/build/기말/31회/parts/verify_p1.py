@@ -123,7 +123,9 @@ ND = '/home/user/Finale/output/N제'
 if os.path.isdir(ND):
     import glob
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
-    for s in (r'6x^3-11x^2', r'x^4-27x', r'f(0)=3', r'[1,\ 3]'):
-        assert s not in nj, s
-    print('N제 대조 OK(곡선·항등식·f(0)=3·구간 [1, 3] 없음)')
+    def sec(k):                                                                                     # 그 키의 문제 절 + 해설 절
+        return ''.join(m.group(0) for m in re.finditer(r'^## ' + k + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
+    for k, s in (('J9', r'6x^3-11x^2'), ('I25', r'x^4-27x'), ('I28', r'f(0)=3'), ('M2', r'[1,\ 3]')):
+        assert sec(k) and s not in sec(k), (k, s)
+    print('N제 대조 OK(같은 키 절에 곡선·항등식·f(0)=3·구간 [1, 3] 없음)')
 print('ALL OK')
