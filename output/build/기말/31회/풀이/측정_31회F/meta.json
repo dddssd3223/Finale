@@ -1,0 +1,36 @@
+{
+ "round": "31회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "31회-9": {
+   "hash": "28486b808290",
+   "bunseok": false,
+   "key": "D9"
+  },
+  "31회-12": {
+   "hash": "2c6876f6ba15",
+   "bunseok": false,
+   "key": "J70"
+  },
+  "31회-15": {
+   "hash": "088b9b83da6f",
+   "bunseok": false,
+   "key": "D70"
+  },
+  "31회-S1": {
+   "hash": "e9b7d051d21b",
+   "bunseok": false,
+   "key": "D29"
+  }
+ }
+}
