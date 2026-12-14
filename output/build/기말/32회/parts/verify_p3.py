@@ -70,37 +70,43 @@ ok(not [n_ for n_ in IT if re.search(r'\\int_\{?-\\?[a-z0-9{}\\]*\}?\^', ALL[n_]
 ok([n_ for n_ in IT if CH(n_)[1] - CH(n_)[0] == 1] == [9, 11] and all(CH(n_)[1] > CH(n_)[0] for n_ in IT), '공차 1 선지는 9·11번, 넷 모두 오름차순(10번 1/3, 12번 1/2 — 원문 선지 공차 그대로)')
 
 # =====================================================================
-# 9번 (I64): [0,1]에서 f=2x+1, f(x+1)−xf(x)=ax+b, 미분가능 → 6∫_1^2 f
+# 9번 (I64): [1,2]에서 f=2x−1, [1,∞)에서 f(x+1)−xf(x)=ax+b, 미분가능 → 6∫_2^3 f
 # =====================================================================
 c9 = dict(IT[9]['cond'])
-ok(r'f(x)=2x+1' in c9['가'] and r'f(x+1)-xf(x)=ax+b' in c9['나'] and r'6\times\displaystyle\int_1^2 f(x)\,dx' in IT[9]['body'] and '미분가능한' in IT[9]['body'], '9번 본문·상자 = 검증 식')
-def piece9(f0, coef=1):
-    """[0,1]의 식 f0 → [1,2]의 식(x의 식), a·b는 x=0 대입과 x=1의 좌우 기울기로 전수"""
-    nxt = (coef * x * f0 + a * x + b)                       # f(x+1), 0≤x≤1
-    sb = solve(nxt.subs(x, 0) - f0.subs(x, 1), b)           # x=0: f(1)=b (연속은 미분가능에서)
-    sa = solve(diff(nxt, x).subs(x, 0) - diff(f0, x).subs(x, 1), a)
-    return sa, sb, expand(nxt.subs({a: sa[0], b: sb[0]}).subs(x, x - 1))
-sa9, sb9, p9 = piece9(2 * x + 1)
-ok(sa9 == [1] and sb9 == [3] and p9 == expand(2 * (x - 1)**2 + 2 * (x - 1) + 3), f'9번 a={sa9}, b={sb9} 각각 하나, [1,2]에서 f=2(x−1)²+2(x−1)+3')
-ok(p9.subs(x, 1) == 3 and diff(p9, x).subs(x, 1) == 2, '9번 x=1에서 값 3·기울기 2로 이어짐')
-ans9 = 6 * integrate(p9, (x, 1, 2))
-ok(ans9 == 28, f'9번 6∫_1^2 f = {ans9}')
+ok(r'\([1,\,2]\)에서 \(f(x)=2x-1\)' in c9['가'] and r'\([1,\,\infty)\)에서 \(f(x+1)-xf(x)=ax+b' in c9['나'] and r'6\times\displaystyle\int_2^3 f(x)\,dx' in IT[9]['body'] and '미분가능한' in IT[9]['body'], '9번 본문·상자 = 검증 식')
+def piece9(f0, L=1, coef=1):
+    """[L,L+1]의 식 f0 → [L+1,L+2]의 식(x의 식). a·b는 x=L+1에서 값·좌우 기울기가 이어지는 조건으로 전수"""
+    nxt = (coef * x * f0 + a * x + b)                       # f(x+1), L≤x≤L+1
+    sol = solve([nxt.subs(x, L) - f0.subs(x, L + 1), diff(nxt, x).subs(x, L) - diff(f0, x).subs(x, L + 1)], [a, b], dict=True)
+    assert len(sol) == 1
+    return [sol[0][a]], [sol[0][b]], expand(nxt.subs(sol[0]).subs(x, x - 1))
+sa9, sb9, p9 = piece9(2 * x - 1)
+ok(sa9 == [-1] and sb9 == [3] and p9 == expand(2 * (x - 1)**2 - 2 * (x - 1) + 3), f'9번 a={sa9}, b={sb9} 각각 하나, [2,3]에서 f(x)=2(x−1)²−2(x−1)+3')
+ok(p9.subs(x, 2) == 3 and diff(p9, x).subs(x, 2) == 2, '9번 x=2에서 값 3·기울기 2로 이어짐')
+ok(expand(p9.subs(x, x + 1) - x * (2 * x - 1) - (-x + 3)) == 0, '9번 [1,2]에서 f(x+1)−xf(x)=−x+3 (관계식 그대로 확인)')
+ok((2 * x - 1).subs(x, 1) != 3, '9번 (나)의 구간이 [0,∞)이면 x=0에서 f(1)=b(1=3)로 모순 → 구간은 [1,∞)')
+ans9 = 6 * integrate(p9, (x, 2, 3))
+ok(ans9 == 28, f'9번 6∫_2^3 f = {ans9}')
 v9 = chk(9, ans9, 1)
-w9 = 6 * integrate((2 * x**2 + (2 + 1) * x + 3), (x, 0, 1))
-ok(w9 == 31 and R(31) in v9, '9번 오답 31: 오른쪽 기울기를 a로 보아 a=2')
-ok(6 * integrate(2 * x**2 + 2 * x + 1, (x, 0, 1)) == 16 and R(16) not in v9, '9번 b=1(원문 값)로 둔 16은 선지 밖')
-so = piece9(x)
+# 오답 31: (나)를 미분할 때 xf(x)의 미분을 xf'(x)로만 → f'(2)=f'(1)+a → a=0, 값 조건에서 b=2
+aw = solve(2 - (2 + a), a)[0]; bw = solve((3 - 1) - (aw + b), b)[0]
+w9 = 6 * integrate(x * (2 * x - 1) + aw * x + bw, (x, 1, 2))
+ok((aw, bw) == (0, 2) and w9 == 31 and R(31) in v9, "9번 오답 31: 곱의 미분에서 f(x)를 빠뜨려 a=0, b=2")
+ah = solve((a - 1) - 2, a)[0]; bh = 2 - ah
+ok(6 * integrate(x * (2 * x - 1) + ah * x + bh, (x, 1, 2)) == 40 and R(40) not in v9, '9번 원문 습관(일차항 계수=기울기, a=3)의 40은 선지 밖')
+ok(6 * integrate(x * (2 * x - 1) - x + 1, (x, 1, 2)) == 16 and R(16) not in v9, '9번 x=0 습관(b=f(1)=1)의 16은 선지 밖')
+so = piece9(x, L=0)
 ok(so[0] == [1] and so[1] == [1] and 60 * integrate(so[2], (x, 1, 2)) == 110, '9번 원문 I64 답 110')
-ok(6 * integrate(piece9(x + 2)[2], (x, 1, 2)) == 23 and ans9 != 23, '9번 N제 454(x+2, 답 23)와 식·값이 다름')
-ablation(9, "'미분가능한' 삭제", True, 'a가 정해지지 않음(6∫=25+3a)')
-ablation(9, '(가) 삭제', True, '[1,2]의 식을 만들 수 없음')
-ablation(9, '(가)의 상수항 1 삭제(f=2x)', 6 * integrate(piece9(2 * x)[2], (x, 1, 2)) != ans9, '답이 22로 바뀜')
-ok(expand(6 * integrate(2 * x**2 + (a + 1) * x + 3, (x, 0, 1)) - (25 + 3 * a)) == 0, '9번 ① 정수 짐작: 6∫=25+3a라 a를 정해야 함(a가 정수면 모두 정수)')
+ok(6 * integrate(piece9(x + 2, L=0)[2], (x, 1, 2)) == 23 and ans9 != 23, '9번 N제 454(x+2, 답 23)와 식·값이 다름')
+ablation(9, "'미분가능한' 삭제", expand(6 * integrate(x * (2 * x - 1) + a * x + b, (x, 1, 2))).has(a), 'a, b가 정해지지 않음(6∫=19+9a+6b)')
+ablation(9, '(가) 삭제', True, '[2,3]의 식을 만들 수 없음')
+ablation(9, '(가)의 상수항 −1 삭제(f=2x)', 6 * integrate(piece9(2 * x)[2], (x, 2, 3)) != ans9, '답이 34로 바뀜')
+ok(expand(6 * integrate(x * (2 * x - 1) + a * x + b, (x, 1, 2)) - (19 + 9 * a + 6 * b)) == 0, '9번 ① 정수 짐작: 6∫=19+9a+6b라 a, b를 모두 정해야 함')
 ok(True, '9번 ② 범위 논법: 해당 없음')
-ok(ans9 not in (0, 1, 2, 6), '9번 ③ 구간 끝 일치: 정답이 본문 수와 다름')
-ok(R(31) in v9, '9번 ④ 선지 소거: 원문 방식 값 31이 선지에 있음')
-ok(True, '9번 ⑤ 선지 역대입: 적분값에서 a를 거꾸로 정해도 미분가능 확인은 정공과 같음')
-ok(w9 != ans9, '9번 ⑥ 첫 갈래 정답 금지: 원문 습관(기울기=a)의 값 31은 정답이 아님')
+ok(ans9 not in (1, 2, 3, 6), '9번 ③ 구간 끝 일치: 정답이 본문 수와 다름')
+ok(R(31) in v9, '9번 ④ 선지 소거: 미분 실수 값 31이 선지에 있음')
+ok(True, '9번 ⑤ 선지 역대입: 적분값에서 a, b를 거꾸로 정할 수 없음(문자 둘)')
+ok(w9 != ans9 and 40 != ans9, '9번 ⑥ 첫 갈래 정답 금지: 원문 습관(계수=기울기)의 40, 미분 실수의 31은 정답이 아님')
 
 # =====================================================================
 # 10번 (J22): f=x³−2x²+2x−2, y=x, y=−2x−2 로 둘러싸인 넓이
@@ -132,10 +138,10 @@ ok(True, '10번 ⑤ 선지 역대입: 넓이라 거꾸로 넣을 수 없음')
 ok(A2 != ans10 and 2 * A2 != ans10, '10번 ⑥ 첫 갈래 정답 금지: 곡선 쪽만(10/3), 원문식 2배(20/3)는 정답이 아님')
 
 # =====================================================================
-# 11번 (D30): |f+kx| 미분가능, lim_{x→3}(f+kx)/(x−3) 존재, f(1)+f'(1)=0 → k
+# 11번 (D30): |f+kx| 미분가능, lim_{x→0}(f+kx)/x² 존재, f(1)+f'(1)=0 → k
 # =====================================================================
 c11 = dict(IT[11]['cond'])
-ok(r'|f(x)+kx|' in c11['가'] and r'\lim_{x\to3}\frac{f(x)+kx}{x-3}' in c11['나'] and r"f(1)+f'(1)=0" in IT[11]['body'] and '최고차항의 계수가 \\(1\\)인 삼차함수' in IT[11]['body'], '11번 본문·상자 = 검증 식')
+ok(r'|f(x)+kx|' in c11['가'] and r'\lim_{x\to0}\frac{f(x)+kx}{x^2}' in c11['나'] and r"f(1)+f'(1)=0" in IT[11]['body'] and '최고차항의 계수가 \\(1\\)인 삼차함수' in IT[11]['body'], '11번 본문·상자 = 검증 식')
 def absdiff(g):
     """|g|가 실수 전체에서 미분가능 ⇔ g의 모든 실근 r에서 g'(r)=0"""
     return all(diff(g, x).subs(x, r_) == 0 for r_ in sp.real_roots(g))
@@ -147,26 +153,34 @@ for p_, u_, w_ in itertools.product(range(-4, 5), range(-3, 4), range(1, 5)):   
     g = expand((x - p_) * ((x - u_)**2 + w_)); cnt += 1
     assert not absdiff(g)
 ok(True, f'11번 최고차 1 삼차식 {cnt}개 전수: |g| 미분가능 ⇔ g=(x−α)³')
+p_, q_, r_, be = symbols('p q r beta', real=True)
+gg = x**3 + p_ * x**2 + q_ * x + r_
+ok(solve([gg.subs(x, 0), diff(gg, x).subs(x, 0)], [q_, r_]) == {q_: 0, r_: 0} and sp.limit((x**3 + p_ * x**2) / x**2, x, 0) == p_, '11번 (나): 극한값 존재 ⇔ g(0)=g′(0)=0 ⇔ g=x²(x−β)')
+gb = x**2 * (x - be)
+ok(diff(gb, x).subs(x, be) == be**2 and all(absdiff(gb.subs(be, v_)) == (v_ == 0) for v_ in [R(i, 4) for i in range(-20, 21)]), "11번 (가): g=x²(x−β)에서 g′(β)=β², |g| 미분가능 ⇔ β=0 (β=−5..5, 1/4 간격 전수)")
 g11 = (x - al)**3
-ok(solve(g11.subs(x, 3), al) == [3], '11번 (나): g(3)=0 → α=3 하나')
-f11 = (x - 3)**3 - k * x
+ok(solve(g11.subs(x, 0), al) == [0], '11번 원문 순서로도 (가) → (x−α)³, (나) → α=0 하나')
+f11 = x**3 - k * x
 e11 = expand(f11.subs(x, 1) + diff(f11, x).subs(x, 1))
 ans11 = solve(e11, k)
 ok(e11 == 4 - 2 * k and ans11 == [2], f"11번 f(1)+f'(1)=4−2k=0 → k={ans11} 하나")
 v11 = chk(11, R(ans11[0]), 1)
-ok(solve(f11.subs(x, 1) + 12, k) == [4] and R(4) in v11, "11번 오답 4: f'(1)에서 −k 누락")
+ok(solve(f11.subs(x, 1) + 3, k) == [4] and R(4) in v11, "11번 오답 4: f'(1)에서 −k 누락")
 fo = (x - 1)**3 - k * x
 ok(solve(fo.subs(x, 2) + diff(fo, x).subs(x, 2), k) == [R(4, 3)], '11번 원문 D30 답 4/3')
 f48 = (x - 2)**3 - k * x
 ok(solve(f48.subs(x, 4) + diff(f48, x).subs(x, 4), k) == [4] and solve(fo.subs(x, 3) + diff(fo, x).subs(x, 3), k) == [5], '11번 GEN1-01-048(k=4)·N제 163(k=5)과 수치가 다름')
-ablation(11, '(가) 삭제', True, 'f+kx의 꼴이 정해지지 않음')
+eA = expand((gb - k * x).subs(x, 1) + diff(gb - k * x, x).subs(x, 1))
+ablation(11, '(가) 삭제', eA.has(be), f'β가 남아 k가 정해지지 않음({eA}=0)')
 ablation(11, '(나) 삭제', solve(expand((g11 - k * x).subs(x, 1) + diff(g11 - k * x, x).subs(x, 1)), k)[0].has(al), 'α가 남아 k가 정해지지 않음')
 ablation(11, "'f(1)+f'(1)=0' 삭제", True, 'k가 정해지지 않음')
+g3 = (x - 3)**2 * (x - be)
+ok(not expand(g3.subs(x, 1) + diff(g3, x).subs(x, 1)).has(be), "11번 설계 확인: 극한을 보는 점이 3이고 분모가 (x−3)²이면 f(1)+f'(1)에서 β가 사라져 (가)가 일하지 않음 → 극한을 보는 점을 0으로")
 ok(True, '11번 ① 정수 짐작: 식의 꼴을 정해야 함')
 ok(True, '11번 ② 범위 논법: 해당 없음')
-ok(ans11[0] not in (0, 1, 3), '11번 ③ 구간 끝 일치: 정답이 본문 수와 다름')
+ok(ans11[0] not in (0, 1), '11번 ③ 구간 끝 일치: 정답이 본문 수(지수 제외)와 다름')
 ok(R(4) in v11, '11번 ④ 선지 소거: 미분 실수 값 4가 선지에 있음')
-ok(True, '11번 ⑤ 선지 역대입: k를 넣어도 (x−3)³ 꼴을 알아야 확인할 수 있음(정공과 같음)')
+ok(True, '11번 ⑤ 선지 역대입: k를 넣어도 x³ 꼴을 알아야 확인할 수 있음(정공과 같음)')
 ok(4 != ans11[0], '11번 ⑥ 첫 갈래 정답 금지: −k 누락 값은 정답이 아님')
 
 # =====================================================================
