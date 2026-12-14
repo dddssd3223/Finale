@@ -56,15 +56,19 @@ def solve_i14(k, P, at):                           # x f(x) = ∫_k^x f + P(x), 
     eq = expand(x*f - integrate(f.subs(x, t), (t, k, x)) - P)
     s = solve(sp.Poly(eq, x).all_coeffs(), cs, dict=True); assert len(s) == 1 and len(s[0]) == 5
     f = f.subs(s[0]); return f, f.subs(x, at)
-P5 = 3*x**4 - 4*x**2
-fo, vo5 = solve_i14(2, P5, 3); assert expand(fo - (4*x**3 - 8*x)) == 0 and vo5 == 84              # 원문 I14
-f5, val5 = solve_i14(1, P5, 2); assert expand(f5 - (4*x**3 - 8*x + 3)) == 0 and val5 == 19
-assert f5.subs(x, 1) == -1 and expand(x*diff(f5, x) - (12*x**3 - 8*x)) == 0
-w5a = (4*x**3 - 8*x).subs(x, 2); w5b = (4*x**3 - 8*x + 4).subs(x, 2); assert (w5a, w5b) == (16, 20)
-chk(5, val5, [w5a, w5b], 1)
-assert solve_i14(2, P5, 2)[1] != val5 and solve_i14(1, 3*x**4 - 6*x**2, 2)[1] != val5
-print('ABLATION 5 아래끝 1: 필요(빼면 적분상수가 정해지지 않음. 아래끝이 2이면 16)')
-print('ABLATION 5 우변 3x^4-4x^2: 필요(f\'을 정함. -6x^2이면 13)')
+Po = 3*x**4 - 4*x**2; P5 = 3*x**4 - 2*x**2
+fo, vo5 = solve_i14(2, Po, 3); assert expand(fo - (4*x**3 - 8*x)) == 0 and vo5 == 84              # 원문 I14
+f5, val5 = solve_i14(1, P5, 2); assert expand(f5 - (4*x**3 - 4*x + 1)) == 0 and val5 == 25
+assert f5.subs(x, 1) == 1 and expand(x*diff(f5, x) - (12*x**3 - 4*x)) == 0
+kk = symbols('kk')
+for g in (4*x**3 - 8*x + kk, 4*x**3 - 6*x - 2, 4*x**3 + 8*x - 16):                                 # 인쇄 N제 I14 91–97 풀이 속 함수와 다름(k는 임의)
+    assert sp.Poly(expand(f5 - g), x).degree() >= 1
+w5 = (4*x**3 - 4*x).subs(x, 2); assert w5 == 24                                                     # C=0 (대입 안 함, 또는 f(1)=0으로 둠: 4-4+C=0)
+assert solve(4 - 4 + C, C) == [0]
+chk(5, val5, [w5], 1)
+assert solve_i14(2, P5, 2)[1] != val5 and solve_i14(1, Po, 2)[1] != val5
+print('ABLATION 5 아래끝 1: 필요(빼면 적분상수가 정해지지 않음. 아래끝이 2이면 값이 달라짐)')
+print('ABLATION 5 우변 3x^4-2x^2: 필요(f\'을 정함. -4x^2이면 19)')
 
 # ===== 6번 (I30) =====
 def solve_i30(k, R, lead=1):                       # ∫_{-1}^{1} (x+k)^2 f = R, f = lead x^3 + c2 x^2 + p x + c0
