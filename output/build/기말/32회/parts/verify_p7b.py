@@ -13,7 +13,7 @@ import items_final as F
 
 bd = S2['body']; subs = [q_ for q_, _ in S2['subs']]; txt = bd + ''.join(subs)
 assert r"f(x)=x^3-6x^2+14x+k\)의 역함수를 \(g(x)\)라 하자" in bd and r"4f'(x)+36x-51=(f'\circ g)(x)" in bd and r"닫힌구간 \([0,\,1]\)에서 실근을 갖기 위한" in bd
-assert r"\(m\)의 값" in subs[0] and r"\(M\)의 값" in subs[1] and r"\(k=21\)일 때, \((f'\circ g)(0)\)" in subs[2]
+assert r"\(m\)의 값" in subs[0] and r"\(M\)의 값" in subs[1] and r"\(f(-1)=0\)일 때, \((f'\circ g)(0)\)" in subs[2] and 'k=21' not in txt
 
 def solve_item(h, lhs_extra, a, b):
     """f=h+k, 방정식 4f'(x)+lhs_extra = f'(g(x)), 닫힌구간 [a,b]. 갈래 전수와 갈래별 k 범위를 돌려줌"""
@@ -63,12 +63,12 @@ assert has_root(-15.0) and has_root(-8.0)
 print('S2 수치 확인 OK: 방정식을 직접 풀어도 근이 있는 k는 [-15, -8]')
 
 # ---- (3)
-k3 = 21
-ts = [r_ for r_ in sp.solve(h + k3, x) if r_.is_real]; assert ts == [-1] and sp.factor(h + k3) == (x + 1) * (x**2 - 7 * x + 21)
+k3 = sp.solve(h.subs(x, -1) + sp.Symbol('k'), sp.Symbol('k'))[0]; assert k3 == 21          # f(-1)=0 ⇔ k=21
+ts = [r_ for r_ in sp.solve(h + k3, x) if r_.is_real]; assert ts == [-1] and sp.factor(h + k3) == (x + 1) * (x**2 - 7 * x + 21)      # f 는 증가 → g(0)=-1 하나
 A3 = sp.diff(h, x).subs(x, -1); assert A3 == 29
 got = [sp.Integer(re.search(r'\\\((-?\d+)\\\)', s_).group(1)) for s_ in S2['ans']]
 assert got == [m_, M_, A3] == [-15, -8, 29], got
-print("S2 (3) OK: k=21 이면 g(0)=-1, f'(-1)=29")
+print("S2 (3) OK: f(-1)=0 (k=21) 이면 g(0)=-1, f'(-1)=29")
 
 # ---- 원문 M54 직접 풀이: 65
 bo, cho, anso, _ = F.I['M54']
@@ -81,7 +81,7 @@ print('M54 원문 OK: [-7,0]∪[-8,1], m=-8, M=1, 65')
 # ---- 답이 서로 다르고 본문 수·서답형1 답과 다름
 BODY = {sp.Integer(v) for v in re.findall(r'\d+', re.sub(r'&[lg]t;|<[^>]+>|\^\d', '', txt))}
 print('본문 수(지수 제외):', sorted(BODY))
-assert BODY == {0, 1, 4, 6, 14, 21, 36, 51}, BODY
+assert BODY == {0, 1, 4, 6, 14, 36, 51}, BODY
 assert len(set(got)) == 3 and not ({abs(v) for v in got} & BODY) and not (set(got) & BODY)
 p7 = os.path.join(HERE, 'p7.py')
 if os.path.exists(p7):
@@ -100,7 +100,7 @@ assert all(sp.Poly(b_, x).degree() != 1 if b_.is_polynomial(x) else True for b_ 
 abl('상수 -51', '필요(-50이면 g(x)가 일차식 두 갈래로 풀리지 않음)')
 abl("'역함수'", '필요(없으면 g가 정해지지 않음)')
 assert sp.diff(h, x).subs(x, [r_ for r_ in sp.solve(h + 6, x) if r_.is_real][0]) != 29
-abl('(3)의 k=21', '필요(다른 값이면 g(0)이 달라짐)')
+abl('(3)의 f(-1)=0', '필요(없으면 k가 정해지지 않아 g(0)이 달라짐: 예 k=6)')
 # 한 갈래만: 두 답 모두 달라짐 → 두 갈래가 모두 일함
 one = [b_ for b_ in brs if str(b_[0]) == '2*x + 1'][0]; assert (one[1], one[2]) == (-14, -9) and one[1] != m_ and one[2] != M_
 abl('둘째 갈래 g=3-2x', '필요(빼면 -14, -9 — (1)(2) 모두 달라짐)')
@@ -114,8 +114,8 @@ for kx in rv:
     rng.append(sorted([kx.subs(x, 0), kx.subs(x, 1)]))
 assert rng == [[-6, 1], [-8, 3]]
 assert [(-h.subs(x, 3 - 2 * x)).subs(x, v) for v in (0, 1)] == [-15, -9]
-assert sp.diff(h, x).subs(x, 0) == 14 and sp.diff(h, x).subs(x, 21) == 1085 and sp.diff(h, x).subs(x, 1) == 5
-for w in [r'\(-14\)', r'\(-8\)(한 갈래만이면 \(-6\))', r'\(-9\)', r'이 풀이로도 \(-15\)', r'\(3\)(한 갈래만이면 \(1\))', r"f'(0)=14", r'\(-1\)을 답함', r"f'(21)=1085", r"f'(1)=5"]:
+assert sp.diff(h, x).subs(x, 0) == 14 and sp.diff(h, x).subs(x, 21) == 1085 and (h + k3).subs(x, 0) == 21 and 3 - 12 + 14 == 5
+for w in [r'\(-14\)', r'\(-8\)(한 갈래만이면 \(-6\))', r'\(-9\)', r'이 풀이로도 \(-15\)', r'\(3\)(한 갈래만이면 \(1\))', r"f'(0)=14", r'\(-1\)을 답함', r"f'(21)=1085", r'\(3-12+14=5\)']:
     assert w in W, w
 assert -14 != m_ and -8 != m_ and -6 != m_ and M_ not in (-9, 3, 1) and A3 not in (14, -1, 1085, 5)
 # 틀린 풀이가 정답에 닿는 길(독립 검토 지적) — 사실대로 기록
