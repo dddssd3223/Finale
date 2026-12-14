@@ -60,17 +60,19 @@ assert max(abs(fo.subs(x, v)) for v in (-2, 1, 2)) == 15                        
 ro = solve(integrate(x**5 - 2*x**3 + 3*x**2 - 7, (x, -a, a)) + 12, a); assert sum(r for r in ro if r > 0) == 3   # I27 = 3
 print('원문 풀이 OK (I58=2, M52=9, M45=15, I27=3)')
 
-# ===== 1번 =====  F'=f, G'=2f+1 → (G-2F)'=1 (f와 무관)
+# ===== 1번 =====  F'=f, G'=2f+3 → (G-2F)'=3 (f와 무관)
+assert '2f(x)+3' in IT[1]['body'] and 'G(0)=2F(0)' in IT[1]['body'] and 'G(2)-2F(2)' in IT[1]['body']
 fa, fb = symbols('fa fb')
 for fx in (fa*x + fb, fa*x**3 + fb*x):                                                               # 임의의 f로 확인
-    Fx = integrate(fx, x) + symbols('c1'); Gx = integrate(2*fx + 1, x) + symbols('c2')
-    H = sp.expand(Gx - 2*Fx); assert diff(H, x) == 1
-    sC = solve(H.subs(x, 2), symbols('c2')); assert len(sC) == 1
-    assert sp.simplify(H.subs(symbols('c2'), sC[0]).subs(x, 5)) == 3
-val1 = sp.Integer(5 - 2); w1 = sp.Integer(5)                                                         # 적분상수 빠뜨림: G-2F=x
+    Fx = integrate(fx, x) + symbols('c1'); Gx = integrate(2*fx + 3, x) + symbols('c2')
+    H = sp.expand(Gx - 2*Fx); assert diff(H, x) == 3
+    sC = solve(H.subs(x, 0), symbols('c2')); assert len(sC) == 1
+    assert sp.simplify(H.subs(symbols('c2'), sC[0]) - 3*x) == 0                                      # G-2F=3x (C=0)
+    assert sp.simplify(H.subs(symbols('c2'), sC[0]).subs(x, 2)) == 6
+val1 = sp.Integer(3*2); w1 = sp.Integer(2 + 3)                                                       # 상수 3을 적분하지 않음: G-2F=x+3
 chk(1, val1, [w1], 1)
-print('ABLATION 1 G(2)=2F(2): 필요(빼면 적분상수가 정해지지 않음)')
-print('ABLATION 1 G는 2f(x)+1의 부정적분: 필요(빼면 G-2F의 도함수를 알 수 없음)')
+print('ABLATION 1 G(0)=2F(0): 필요(빼면 적분상수가 정해지지 않음)')
+print('ABLATION 1 G는 2f(x)+3의 부정적분: 필요(빼면 G-2F의 도함수를 알 수 없음)')
 
 # ===== 2번 =====
 x2 = t**3 + 6*t**2 - 15*t
@@ -84,16 +86,19 @@ print('ABLATION 2 위치 식: 필요')
 print('ABLATION 2 출발한 후(t>0): 필요(빼도 t>=0이라 같지만 원문 표현 그대로)')
 
 # ===== 3번 =====
+assert '0\\le x\\le1' in IT[3]['body']
 f3 = 2*x**3 + 3*x**2 - 12*x + 1
-cr = [r for r in solve(diff(f3, x), x) if 0 < r < 2]; assert cr == [1]
-vals = {v: f3.subs(x, v) for v in (0, 1, 2)}; assert vals == {0: 1, 1: -6, 2: 5}
+assert sp.expand(diff(f3, x) - 6*(x + 2)*(x - 1)) == 0
+assert [r for r in solve(diff(f3, x), x) if 0 < r < 1] == []                                         # 범위 안쪽에 f'=0 없음
+assert sp.maximum(diff(f3, x), x, sp.Interval(0, 1)) == 0                                            # f'<=0: 감소
+vals = {v: f3.subs(x, v) for v in (0, 1)}; assert vals == {0: 1, 1: -6}
 val3 = max(abs(v) for v in vals.values()); assert val3 == 6
-assert sp.maximum(f3, x, sp.Interval(0, 2)) == 5 and sp.minimum(f3, x, sp.Interval(0, 2)) == -6
-w3 = vals[2]; assert w3 == 5                                                                         # 최댓값을 답함
+assert sp.maximum(f3, x, sp.Interval(0, 1)) == 1 and sp.minimum(f3, x, sp.Interval(0, 1)) == -6
+w3 = abs((f3 - 1).subs(x, 1)); assert w3 == 7                                                        # 상수항을 빠뜨림
 chk(3, val3, [w3], 1)
-print('ABLATION 3 범위 0<=x<=2: 필요(범위를 -2<=x<=2로 두면 f(-2)=21로 답이 21)')
+print('ABLATION 3 범위 0<=x<=1: 필요(범위를 -2<=x<=2로 두면 f(-2)=21로 답이 21)')
 assert max(abs(f3.subs(x, v)) for v in (-2, 1, 2)) == 21
-print('ABLATION 3 아래쪽 -k<=: 필요(빼면 k의 최솟값이 5)')
+print('ABLATION 3 아래쪽 -k<=: 필요(빼면 k의 최솟값이 1)')
 
 # ===== 4번 =====
 I4 = integrate(3*x**2 - 8*x + 1, (x, 0, a)); assert sp.expand(I4 - (a**3 - 4*a**2 + a)) == 0
@@ -111,7 +116,7 @@ if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
     def sec(k_):
         return ''.join(m.group(0) for m in re.finditer(r'^## ' + k_ + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
-    for k_, s in (('I58', r'G(2)=2F(2)'), ('M52', r't^3+6t^2-15t'), ('M45', r'12x+1'), ('I27', r'3x^2-8x+1')):
+    for k_, s in (('I58', r'2f(x)+3\)'), ('M52', r't^3+6t^2-15t'), ('M45', r'12x+1'), ('I27', r'3x^2-8x+1')):
         assert sec(k_) and s not in sec(k_), (k_, s)
-    print('N제 대조 OK(같은 키 절에 G(2)=2F(2)·t^3+6t^2-15t·상수항 +1·3x^2-8x+1 없음)')
+    print('N제 대조 OK(같은 키 절에 2f(x)+3·t^3+6t^2-15t·상수항 +1·3x^2-8x+1 없음)')
 print('ALL OK')

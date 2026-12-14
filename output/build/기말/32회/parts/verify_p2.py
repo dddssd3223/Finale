@@ -102,42 +102,41 @@ def disc(curve, px):                               # 점 (px, a)에서 그은 �
     assert cnt(lo - 1) == 1 and cnt(lo) == 2 and cnt((lo + hi)/2) == 3 and cnt(hi) == 2 and cnt(hi + 1) == 1
     return g, vals
 go, vo = disc(x**3 - x, 1); assert vo == [-1, 0] and sum(vo) == -1                                 # 원문 M29
-g7, v7 = disc(x**3 - 4*x, 1)
-assert expand(g7 - (-2*t**3 + 3*t**2 - 4)) == 0 and v7 == [-4, -3]
+g7, v7 = disc(x**3 - 3, 1)
+assert expand(g7 - (-2*t**3 + 3*t**2 - 3)) == 0 and v7 == [-3, -2]
 assert factor(diff(g7, t)) == -6*t*(t - 1)
-# 삼차곡선은 서로 다른 두 점에서 같은 접선을 갖지 않음(접점이 다르면 접선이 다름)
-s1, s2 = symbols('s1 s2', real=True); c7 = x**3 - 4*x
+s1, s2 = symbols('s1 s2', real=True); c7 = x**3 - 3                                                # 접점이 다르면 접선이 다름
 same = solve([diff(c7, x).subs(x, s1) - diff(c7, x).subs(x, s2),
               (c7.subs(x, s1) - s1*diff(c7, x).subs(x, s1)) - (c7.subs(x, s2) - s2*diff(c7, x).subs(x, s2))], [s1, s2], dict=True)
 assert all(sp.simplify(d.get(s1, s1) - d.get(s2, s2)) == 0 for d in same)
 chk(7, max(v7), [min(v7)], 1)
-assert disc(x**3 - x, 1)[1][1] != max(v7) and disc(x**3 - 4*x, -1)[1][1] != max(v7) and disc(x**3 - 4*x, 2)[1] == [-8, 0]
-print('ABLATION 7 곡선 y=x^3-4x: 필요(y=x^3-x이면 최댓값 0)')
-print('ABLATION 7 점의 x좌표 1: 필요(-1이면 4, 2이면 0)')
-print('ABLATION 7 최댓값: 필요(불연속인 값이 -4, -3 둘이라 어느 쪽인지 정해야 함)')
+assert disc(x**3 - x, 1)[1][1] != max(v7) and disc(x**3 - 3, -1)[1] == [-4, -3] and disc(x**3 - 3, 2)[1] == [-3, 5]
+print('ABLATION 7 곡선 y=x^3-3: 필요(y=x^3-x이면 최댓값 0)')
+print('ABLATION 7 점의 x좌표 1: 필요(-1이면 -3, 2이면 5)')
+print('ABLATION 7 최댓값: 필요(불연속인 값이 -3, -2 둘이라 어느 쪽인지 정해야 함)')
 
 # ===== 8번 (J30) =====
 def solve_j30(v, T):
-    cr = [c for c in solve(diff(v, t), t) if c != 0]; assert len(cr) == 1          # t>0 쪽 극소점
+    cr = [c for c in solve(diff(v, t), t) if c != 0]; assert len(cr) == 1          # t>0 쪽 최소점
     vmin = factor(v.subs(t, cr[0]))
     rng = sp.solve_univariate_inequality(vmin >= 0, a, relational=False).intersect(sp.Interval.open(0, sp.oo))
     pos = expand(integrate(v, (t, 0, T)))
     return cr[0], vmin, rng, pos, sp.maximum(pos, a, rng)
 co, mo, ro_, po, Mo = solve_j30(t**3/3 - a*t**2 + 3*a, 2)
 assert co == 2*a and ro_ == sp.Interval.Lopen(0, Rational(3, 2)) and Mo == Rational(19, 3)        # 원문 J30
-v8 = 4*t**3 - 6*a*t**2 + 8*a
+v8 = 3*t**2 - 6*a*t + 6*a
 c8, m8, r8, p8, M8 = solve_j30(v8, 1)
-assert c8 == a and expand(m8 - (-2*a*(a**2 - 4))) == 0 and r8 == sp.Interval.Lopen(0, 2) and expand(p8 - (6*a + 1)) == 0 and M8 == 13
-assert v8.subs(t, 0) == 8*a
-assert factor(v8.subs(a, 2)) == 4*(t - 2)**2*(t + 1)                                               # a=2: t=2에서 멈추지만 방향은 그대로
-for av in (Rational(1, 2), 1, 2):                                                                   # 범위 안: t>=0에서 v>=0
+assert c8 == a and expand(m8 - (-3*a*(a - 2))) == 0 and r8 == sp.Interval.Lopen(0, 2) and expand(p8 - (3*a + 1)) == 0 and M8 == 7
+assert expand(v8 - (3*(t - a)**2 - 3*a**2 + 6*a)) == 0 and v8.subs(t, 0) == 6*a
+assert factor(v8.subs(a, 2)) == 3*(t - 2)**2                                                        # a=2: t=2에서 멈추지만 방향은 그대로
+for av in (Rational(1, 2), 1, 2):
     assert sp.minimum(v8.subs(a, av), t, sp.Interval(0, sp.oo)) >= 0
-assert sp.minimum(v8.subs(a, Rational(21, 10)), t, sp.Interval(0, sp.oo)) < 0                      # 범위 밖: 방향을 바꿈
-w8a = (1 - 3*a + 8*a).subs(a, 2); w8b = (1 + 8*a).subs(a, 2); assert (w8a, w8b) == (11, 17)
-chk(8, M8, [w8a, w8b], 2)
-assert expand(integrate(v8, (t, 0, 2))) == 16                                                       # t=2에서의 위치는 a와 무관
-print('ABLATION 8 방향을 바꾸지 않음: 필요(빼면 a에 제한이 없어 6a+1의 최댓값이 없음)')
-assert solve_j30(4*t**3 - 6*a*t**2 + 2*a, 1)[4] != M8
-print('ABLATION 8 상수항 8a: 필요(2a이면 범위·위치식이 달라짐)')
-print('ABLATION 8 시각 t=1: 필요(t=2이면 a와 관계없이 16)')
+assert sp.minimum(v8.subs(a, Rational(21, 10)), t, sp.Interval(0, sp.oo)) < 0
+w8 = (1 + 6*a).subs(a, 2); assert w8 == 13
+chk(8, M8, [w8], 2)
+assert expand(integrate(v8, (t, 0, 2))) == 8                                                        # t=2에서의 위치는 a와 무관
+print('ABLATION 8 방향을 바꾸지 않음: 필요(빼면 a에 제한이 없어 3a+1의 최댓값이 없음)')
+assert solve_j30(3*t**2 - 6*a*t + 9*a, 1)[4] != M8
+print('ABLATION 8 상수항 6a: 필요(9a이면 범위·위치식이 달라짐)')
+print('ABLATION 8 시각 t=1: 필요(t=2이면 a와 관계없이 8)')
 print('ALL OK')
