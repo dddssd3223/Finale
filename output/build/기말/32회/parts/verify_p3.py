@@ -178,7 +178,7 @@ f12 = x * (x - 4) * (x - 5) / 4
 ft = f12.subs(x, t)
 S = integrate(f12, (x, 0, t)) + ft**2 / 2
 dS = factor(diff(S, t))
-ok(expand(diff(S, t) - ft * (1 + diff(ft, t))) == 0 and factor(1 + diff(ft, t)) == 3 * (t - 2) * (t - 4) / 4, "12번 S'=f(t){1+f'(t)}, 1+f'(t)=(3/4)(t−2)(t−4)")
+ok(expand(diff(S, t) - ft * (1 + diff(ft, t))) == 0 and expand(1 + diff(ft, t) - R(3, 4) * (t - 2) * (t - 4)) == 0, "12번 S'=f(t){1+f'(t)}, 1+f'(t)=(3/4)(t−2)(t−4)")
 def area_num(tv):
     """정의 그대로: g의 그래프와 x축 사이(두 교점 0, t+f(t) 사이)의 넓이를 수치 적분"""
     fv = float(f12.subs(x, tv)); xs_ = np.linspace(0, tv + fv, 200001)

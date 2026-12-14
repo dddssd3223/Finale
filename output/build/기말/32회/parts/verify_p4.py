@@ -77,7 +77,7 @@ ok(ans13 == 6 and [p_ for p_ in P13 if sum(p_) == 6] == [(1, 5)], '13번 a+b의 
 chk(13, R(6), 1)
 ok(1 + 4 == 5 and 4 + 4 == 8 and all(s_ in IT[13]['choices'] for s_ in ('5', '8')), '13번 오답 5(근 1, 4의 합)·8(a=b=4)')
 noB = [av + bv for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, need_b=False)]
-ablation(13, '(나)', max(noB) > 100, 'b≤3도 되어 a+b=16−2b가 한없이 커짐')
+ablation(13, '(나)', max(noB) >= 40 and (7, 3) in [(16 - 3 * bv, bv) for bv in range(-14, 4)], 'b≤3도 되어 a+b=16−2b가 한없이 커짐(|a|≤60 안에서도 44)')
 ablation(13, 'a≠b', max(av + bv for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, need_neq=False)) == 8, 'a=b=4가 되어 8')
 ablation(13, '정수', all(16 - 2 * bv < 8 for bv in (R(9, 2), R(41, 10), R(401, 100))) and 16 - 2 * R(401, 100) > 7, '실수이면 b>4에서 a+b가 8에 다가가기만 해 최댓값이 없음')
 ablation(13, '(가)의 경계 4', max(av + bv for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, p=2)) == 2, '경계가 2(원문)이면 2')
@@ -120,7 +120,7 @@ ok(so.subs(x, 2) == R(27, 2), '14번 원문 I32 정답 27/2(②)')
 # =====================================================================
 ok(r"f(x)=x^3-15x^2+72x+1" in IT[15]['body'] and r"g(x)=\int_a^x\{f(x)-f(t)\}\times\{f(t)\}^2\,dt" in IT[15]['body'] and r"\(x=4\)에서만 극값을 갖도록 하는 \(a\)의 값은?" in IT[15]['body'], '15번 본문 식')
 f15 = x**3 - 15 * x**2 + 72 * x + 1
-ok(factor(diff(f15, x)) == 3 * (x - 6) * (x - 4), "15번 f′=3(x−4)(x−6)")
+ok(expand(diff(f15, x) - 3 * (x - 6) * (x - 4)) == 0, "15번 f′=3(x−4)(x−6)")
 gdef = integrate((f15 - f15.subs(x, t)) * f15.subs(x, t)**2, (t, a, x))
 gp = expand(diff(gdef, x))
 Iq = integrate(f15.subs(x, t)**2, (t, a, x))
@@ -147,7 +147,7 @@ ablation(15, "'에서만'", len([av for av, v in E15.items() if 4 in v]) > 5, 'x
 ok(4 in CH(15) and E15[R(4)] != [4], '15번 ⑥ 습관 답 a=4는 오답 선지(정답 아님)')
 # 원문 I63
 fo = x**3 - 12 * x**2 + 45 * x + 3
-ok(factor(diff(fo, x)) == 3 * (x - 5) * (x - 3) and 3 + 5 == 8, '15번 원문 I63: f′=3(x−3)(x−5), a=3, 5 → 합 8')
+ok(expand(diff(fo, x) - 3 * (x - 5) * (x - 3)) == 0 and 3 + 5 == 8, '15번 원문 I63: f′=3(x−3)(x−5), a=3, 5 → 합 8')
 
 # =====================================================================
 # 16번 (D69): g=x (x<1 또는 x>3), f (1≤x≤3); h(x)=g(x+)·g((x+2)+)

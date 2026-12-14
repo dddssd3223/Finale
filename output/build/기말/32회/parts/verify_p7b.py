@@ -115,21 +115,27 @@ for kx in rv:
 assert rng == [[-6, 1], [-8, 3]]
 assert [(-h.subs(x, 3 - 2 * x)).subs(x, v) for v in (0, 1)] == [-15, -9]
 assert sp.diff(h, x).subs(x, 0) == 14 and sp.diff(h, x).subs(x, 21) == 1085 and sp.diff(h, x).subs(x, 1) == 5
-for w in [r'\(-14\)', r'\(-8\)(한 갈래만이면 \(-6\))', r'\(-9\)', r'\(3\)(한 갈래만이면 \(1\))', r"f'(0)=14", r'\(-1\)을 답함', r"f'(21)=1085", r"f'(1)=5"]:
+for w in [r'\(-14\)', r'\(-8\)(한 갈래만이면 \(-6\))', r'\(-9\)', r'이 풀이로도 \(-15\)', r'\(3\)(한 갈래만이면 \(1\))', r"f'(0)=14", r'\(-1\)을 답함', r"f'(21)=1085", r"f'(1)=5"]:
     assert w in W, w
 assert -14 != m_ and -8 != m_ and -6 != m_ and M_ not in (-9, 3, 1) and A3 not in (14, -1, 1085, 5)
-print('오답 OK: (1) -14, -8, -6 · (2) -9, 3, 1 · (3) 14, -1, 1085, 5 — 오개념 경로가 그 소문항의 정답과 같아지는 일 없음')
+# 틀린 풀이가 정답에 닿는 길(독립 검토 지적) — 사실대로 기록
+nox = [(-h.subs(x, 3 - 2 * x)).subs(x, v) for v in (0, 1)]; assert min(nox) == m_ and max(nox) == -9 != M_
+gg = sp.Symbol('gg'); box = [v - h.subs(x, w_) for v in (0, 1) for w_ in (1, 3)]      # x-h(g): x는 증가, g는 감소 방향이라 모서리에서 최대·최소
+assert sp.diff(h, x).subs(x, gg).subs(gg, 2) > 0 and (min(box), max(box)) == (m_, M_)
+endv = [sp.expand(xx - h.subs(x, b_[0])).subs(x, v) for b_ in brs for xx in [x] for v in (0, 1)]; assert (min(endv), max(endv)) == (m_, M_)
+print('오답 OK: (1) -14, -8, -6 · (2) -9, 3, 1 · (3) 14, -1, 1085, 5')
+print('기록: x 항을 빠뜨리면 (1)은 -15로 맞고 (2)는 -9 · x와 g를 따로 움직이는 풀이는 -15, -8 · 두 갈래를 안 뒤 끝만 대입해도 -15, -8(단조성 확인 생략)')
 
 # ---- 우회로
 ends = {h.subs(x, v) for v in (0, 1)} | {-h.subs(x, v) for v in (0, 1)} | {sp.Integer(v) - h.subs(x, v) for v in (0, 1)}
 assert m_ not in ends and A3 not in ends
-print('우회로 OK: 구간 끝 0, 1을 f에 그대로 넣은 값으로는 m이 나오지 않음(갈래 g=3-2x, 2x+1을 알아야 함), M=-8은 1-h(1)이나 거꾸로 읽으면 (2)의 답이 3')
+print('우회로: 갈래를 모르고 구간 끝 0, 1을 f에 그대로 넣은 값으로는 m이 나오지 않음(M=-8은 1-h(1)과 같은 수)')
 
 # ---- 형식·배점
 assert len(S2['subs']) == 3 and len(S2['ans']) == 3 and len(S2['sol']) == 3 and not S2.get('cond')
-assert [q_[1] for q_ in S2['subs']] == ['4점, 답만 적으시오.', '3점, 답만 적으시오.', '3점, 답만 적으시오.']
+assert [q_[1] for q_ in S2['subs']] == ['3점, 답만 적으시오.', '4점, 답만 적으시오.', '3점, 답만 적으시오.']
 pts = [int(v_) for line_ in S2['rubric'] for v_ in re.findall(r'\[(\d)점\]', line_)]
-assert pts == [4, 3, 3], pts
+assert pts == [3, 4, 3], pts
 assert S2['level'] == '중상' and S2['db_ref'] == 'M54 후보_순위 4' and S2['key'] == 'M54' and S2['bunseok'] is False and S2['cand'] == 'AS2'
 for bad_w in ['이러한', '이와 같은', '오직', '값의 합', '모든 값', '그림', '|', '절댓값', '접선', '넓이', '개수', '만나', '교점', '수직선', '부등식', r'\int', '적분', 'begin{cases}', '<img', '^2+M^2']:
     assert bad_w not in txt, bad_w
