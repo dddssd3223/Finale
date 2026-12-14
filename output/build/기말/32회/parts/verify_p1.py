@@ -96,12 +96,13 @@ assert max(abs(f3.subs(x, v)) for v in (-2, 1, 2)) == 21
 print('ABLATION 3 아래쪽 -k<=: 필요(빼면 k의 최솟값이 5)')
 
 # ===== 4번 =====
-I4 = integrate(x**5 - 4*x**3 + 3*x**2 - 19, (x, -a, a)); assert sp.expand(I4 - 2*(a**3 - 19*a)) == 0
-r4 = sorted(solve(I4 + 60, a)); assert r4 == [-5, 2, 3]
+I4 = integrate(3*x**2 - 8*x + 1, (x, 0, a)); assert sp.expand(I4 - (a**3 - 4*a**2 + a)) == 0
+assert '\\int_{0}^a' in IT[4]['body'] and '\\int_{-' not in IT[4]['body']                             # 대칭 구간 아님(6번 장치와 겹치지 않음)
+r4 = sorted(solve(I4 + 6, a)); assert r4 == [-1, 2, 3]
 pos = [r for r in r4 if r > 0]; val4 = min(pos); assert val4 == 2
 chk(4, val4, [max(pos), sum(pos)], 1)
-print('ABLATION 4 정적분의 값 -60: 필요(빼면 a가 정해지지 않음)')
-print('ABLATION 4 양수: 필요(빼면 최솟값이 -5)')
+print('ABLATION 4 정적분의 값 -6: 필요(빼면 a가 정해지지 않음)')
+print('ABLATION 4 양수: 필요(빼면 최솟값이 -1)')
 
 # ===== 인쇄된 N제·앞 회차와 수치가 다름 =====
 ND = '/home/user/Finale/output/N제'
@@ -110,7 +111,7 @@ if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
     def sec(k_):
         return ''.join(m.group(0) for m in re.finditer(r'^## ' + k_ + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
-    for k_, s in (('I58', r'G(2)=2F(2)'), ('M52', r't^3+6t^2-15t'), ('M45', r'12x+1'), ('I27', r'3x^2-19')):
+    for k_, s in (('I58', r'G(2)=2F(2)'), ('M52', r't^3+6t^2-15t'), ('M45', r'12x+1'), ('I27', r'3x^2-8x+1')):
         assert sec(k_) and s not in sec(k_), (k_, s)
-    print('N제 대조 OK(같은 키 절에 G(2)=2F(2)·t^3+6t^2-15t·상수항 +1·3x^2-19 없음)')
+    print('N제 대조 OK(같은 키 절에 G(2)=2F(2)·t^3+6t^2-15t·상수항 +1·3x^2-8x+1 없음)')
 print('ALL OK')
