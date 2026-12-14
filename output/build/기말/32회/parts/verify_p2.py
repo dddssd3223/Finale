@@ -9,7 +9,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py'), enc
     exec(fh.read(), ns)
 IT = ns['ITEMS']
 WANT = {5: 4, 6: 3, 7: 5, 8: 2}            # 분담표 ④ ③ ⑤ ②
-KEY = {5: ('I14', 'I14 후보_순위 1'), 6: ('I30', 'I30 후보_순위 4'), 7: ('M29', 'M29 후보_순위 3'), 8: ('J30', 'J30 후보_순위 4')}
+KEY = {5: ('D12', 'D12 후보_순위 1'), 6: ('I30', 'I30 후보_순위 4'), 7: ('M29', 'M29 후보_순위 3'), 8: ('J30', 'J30 후보_순위 4')}
 assert sorted(IT) == [5, 6, 7, 8]
 def text(n): return IT[n]['body'] + ''.join(v for _, v in IT[n].get('cond', [])) + IT[n].get('after', '')
 for no, it in IT.items():
@@ -19,7 +19,7 @@ for no, it in IT.items():
     assert 'bogi' not in it and 'class="fig"' not in it['body']
     txt = text(no)
     assert '<br' not in txt and '<div' not in txt and not any(l.startswith((' ', '\t')) for l in txt.split('\n'))
-    for bad in ('이러한', '이와 같은', 'ㄱ', '오직 하나', '속한', '그림', '모든 값', '값의 합', '중근', '부등식', '실근', '주기', '|', '거리'):
+    for bad in ('이러한', '이와 같은', 'ㄱ', '오직 하나', '그림', '모든 값', '값의 합', '중근', '부등식', '실근', '주기', '|', '거리'):
         assert bad not in txt, (no, bad)
     assert not re.search(r"[fgFh]'?\(x\s*[+-]\s*(?:\d+|[a-z])\)", txt), no                         # 이동 꼴 없음
     for m in re.findall(r'\\\(.*?\\\)|\\\[.*?\\\]', txt + it['sol'] + it['fast'] + it['wrong'], re.S):
@@ -30,8 +30,8 @@ for no, it in IT.items():
     assert len(set(it['choices'])) == 5
 # 소재 배치: 넓이 없음, 위끝 x 정적분 5번 하나, 접선·개수 7번 하나, 수직선 운동 8번 하나, 상자는 6번(원문 그대로)
 assert [n for n in IT if '넓이' in text(n)] == [] and [n for n in IT if '접선' in text(n)] == [7]
-assert [n for n in IT if '수직선' in text(n)] == [8] and [n for n in IT if IT[n].get('cond')] == [6]
-assert [n for n in IT if re.search(r'\\int_\{?[^}]{0,8}\}?\^\{?x', text(n))] == [5]
+assert [n for n in IT if '수직선' in text(n)] == [8] and [n for n in IT if IT[n].get('cond')] == [5, 6]
+assert [n for n in IT if re.search(r'\\int_\{?[^}]{0,8}\}?\^\{?x', text(n))] == []
 
 def num(v):
     v = v.strip(); m = re.fullmatch(r'(-?)\\dfrac\{(\d+)\}\{(\d+)\}', v)
@@ -50,25 +50,22 @@ def chk(no, val, wrongs, step):
     print(f'{no}번: 계산 {val}, 선지 {ch[IT[no]["ans"] - 1]} (위치 {IT[no]["ans"]}), 공차 {dd}, 오답 {ws} {"OK" if good else "FAIL"}')
     assert good
 
-# ===== 5번 (I14, 진행자 지시로 J7에서 교체) =====
-def solve_i14(k, P, at):                           # x f(x) = ∫_k^x f + P(x), f 다항(차수 4까지 일반 계수로 전수)
-    cs = symbols('c0:5', real=True); f = sum(c*x**i for i, c in enumerate(cs))
-    eq = expand(x*f - integrate(f.subs(x, t), (t, k, x)) - P)
-    s = solve(sp.Poly(eq, x).all_coeffs(), cs, dict=True); assert len(s) == 1 and len(s[0]) == 5
-    f = f.subs(s[0]); return f, f.subs(x, at)
-Po = 3*x**4 - 4*x**2; P5 = 3*x**4 - 2*x**2
-fo, vo5 = solve_i14(2, Po, 3); assert expand(fo - (4*x**3 - 8*x)) == 0 and vo5 == 84              # 원문 I14
-f5, val5 = solve_i14(1, P5, 2); assert expand(f5 - (4*x**3 - 4*x + 1)) == 0 and val5 == 25
-assert f5.subs(x, 1) == 1 and expand(x*diff(f5, x) - (12*x**3 - 4*x)) == 0
-kk = symbols('kk')
-for g in (4*x**3 - 8*x + kk, 4*x**3 - 6*x - 2, 4*x**3 + 8*x - 16):                                 # 인쇄 N제 I14 91–97 풀이 속 함수와 다름(k는 임의)
-    assert sp.Poly(expand(f5 - g), x).degree() >= 1
-w5 = (4*x**3 - 4*x).subs(x, 2); assert w5 == 24                                                     # C=0 (대입 안 함, 또는 f(1)=0으로 둠: 4-4+C=0)
-assert solve(4 - 4 + C, C) == [0]
+# ===== 5번 (D12, 진행자 지시로 J7 → I14 → D12) =====
+def inc_len(f):                                    # f'>0인 구간(하나)의 길이
+    rs = sorted(solve(diff(f, x), x)); assert len(rs) == 2 and all(r.is_Integer for r in rs)
+    mid = Rational(rs[0] + rs[1], 2)
+    assert diff(f, x).subs(x, mid) > 0 and diff(f, x).subs(x, rs[0] - 1) < 0 and diff(f, x).subs(x, rs[1] + 1) < 0
+    return rs, rs[1] - rs[0]
+assert inc_len(-2*x**3 + 9*x**2 + 24*x - 3) == ([-1, 4], 5)                                         # 원문 D12
+f5 = -2*x**3 + 15*x**2 + 36*x - 3
+r5, val5 = inc_len(f5); assert r5 == [-1, 6] and val5 == 7 and expand(diff(f5, x) + 6*(x - 6)*(x + 1)) == 0
+# 끝점을 넘으면 조건이 깨짐: (−1−e, 6)이나 (−1, 6+e)에서는 평균변화율이 음수인 두 점이 있음
+assert (f5.subs(x, -2) - f5.subs(x, -1))/(-2 - (-1)) < 0 and (f5.subs(x, 7) - f5.subs(x, 6))/(7 - 6) < 0
+w5 = 6 - 1; assert w5 == 5
 chk(5, val5, [w5], 1)
-assert solve_i14(2, P5, 2)[1] != val5 and solve_i14(1, Po, 2)[1] != val5
-print('ABLATION 5 아래끝 1: 필요(빼면 적분상수가 정해지지 않음. 아래끝이 2이면 값이 달라짐)')
-print('ABLATION 5 우변 3x^4-2x^2: 필요(f\'을 정함. -4x^2이면 19)')
+assert not re.search(r'\\int|넓이|수직선|실근|교점|극', text(5))
+print('ABLATION 5 상자 조건: 필요(빼면 b-a에 제한이 없음)')
+print('ABLATION 5 함수의 계수: 필요(원문 계수이면 5)')
 
 # ===== 6번 (I30) =====
 def solve_i30(k, R, lead=1):                       # ∫_{-1}^{1} (x+k)^2 f = R, f = lead x^3 + c2 x^2 + p x + c0
