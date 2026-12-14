@@ -12,7 +12,7 @@ SRC = open(os.path.join(HERE, 'p3.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
 WANT = {9: 1, 10: 4, 11: 3, 12: 5}
-KEYS = {9: 'I64', 10: 'J22', 11: 'D30', 12: 'J1'}
+KEYS = {9: 'I64', 10: 'J22', 11: 'D59', 12: 'I35'}
 
 def ok(cond, msg):
     print(('OK   ' if cond else 'FAIL ') + msg)
@@ -50,7 +50,7 @@ for n_, it in IT.items():
     ok(it['bunseok'] is False and it['effect'] == '같음' and it['precedent'] and it['vtype'] and all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 vtype·effect·bunseok·precedent·ops')
     ok(len(it['wrongs']) >= 1 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]}가 선지에 있고 정답과 다름')
     t_ = text(it)
-    ok('bogi' not in it and ('cond' in it) == (n_ in (9, 11)) and ('<img' in t_) == (n_ == 10), f'{n_}번 보기형 아님(원문 넷 모두 보기형 아님), 상자는 원문이 상자인 9·11번, 그림은 원문이 그림인 10번만')
+    ok('bogi' not in it and ('cond' in it) == (n_ in (9, 12)) and ('<img' in t_) == (n_ == 10), f'{n_}번 보기형 아님(원문 넷 모두 보기형 아님), 상자는 원문이 상자인 9·12번, 그림은 원문이 그림인 10번만')
     for f_ in ('body', 'sol', 'fast', 'wrong', 'note', 'var'):
         ok(it[f_] and not any(w in it[f_] for w in ('이러한', '이와 같은', '오직 하나')), f'{n_}번 {f_} 금지 어구 없음')
     ok('<br' not in t_ and 'style="margin' not in t_, f'{n_}번 본문에 <br>·style 상자 없음')
@@ -60,14 +60,15 @@ ok(not re.search(r'(정답|=\s*-?\d)', SRC.split('ITEMS')[0]), '머리 주석에
 
 # ---------- 소재·예약 장치 ----------
 ALL = {n_: text(IT[n_]) for n_ in IT}
-ok([n_ for n_ in IT if '넓이' in ALL[n_]] == [10, 12], "'넓이'는 10·12번(이웃 아님, 같은 쪽 아님: 9·10 / 11·12)")
+ok([n_ for n_ in IT if '넓이' in ALL[n_]] == [10], "'넓이'는 10번 하나")
 ok([n_ for n_ in IT if '<img' in ALL[n_]] == [10], '그림은 10번 하나(9번 이후, 같은 쪽 둘 아님)')
-ok(not [n_ for n_ in IT if re.search(r'실근|만나|교점|접선|수직선|속도|주기|부등식|극값|극대|극소', ALL[n_])], "본문에 실근·만나·교점·접선·수직선·속도·주기·'부등식'·극값 낱말 없음(3번에 '부등식'이 이미 있음)")
+ok(not [n_ for n_ in IT if re.search(r'실근|만나|교점|수직선|속도|주기|부등식|극값|극대|극소|증가|감소', ALL[n_])], "본문에 실근·만나·교점·수직선·속도·주기·'부등식'·극값·증가·감소 낱말 없음(3번에 '부등식'이 이미 있음)")
+ok([n_ for n_ in IT if re.search(r'접선|접할|접하', ALL[n_])] == [11], "'접' 소재는 11번 하나(회차에서는 7번에 이어 둘째, 이웃 번호 아님)")
 ok([n_ for n_ in IT if re.search(r'f\(x\s*[+-]\s*\d\)', ALL[n_])] == [9], '이동 꼴 f(x+1)은 9번 하나(원문 고유)')
-ok(not [n_ for n_ in IT if re.search(r'\\int[^$]*?\|', ALL[n_])] and [n_ for n_ in IT if '|' in ALL[n_]] == [11], '절댓값이 걸린 정적분 없음(17번 예약·18번). 절댓값은 11번 미분가능성에만')
+ok(not [n_ for n_ in IT if re.search(r'\\int[^$]*?\|', ALL[n_])] and not [n_ for n_ in IT if '|' in ALL[n_]], '절댓값이 걸린 정적분 없음(17번 예약·18번). 이 파일 본문에 절댓값 없음')
 ok(not [n_ for n_ in IT if re.search(r'이차함수|최솟값|f\(2t-x\)|f\(x\)-f\(t\)', ALL[n_])], "이차함수(방향 두 갈래)·'최솟값'(범위 끝에서 함숫값 최소)·18번의 f(2t−x), |f(x)−f(t)| 꼴 없음")
 ok(not [n_ for n_ in IT if re.search(r'\\int_\{?-\\?[a-z0-9{}\\]*\}?\^', ALL[n_])], '본문에 아래끝이 음수인(대칭 구간) 정적분 없음(4번 장치: 대칭 구간에서 홀수 차수 항 소거)')
-ok([n_ for n_ in IT if CH(n_)[1] - CH(n_)[0] == 1] == [9, 11] and all(CH(n_)[1] > CH(n_)[0] for n_ in IT), '공차 1 선지는 9·11번, 넷 모두 오름차순(10번 1/3, 12번 1/2 — 원문 선지 공차 그대로)')
+ok([n_ for n_ in IT if CH(n_)[1] - CH(n_)[0] == 1] == [9, 11] and all(CH(n_)[1] > CH(n_)[0] for n_ in IT), '공차 1 선지는 9·11번, 넷 모두 오름차순(10번 1/3, 12번 2 — 원문 선지 공차 그대로)')
 
 # =====================================================================
 # 9번 (I64): [1,2]에서 f=2x−1, [1,∞)에서 f(x+1)−xf(x)=ax+b, 미분가능 → 6∫_2^3 f
@@ -138,87 +139,77 @@ ok(True, '10번 ⑤ 선지 역대입: 넓이라 거꾸로 넣을 수 없음')
 ok(A2 != ans10 and 2 * A2 != ans10, '10번 ⑥ 첫 갈래 정답 금지: 곡선 쪽만(10/3), 원문식 2배(20/3)는 정답이 아님')
 
 # =====================================================================
-# 11번 (D30): |f+kx| 미분가능, lim_{x→0}(f+kx)/x² 존재, f(1)+f'(1)=0 → k
+# 11번 (D59): f=2x³+3ax²−12a²x+1 (a>0), 직선 y=−6이 접함 → f(2)
 # =====================================================================
-c11 = dict(IT[11]['cond'])
-ok(r'|f(x)+kx|' in c11['가'] and r'\lim_{x\to0}\frac{f(x)+kx}{x^2}' in c11['나'] and r"f(1)+f'(1)=0" in IT[11]['body'] and '최고차항의 계수가 \\(1\\)인 삼차함수' in IT[11]['body'], '11번 본문·상자 = 검증 식')
-def absdiff(g):
-    """|g|가 실수 전체에서 미분가능 ⇔ g의 모든 실근 r에서 g'(r)=0"""
-    return all(diff(g, x).subs(x, r_) == 0 for r_ in sp.real_roots(g))
-cnt = 0
-for p_, q_, r_ in itertools.product(range(-4, 5), repeat=3):           # 근 구조 전수: 세 실근(겹침 포함)
-    g = expand((x - p_) * (x - q_) * (x - r_)); cnt += 1
-    assert absdiff(g) == (p_ == q_ == r_), (p_, q_, r_)
-for p_, u_, w_ in itertools.product(range(-4, 5), range(-3, 4), range(1, 5)):   # 실근 하나 + 허근
-    g = expand((x - p_) * ((x - u_)**2 + w_)); cnt += 1
-    assert not absdiff(g)
-ok(True, f'11번 최고차 1 삼차식 {cnt}개 전수: |g| 미분가능 ⇔ g=(x−α)³')
-p_, q_, r_, be = symbols('p q r beta', real=True)
-gg = x**3 + p_ * x**2 + q_ * x + r_
-ok(solve([gg.subs(x, 0), diff(gg, x).subs(x, 0)], [q_, r_]) == {q_: 0, r_: 0} and sp.limit((x**3 + p_ * x**2) / x**2, x, 0) == p_, '11번 (나): 극한값 존재 ⇔ g(0)=g′(0)=0 ⇔ g=x²(x−β)')
-gb = x**2 * (x - be)
-ok(diff(gb, x).subs(x, be) == be**2 and all(absdiff(gb.subs(be, v_)) == (v_ == 0) for v_ in [R(i, 4) for i in range(-20, 21)]), "11번 (가): g=x²(x−β)에서 g′(β)=β², |g| 미분가능 ⇔ β=0 (β=−5..5, 1/4 간격 전수)")
-g11 = (x - al)**3
-ok(solve(g11.subs(x, 0), al) == [0], '11번 원문 순서로도 (가) → (x−α)³, (나) → α=0 하나')
-f11 = x**3 - k * x
-e11 = expand(f11.subs(x, 1) + diff(f11, x).subs(x, 1))
-ans11 = solve(e11, k)
-ok(e11 == 4 - 2 * k and ans11 == [2], f"11번 f(1)+f'(1)=4−2k=0 → k={ans11} 하나")
-v11 = chk(11, R(ans11[0]), 1)
-ok(solve(f11.subs(x, 1) + 3, k) == [4] and R(4) in v11, "11번 오답 4: f'(1)에서 −k 누락")
-fo = (x - 1)**3 - k * x
-ok(solve(fo.subs(x, 2) + diff(fo, x).subs(x, 2), k) == [R(4, 3)], '11번 원문 D30 답 4/3')
-f48 = (x - 2)**3 - k * x
-ok(solve(f48.subs(x, 4) + diff(f48, x).subs(x, 4), k) == [4] and solve(fo.subs(x, 3) + diff(fo, x).subs(x, 3), k) == [5], '11번 GEN1-01-048(k=4)·N제 163(k=5)과 수치가 다름')
-eA = expand((gb - k * x).subs(x, 1) + diff(gb - k * x, x).subs(x, 1))
-ablation(11, '(가) 삭제', eA.has(be), f'β가 남아 k가 정해지지 않음({eA}=0)')
-ablation(11, '(나) 삭제', solve(expand((g11 - k * x).subs(x, 1) + diff(g11 - k * x, x).subs(x, 1)), k)[0].has(al), 'α가 남아 k가 정해지지 않음')
-ablation(11, "'f(1)+f'(1)=0' 삭제", True, 'k가 정해지지 않음')
-g3 = (x - 3)**2 * (x - be)
-ok(not expand(g3.subs(x, 1) + diff(g3, x).subs(x, 1)).has(be), "11번 설계 확인: 극한을 보는 점이 3이고 분모가 (x−3)²이면 f(1)+f'(1)에서 β가 사라져 (가)가 일하지 않음 → 극한을 보는 점을 0으로")
-ok(True, '11번 ① 정수 짐작: 식의 꼴을 정해야 함')
+B11 = IT[11]['body']
+ok(r'f(x)=2x^3+3ax^2-12a^2x+1' in B11 and r'직선 \(y=-6\)이 곡선 \(y=f(x)\)에 접할 때, \(f(2)\)의 값은?' in B11 and B11.startswith(r'양수 \(a\)에 대하여'), '11번 본문 = 검증 식(발문은 원문 문장 그대로)')
+ap = symbols('a', positive=True); an = symbols('a', negative=True); xx = symbols('x', real=True)
+def f11(a_):
+    return 2 * xx**3 + 3 * a_ * xx**2 - 12 * a_**2 * xx + 1
+ok(expand(diff(f11(ap), xx) - 6 * (xx - ap) * (xx + 2 * ap)) == 0, "11번 f'=6(x+2a)(x−a)")
+ok(expand(f11(ap).subs(xx, -2 * ap)) == 20 * ap**3 + 1 and expand(f11(ap).subs(xx, ap)) == 1 - 7 * ap**3, '11번 극댓값 20a³+1(x=−2a), 극솟값 1−7a³(x=a)')
+# 접함 ⇔ f(x)=−6, f'(x)=0 이 같은 x에서 성립. 양수 a 전수
+cand = [(s_[ap], s_[xx]) for s_ in solve([f11(ap) + 6, diff(f11(ap), xx)], [ap, xx], dict=True)]
+ok(cand == [(1, 1)], f'11번 접하는 양수 a와 접점 (a, x) 전수: {cand} 하나')
+ok(solve(20 * ap**3 + 1 + 6, ap) == [], '11번 극대에서 접하는 양수 a는 없음(20a³+1>1)')
+fa = f11(1)
+ok(expand(fa + 6) == expand((xx - 1)**2 * (2 * xx + 7)), '11번 a=1: f(x)+6=(x−1)²(2x+7) — x=1에서 접함')
+ans11 = fa.subs(xx, 2)
+ok(ans11 == 5, f'11번 f(2) = {ans11}')
+v11 = chk(11, R(ans11), 1)
+ok(16 + 12 - 24 == 4 and R(4) in v11, '11번 오답 4: 상수항 1을 빠뜨림')
+fo = xx**3 + 3 * ap * xx**2 - 9 * ap**2 * xx + 4
+so = solve([fo - 5, diff(fo, xx)], [ap, xx], dict=True)
+ok(len(so) == 1 and so[0][ap] == R(1, 3) and fo.subs(ap, R(1, 3)).subs(xx, 2) == 14, '11번 원문 D59 답 14(a=1/3)')
+so2 = solve([fo + 1, diff(fo, xx)], [ap, xx], dict=True)
+ok(len(so2) == 1 and so2[0][ap] == 1 and fo.subs(ap, 1).subs(xx, 2) == 6 != ans11 and expand(fo.subs(ap, 1) - fa) != 0, '11번 N제 384(원문 식에 y=−1, a=1, f(2)=6)와 함수·직선·값이 다름')
+neg = solve([f11(an) + 6, diff(f11(an), xx)], [an, xx], dict=True)
+ablation(11, "'양수' 삭제", len(neg) >= 1, f'a<0에서도 접하는 경우가 생김({[s_[an] for s_ in neg]})')
+ablation(11, "'직선 y=−6이 접한다' 삭제", True, 'a가 정해지지 않음(f(2)=17+12a−24a²)')
+ok(expand(f11(ap).subs(xx, 2) - (17 + 12 * ap - 24 * ap**2)) == 0, '11번 ① 정수 짐작: f(2)=17+12a−24a²라 a를 정해야 함')
 ok(True, '11번 ② 범위 논법: 해당 없음')
-ok(ans11[0] not in (0, 1), '11번 ③ 구간 끝 일치: 정답이 본문 수(지수 제외)와 다름')
-ok(R(4) in v11, '11번 ④ 선지 소거: 미분 실수 값 4가 선지에 있음')
-ok(True, '11번 ⑤ 선지 역대입: k를 넣어도 x³ 꼴을 알아야 확인할 수 있음(정공과 같음)')
-ok(4 != ans11[0], '11번 ⑥ 첫 갈래 정답 금지: −k 누락 값은 정답이 아님')
+ok(ans11 not in (1, 2, 3, 6, 12), '11번 ③ 구간 끝 일치: 정답이 본문 수와 다름')
+ok(R(4) in v11, '11번 ④ 선지 소거: 계산 실수 값 4가 선지에 있음')
+ok(all(len([r_ for r_ in solve(17 + 12 * ap - 24 * ap**2 - c_, ap)]) <= 1 for c_ in v11), '11번 ⑤ 선지 역대입: f(2)=c에서 a를 거꾸로 구해도 접하는지 다시 확인해야 함(정공과 같음)')
+ok(solve(20 * ap**3 + 1 + 6, ap) == [], '11번 ⑥ 첫 갈래 정답 금지: 원문 습관(극대에서 접함)은 양수 a가 없어 답이 나오지 않음')
 
 # =====================================================================
-# 12번 (J1): f=x(x−4)(x−5)/4, 0<t<4, x≥t에서 −(x−t)+f(t) → 넓이의 최댓값
+# 12번 (I35): f=4x³−x∫_0^1 f−{∫_0^1 f}², x1<x2 ⇒ f(x1)<f(x2) → f(2)
 # =====================================================================
-B12 = IT[12]['body']
-ok(r'f(x)=\dfrac14x(x-4)(x-5)' in B12 and r't\,(0&lt;t&lt;4)' in B12 and r'-(x-t)+f(t) & (x\ge t)' in B12 and B12.endswith(r'함수 \(y=g(x)\)의 그래프와 \(x\)축으로 둘러싸인 영역의 넓이의 최댓값은?'), '12번 본문 = 검증 식(발문은 원문 문장 그대로)')
-f12 = x * (x - 4) * (x - 5) / 4
-ft = f12.subs(x, t)
-S = integrate(f12, (x, 0, t)) + ft**2 / 2
-dS = factor(diff(S, t))
-ok(expand(diff(S, t) - ft * (1 + diff(ft, t))) == 0 and expand(1 + diff(ft, t) - R(3, 4) * (t - 2) * (t - 4)) == 0, "12번 S'=f(t){1+f'(t)}, 1+f'(t)=(3/4)(t−2)(t−4)")
-def area_num(tv):
-    """정의 그대로: g의 그래프와 x축 사이(두 교점 0, t+f(t) 사이)의 넓이를 수치 적분"""
-    fv = float(f12.subs(x, tv)); xs_ = np.linspace(0, tv + fv, 200001)
-    gv = np.where(xs_ < tv, xs_ * (xs_ - 4) * (xs_ - 5) / 4, -(xs_ - tv) + fv)
-    assert np.all(gv >= -1e-9)
-    return float(np.sum((gv[:-1] + gv[1:]) / 2) * (xs_[1] - xs_[0]))
-ok(all(abs(area_num(tv) - float(S.subs(t, tv))) < 1e-6 for tv in (0.5, 1, 2, 3, 3.9)), '12번 S(t)=∫_0^t f+f(t)²/2 가 정의대로 구한 넓이와 일치(t=0.5, 1, 2, 3, 3.9)')
-T = [R(i, 200) for i in range(1, 800)]
-best = max(T, key=lambda tv: S.subs(t, tv))
-ans12 = S.subs(t, 2)
-ok(best == 2 and ans12 == R(19, 2) and all(S.subs(t, tv) < ans12 for tv in T if tv != 2), f'12번 0<t<4 전수(1/200 간격): 최대는 t=2에서만, S(2)={ans12}')
-ok(all(dS.subs(t, tv) > 0 for tv in T if tv < 2) and all(dS.subs(t, tv) < 0 for tv in T if tv > 2), "12번 S'의 부호: (0,2) 양, (2,4) 음")
-v12 = chk(12, ans12, R(1, 2))
-ok(integrate(f12, (x, 0, 4)) == 8 == sp.limit(S, t, 4) and R(8) in v12, '12번 오답 8: t→4 쪽의 넓이(곡선과 x축 사이 전체)')
-ok(integrate(f12, (x, 0, 2)) == 5 and R(5) not in v12, '12번 삼각형을 빠뜨린 5는 선지 밖')
-fo = x * (x - 6) * (x - 9) / 9
-ok((integrate(fo, (x, 0, 3)) + fo.subs(x, 3)**2 / 2) == R(129, 4), '12번 원문 J1 답 129/4')
-fn = x * (x - 8) * (x - 10) / 16
-ok((integrate(fn, (x, 0, 4)) + fn.subs(x, 4)**2 / 2) == 38 != ans12, '12번 N제 6번(답 38)과 식·값이 다름')
-ablation(12, "직선 조각 삭제(g=f)", integrate(f12, (x, 0, 4)) != ans12, 't에 따라 달라지는 넓이가 없어짐')
-ablation(12, "범위 '0<t<4' → 't>4'", True, 'f(t)의 부호가 바뀌어 영역이 달라짐')
-ok(True, '12번 ① 정수 짐작: S(t)를 세우고 최대인 t를 정해야 함')
+c12 = dict(IT[12]['cond'])
+ok(r'f(x)=4x^3-x\displaystyle\int_0^1 f(t)\,dt-\left\{\int_0^1 f(t)\,dt\right\}^2' in c12['가'] and r'\(x_1&lt;x_2\)이면 \(f(x_1)&lt;f(x_2)\)' in c12['나'] and IT[12]['body'] == r'다항함수 \(f(x)\)가 다음 조건을 만족시킬 때, \(f(2)\)의 값은?', '12번 본문·상자 = 검증 식(발문은 원문 문장 그대로)')
+kk = symbols('k', real=True)
+def roots12(c3, p1, up):
+    """f=c3·x³+p1·x·k−k², k=∫_0^up f 를 만족시키는 k 전수"""
+    fk = c3 * x**3 + p1 * x * kk - kk**2
+    return fk, sorted(solve(integrate(fk, (x, 0, up)) - kk, kk))
+fk12, ks = roots12(4, -1, 1)
+ok(ks == [-2, R(1, 2)] and expand(integrate(fk12, (x, 0, 1)) - kk + (kk + 2) * (2 * kk - 1) / 2) == 0, f'12번 k=∫_0^1 f 의 후보 전수 {ks} (2k²+3k−2=0)')
+def increasing(fx):
+    """다항함수가 실수 전체에서 증가 ⇔ f'≥0 (삼차: f'의 최솟값 ≥ 0)"""
+    d_ = diff(fx, x); return sp.minimum(d_, x, sp.S.Reals) >= 0
+good = [k_ for k_ in ks if increasing(fk12.subs(kk, k_))]
+ok(good == [-2], f'12번 (나)를 만족시키는 k 전수: {good} 하나(k=1/2이면 f′(0)<0)')
+f12 = fk12.subs(kk, -2)
+ok(expand(f12) == 4 * x**3 + 2 * x - 4 and integrate(f12, (x, 0, 1)) == -2, '12번 f=4x³+2x−4, 되넣어 ∫_0^1 f=−2 확인')
+ans12 = f12.subs(x, 2)
+ok(ans12 == 32, f'12번 f(2) = {ans12}')
+v12 = chk(12, R(ans12), 2)
+ok((4 * x**3 - 2 * x - 4).subs(x, 2) == 24 and R(24) in v12, '12번 오답 24: −kx에 k=−2를 넣으며 부호 실수')
+w12 = fk12.subs(kk, R(1, 2)).subs(x, 2)
+ok(w12 == R(123, 4) and w12 not in v12, '12번 원문 습관(양수 근 k=1/2)의 123/4는 선지 밖')
+fo, ko = roots12(1, 4, 2)
+ok(ko == [R(-1, 2), 4] and [k_ for k_ in ko if increasing(fo.subs(kk, k_))] == [4] and fo.subs(kk, 4).subs(x, 2) == 24, '12번 원문 I35 답 24(k=4)')
+fg, kg = roots12(1, -3, 2)
+ok(kg == [-4, R(1, 2)] and fg.subs(kk, -4).subs(x, 2) == 16 != ans12, '12번 GEN2-03-062(답 16)와 식·구간·값이 다름')
+ablation(12, '(나) 삭제', len({fk12.subs(kk, k_).subs(x, 2) for k_ in ks}) == 2, 'k가 둘이라 f(2)가 32, 123/4 두 값')
+ablation(12, '(가) 삭제', True, 'f가 정해지지 않음')
+ok(not R(1, 2).is_integer, '12번 ① 정수 짐작: 버리는 근이 분수라 정수 근만 고르면 맞지만, 근을 구하는 과정은 정공과 같음(약점으로 note에 적음)')
 ok(True, '12번 ② 범위 논법: 해당 없음')
-ok(ans12 not in (4, 5, R(1, 4)), '12번 ③ 구간 끝 일치: 정답이 본문 수와 다름')
-ok(R(8) in v12, '12번 ④ 선지 소거: 끝 쪽 넓이 8이 선지에 있음')
-ok(True, '12번 ⑤ 선지 역대입: 최댓값이라 거꾸로 넣을 수 없음')
-ok(sp.limit(S, t, 4) != ans12, '12번 ⑥ 첫 갈래 정답 금지: 곡선 전체 넓이 8은 정답이 아님')
+ok(ans12 not in (0, 1, 2, 4), '12번 ③ 구간 끝 일치: 정답이 본문 수(지수·첨자 제외)와 다름')
+ok(R(24) in v12, '12번 ④ 선지 소거: 부호 실수 값 24가 선지에 있음')
+back = {c_: solve(32 - 2 * kk - kk**2 - c_, kk) for c_ in v12}
+ok(all(not any(k_.is_rational and k_ in ks and k_ != -2 for k_ in r_) for r_ in back.values()), '12번 ⑤ 선지 역대입: f(2)=32−2k−k²에서 거꾸로 구한 k가 조건의 k와 맞는 것은 정답뿐')
+ok(w12 != ans12, '12번 ⑥ 첫 갈래 정답 금지: 원문 습관(양수 근)의 값은 정답이 아님')
 
 print('ALL OK')
