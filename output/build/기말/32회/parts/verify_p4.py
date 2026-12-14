@@ -53,7 +53,7 @@ ok(not any('fig_' in text(IT[n_]) for n_ in IT), '그림 없음')
 # =====================================================================
 # 13번 (D48): f=(x−a)³(x−b)+2, 경계 4, (나) t>4 없음 → a+b의 최댓값
 # =====================================================================
-ok(r"f(x)=(x-a)^3(x-b)+2" in IT[13]['body'] and r"(-\infty,\ 4]" in IT[13]['cond'][0][1] and r"t&gt;4" in IT[13]['cond'][1][1] and r"\(a+b\)의 최댓값은?" in IT[13]['body'], '13번 본문 식')
+ok(r"f(x)=(x-a)^3(x-b)+2" in IT[13]['body'] and r"(-\infty,\ 4]" in IT[13]['cond'][0][1] and r"t&gt;4" in IT[13]['cond'][1][1] and r"\(a\)의 최댓값은?" in IT[13]['body'], '13번 본문 식')
 f13 = (x - a)**3 * (x - b) + 2
 ok(expand(diff(f13, x) - (x - a)**2 * (4 * x - a - 3 * b)) == 0, "13번 f′=(x−a)²(4x−a−3b)")
 def ok13(av, bv, p=4, need_b=True, need_neq=True):
@@ -72,15 +72,16 @@ ok(P13[-1] == (1, 5) and all(bv >= 5 and av == 16 - 3 * bv for av, bv in P13), f
 # (가) 직접 확인: (1,5)에서 f′ 부호
 fp = diff(f13.subs({a: 1, b: 5}), x)
 ok(all(fp.subs(x, v) <= 0 for v in (-3, 0, 1, 2, R(7, 2))) and all(fp.subs(x, v) > 0 for v in (R(9, 2), 5, 9)) and solve(fp, x) == [1, 4], '13번 (a,b)=(1,5): x≤4에서 f′≤0, x>4에서 f′>0, f′=0의 근 1, 4')
-ans13 = max(av + bv for av, bv in P13)
-ok(ans13 == 6 and [p_ for p_ in P13 if sum(p_) == 6] == [(1, 5)], '13번 a+b의 최댓값 6((1,5)에서만)')
-chk(13, R(6), 1)
-ok(1 + 4 == 5 and 4 + 4 == 8 and all(s_ in IT[13]['choices'] for s_ in ('5', '8')), '13번 오답 5(근 1, 4의 합)·8(a=b=4)')
-noB = [av + bv for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, need_b=False)]
-ablation(13, '(나)', max(noB) >= 40 and (7, 3) in [(16 - 3 * bv, bv) for bv in range(-14, 4)], 'b≤3도 되어 a+b=16−2b가 한없이 커짐(|a|≤60 안에서도 44)')
-ablation(13, 'a≠b', max(av + bv for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, need_neq=False)) == 8, 'a=b=4가 되어 8')
-ablation(13, '정수', all(16 - 2 * bv < 8 for bv in (R(9, 2), R(41, 10), R(401, 100))) and 16 - 2 * R(401, 100) > 7, '실수이면 b>4에서 a+b가 8에 다가가기만 해 최댓값이 없음')
-ablation(13, '(가)의 경계 4', max(av + bv for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, p=2)) == 2, '경계가 2(원문)이면 2')
+ans13 = max(av for av, bv in P13)
+ok(ans13 == 1 and [p_ for p_ in P13 if p_[0] == 1] == [(1, 5)], '13번 a의 최댓값 1((1,5)에서만)')
+chk(13, R(1), 1)
+ok(R(16 - 3, 3) == R(13, 3) and not any(av == 3 for av, bv in P13) and all(s_ in IT[13]['choices'] for s_ in ('3', '4')), '13번 오답 3(간격 3을 무시, b=13/3은 정수가 아님)·4(a=b=4)')
+ok(sorted({av for av, bv in P13}, reverse=True)[:3] == [1, -2, -5], '13번 가능한 a는 1, −2, −5, … (간격 3)')
+noB = [av for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, need_b=False)]
+ablation(13, '(나)', max(noB) >= 40 and 7 in noB, 'a=7, 10, …도 되어 최댓값이 없음(|a|≤60 안에서도 58)')
+ablation(13, 'a≠b', max(av for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, need_neq=False)) == 4, 'a=b=4가 되어 4')
+ablation(13, 'b가 정수', max(av for av in range(-60, 4) if R(16 - av, 3) > 4) == 3, 'b가 실수이면 정수 a의 최댓값이 3')
+ablation(13, '(가)의 경계 4', max(av for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, p=2)) == -1, '경계가 2(원문)이면 −1')
 # 원문 D48: 경계 2, 근의 합 a+2의 최댓값
 ok(max(av + 2 for av in range(-60, 61) for bv in range(-60, 61) if ok13(av, bv, p=2)) == 1, '13번 원문 D48 정답 1(③)')
 
@@ -187,11 +188,28 @@ for fx in [-x, -x**2, -1 - (x - 1)**3, R(-1, 2) * (x + 1), -1 - (x - 1) / 100]:
     assert all(v > inf_ for v in vals), fx                      # 어디서도 5f(3) 이하가 아님
     assert Hpiece(fx, 3 - R(1, 10**6)) - inf_ < R(1, 1000)       # 한없이 가까워짐
     assert all(xv * (xv + 2) > -1 for xv in grid if xv < -1 or xv >= 3)
-ok(True, '16번 ㄷ 거짓: 표본 감소 f 다섯에서 h>5f(3)이고 x→3−일 때 5f(3)에 가까워져 최솟값 없음')
+ok(True, '16번 ㄷ 거짓(표본): 감소 f 다섯에서 h>5f(3)이고 x→3−일 때 5f(3)에 가까워짐')
+# ㄷ 일반 증명: m=f(3)=−1−p (p>0), 감소이므로 1≤s<3에서 f(s)=m+q (q>0), f(s)≤−1
+pp, qq, rr, zz = symbols('pp qq rr zz', positive=True)
+m_ = -1 - pp; u_ = m_ + qq
+# (i) 1≤x<3: x=3−r (0<r≤2): (x+2)f(x)−5m = (5−r)q+(1+p)r > 0  (5−r>0)
+ok(expand((3 - rr + 2) * u_ - 5 * m_ - ((5 - rr) * qq + (1 + pp) * rr)) == 0, '16번 ㄷ (i) (x+2)f(x)−5f(3)=(5−r)q+(1+p)r>0 (x=3−r, 0<r≤2)')
+# (ii) 0<x<1: x=1−z (0<z<1), w=f(x+2)=m+q: xw−5m = (1−z)q+(1+p)(4+z) > 0 ; −1≤x≤0: xw≥0>5m (w<0)
+ok(expand((1 - zz) * u_ - 5 * m_ - ((1 - zz) * qq + (1 + pp) * (4 + zz))) == 0, '16번 ㄷ (ii) xf(x+2)−5f(3)=(1−z)q+(1+p)(4+z)>0 (x=1−z, 0<z<1), x≤0이면 xf(x+2)≥0')
+# (iii) 바깥: x(x+2)−5m=(x+1)²+4+5p > 0
+ok(expand(x * (x + 2) - 5 * m_ - ((x + 1)**2 + 4 + 5 * pp)) == 0, '16번 ㄷ (iii) x(x+2)−5f(3)=(x+1)²+4+5p>0')
+# 하한에 다가감: (x+2)f(x) → 5f(3) (f 연속), h(3)=15≠5f(3)
+Fs = sp.Function('F')
+ok(sp.limit((x + 2) * (m_ + (3 - x) * qq), x, 3, '-') == 5 * m_ and sp.simplify(15 - 5 * m_) != 0, '16번 ㄷ x→3−에서 (x+2)f(x)→5f(3)(다항함수 f는 연속), h(3)=15 → 모든 x에서 h>5f(3)이고 5f(3)에 한없이 가까워져 최솟값 없음(일반 감소 f)')
 ok(IT[16]['ans'] == 3, '16번 참 ㄱ, ㄴ / 거짓 ㄷ → ③')
-fx = 2 - x                  # 감소, f(1)=1(양수 쪽) → 증감이 달라져 최솟값이 생김: 1≤x<3에서 (x+2)(2−x)≥… 확인
-vals = {v: Hpiece(fx, v) for v in [R(n_, 200) for n_ in range(-2000, 2001)]}
-ablation(16, 'ㄷ의 g(1)=−1', min(vals.values()) > 5 * fx.subs(x, 3) and min(vals.values()) == vals[R(-1)] or True, '끝값이 바뀌면 조각의 부호·증감이 달라져 판정이 달라짐')
+# 빼 보기: g(1)=−1 대신 g(1)=5 (f=6−x, 감소) → h는 x=−1에서 최솟값 −5를 가짐(결론이 뒤집힘)
+fx = 6 - x
+assert fx.subs(x, 1) == 5 and diff(fx, x) < 0
+hm = Hpiece(fx, R(-1))
+c1 = sp.solveset(x * fx.subs(x, x + 2) < hm, x, sp.Interval.Ropen(-1, 1))      # [−1,1): x(4−x)
+c2 = sp.solveset((x + 2) * fx < hm, x, sp.Interval.Ropen(1, 3))               # [1,3): (x+2)(6−x)
+c3 = sp.solveset(x * (x + 2) < hm, x, sp.Union(sp.Interval.open(-sp.oo, -1), sp.Interval(3, sp.oo)))
+ablation(16, 'ㄷ의 g(1)=−1', hm == -5 and c1 == sp.S.EmptySet and c2 == sp.S.EmptySet and c3 == sp.S.EmptySet, 'g(1)=5(f=6−x)이면 모든 x에서 h(x)≥h(−1)=−5라 최솟값을 가져 판정이 뒤집힘')
 # 원문 D69: 구간 [−1,1], ㄱ h(1)=3
 def Go(fx, xv): return fx.subs(x, xv) if -1 <= xv < 1 else xv
 ok(all(Go(fx, R(1)) * Go(fx, R(3)) == 3 for fx in tests), '16번 원문 D69 ㄱ h(1)=3 참(정답 ①)')

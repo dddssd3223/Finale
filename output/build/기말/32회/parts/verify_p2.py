@@ -9,7 +9,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p2.py'), enc
     exec(fh.read(), ns)
 IT = ns['ITEMS']
 WANT = {5: 4, 6: 3, 7: 5, 8: 2}            # 분담표 ④ ③ ⑤ ②
-KEY = {5: ('J7', 'J7 후보_순위 4'), 6: ('I30', 'I30 후보_순위 4'), 7: ('M29', 'M29 후보_순위 3'), 8: ('J30', 'J30 후보_순위 4')}
+KEY = {5: ('I14', 'I14 후보_순위 1'), 6: ('I30', 'I30 후보_순위 4'), 7: ('M29', 'M29 후보_순위 3'), 8: ('J30', 'J30 후보_순위 4')}
 assert sorted(IT) == [5, 6, 7, 8]
 def text(n): return IT[n]['body'] + ''.join(v for _, v in IT[n].get('cond', [])) + IT[n].get('after', '')
 for no, it in IT.items():
@@ -28,9 +28,10 @@ for no, it in IT.items():
         assert it[f]
     assert len(it['wrongs']) >= 1 and all(w in it['choices'] for w in it['wrongs'])
     assert len(set(it['choices'])) == 5
-# 소재 배치: 넓이 5번 하나, 접선·개수 7번 하나, 수직선 운동 8번 하나, 상자는 5·6번(원문 그대로)
-assert [n for n in IT if '넓이' in text(n)] == [5] and [n for n in IT if '접선' in text(n)] == [7]
-assert [n for n in IT if '수직선' in text(n)] == [8] and [n for n in IT if IT[n].get('cond')] == [5, 6]
+# 소재 배치: 넓이 없음, 위끝 x 정적분 5번 하나, 접선·개수 7번 하나, 수직선 운동 8번 하나, 상자는 6번(원문 그대로)
+assert [n for n in IT if '넓이' in text(n)] == [] and [n for n in IT if '접선' in text(n)] == [7]
+assert [n for n in IT if '수직선' in text(n)] == [8] and [n for n in IT if IT[n].get('cond')] == [6]
+assert [n for n in IT if re.search(r'\\int_\{?[^}]{0,8}\}?\^\{?x', text(n))] == [5]
 
 def num(v):
     v = v.strip(); m = re.fullmatch(r'(-?)\\dfrac\{(\d+)\}\{(\d+)\}', v)
@@ -49,29 +50,21 @@ def chk(no, val, wrongs, step):
     print(f'{no}번: 계산 {val}, 선지 {ch[IT[no]["ans"] - 1]} (위치 {IT[no]["ans"]}), 공차 {dd}, 오답 {ws} {"OK" if good else "FAIL"}')
     assert good
 
-# ===== 5번 (J7) =====
-def solve_j7(c2, c1, f0, L):                       # f' = c2 x^2 + c1 x + a, lim (f(x)-f0)/x = L
-    f = integrate(c2*x**2 + c1*x + a, x) + C
-    s = solve([f.subs(x, 0) - f0, diff(f, x).subs(x, 0) - L], [a, C], dict=True); assert len(s) == 1
-    f = f.subs(s[0]); rs = sorted(set(solve(f, x)))
-    S = sum(abs(integrate(f, (x, rs[i], rs[i + 1]))) for i in range(len(rs) - 1))
-    return s[0][a], sp.factor(f), rs, S
-ao, fo, ro, So = solve_j7(3, -2, 1, -1); assert (ao, ro, 30*So) == (-1, [-1, 1], 40)             # 원문 J7
-a5, f5, r5, S5 = solve_j7(6, -4, 2, -2)
-assert a5 == -2 and expand(f5 - 2*(x - 1)**2*(x + 1)) == 0 and r5 == [-1, 1] and S5 == Rational(8, 3)
-assert all(f5.subs(x, v) > 0 for v in (Rational(-1, 2), 0, Rational(1, 2)))
-assert sp.limit((f5 - 2)/x, x, 0) == -2
-assert S5 == 2*integrate(2 - 2*x**2, (x, 0, 1))
-w5a = 3*integrate(2 - 2*x**2, (x, 0, 1)); w5b = 3*2*(2 - Rational(1, 3)); assert (w5a, w5b) == (4, 10)
-chk(5, 3*S5, [w5a, w5b], 2)
-fg = 2*x**3 - 2*x**2 + a*x + C
-assert sp.limit((fg.subs(C, 2) - 2)/x, x, 0) == a                                                  # 극한값이 a를 정함
-def nreal(e): return len(set(sp.real_roots(sp.Poly(e, x))))
-assert nreal(fg.subs({a: -2, C: 2})) == 2 and nreal(fg.subs({a: -2, C: 1})) == 3 and nreal(fg.subs({a: -1, C: 2})) == 1   # f(0)·극한값이 다르면 x축에 접하지 않음
-print('ABLATION 5 (나) f(0)=2: 필요(f(0)이 다르면 x축에 접하지 않아 넓이가 달라짐)')
-print('ABLATION 5 (나) 극한값 -2: 필요(a가 정해지지 않음. 극한값이 -1이면 넓이가 달라짐)')
-assert nreal(3*x**3/3 - 2*x**2 - 2*x + 2) != 2 or integrate(x**3 - 2*x**2 - 2*x + 2, (x, -1, 1)) != S5
-print('ABLATION 5 (가) 계수: 필요(f의 삼차·이차항을 정함)')
+# ===== 5번 (I14, 진행자 지시로 J7에서 교체) =====
+def solve_i14(k, P, at):                           # x f(x) = ∫_k^x f + P(x), f 다항(차수 4까지 일반 계수로 전수)
+    cs = symbols('c0:5', real=True); f = sum(c*x**i for i, c in enumerate(cs))
+    eq = expand(x*f - integrate(f.subs(x, t), (t, k, x)) - P)
+    s = solve(sp.Poly(eq, x).all_coeffs(), cs, dict=True); assert len(s) == 1 and len(s[0]) == 5
+    f = f.subs(s[0]); return f, f.subs(x, at)
+P5 = 3*x**4 - 4*x**2
+fo, vo5 = solve_i14(2, P5, 3); assert expand(fo - (4*x**3 - 8*x)) == 0 and vo5 == 84              # 원문 I14
+f5, val5 = solve_i14(1, P5, 2); assert expand(f5 - (4*x**3 - 8*x + 3)) == 0 and val5 == 19
+assert f5.subs(x, 1) == -1 and expand(x*diff(f5, x) - (12*x**3 - 8*x)) == 0
+w5a = (4*x**3 - 8*x).subs(x, 2); w5b = (4*x**3 - 8*x + 4).subs(x, 2); assert (w5a, w5b) == (16, 20)
+chk(5, val5, [w5a, w5b], 1)
+assert solve_i14(2, P5, 2)[1] != val5 and solve_i14(1, 3*x**4 - 6*x**2, 2)[1] != val5
+print('ABLATION 5 아래끝 1: 필요(빼면 적분상수가 정해지지 않음. 아래끝이 2이면 16)')
+print('ABLATION 5 우변 3x^4-4x^2: 필요(f\'을 정함. -6x^2이면 13)')
 
 # ===== 6번 (I30) =====
 def solve_i30(k, R, lead=1):                       # ∫_{-1}^{1} (x+k)^2 f = R, f = lead x^3 + c2 x^2 + p x + c0
