@@ -22,10 +22,12 @@ DB = {k: plain(W.I[k][0]) for k in W.I}
 def norm(s): return re.sub(r'[^0-9a-zA-Z가-힣]', '', s)
 NDB = {k: norm(v)[:120] for k, v in DB.items()}
 
-def match(txt):
+OUTK = set('D33 D34 D37 D39 D41 D49 D50 D51 D52 D57 D58 D60 D63 D65 D67 D68 M65'.split())
+ORDER = sorted([k for k in W.I if k not in OUTK], key=lambda k: ('DMIJ'.index(k[0]), int(k[1:])))
+def cands(txt, n=None, top=3):
     t = norm(txt)[:120]
-    best = max(NDB, key=lambda k: difflib.SequenceMatcher(None, t, NDB[k]).ratio())
-    return best, difflib.SequenceMatcher(None, t, NDB[best]).ratio()
+    pool = ORDER[max(0, n - 7):n + 5] if n else list(W.I)
+    return sorted(pool, key=lambda k: -difflib.SequenceMatcher(None, t, NDB[k]).ratio())[:top]
 
 def call(content, effort='high', max_tokens=16000, system=None):
     kw = dict(model=MODEL, max_tokens=max_tokens, messages=[{'role': 'user', 'content': content}],
@@ -54,19 +56,18 @@ def analyze_page(i, jpg, out):
     if os.path.exists(p):
         return json.load(open(p))
     # 1단계: 인쇄된 문제 본문 앞부분 읽기 → DB 매칭
-    t, _ = call([img_block(jpg), {'type': 'text', 'text': '이 쪽 위쪽에 인쇄된 수학 문제 본문의 처음 두 줄을 수식 포함 그대로 옮겨 적어라. 다른 말 없이 본문만.'}], effort='low', max_tokens=2000)
-    key, sc = match(t)
-    body, ch, ans, src = W.I[key]
-    memo = W.D[key][2] if len(W.D[key]) > 2 else ''
-    chs = '' if not ch else ' / '.join(f'{"①②③④⑤"[j]} {c[2:] if c.startswith("T:") else c}' for j, c in enumerate(ch))
-    prompt = f"""[문항 {key}] (DB 매칭 신뢰도 {sc:.2f} — 스캔의 문제와 다르면 mismatch=true)
-문제: {plain(body)}
-선지: {chs or '단답형'}
-정답: {ans}
-출제 의도 메모: {memo}
+    t, _ = call([img_block(jpg), {'type': 'text', 'text': '첫 줄에 이 쪽 맨 아래 상자 속 쪽 번호(예: 17/265의 17)만, 둘째 줄부터 위쪽에 인쇄된 수학 문제 본문의 처음 두 줄을 그대로 옮겨 적어라. 다른 말 없이.'}], effort='low', max_tokens=2000)
+    mm = re.match(r'\s*(\d+)', t); n = int(mm.group(1)) if mm else None
+    cs = cands(t.split('\n', 1)[-1], n)
+    def blk(k):
+        body, ch, ans, src = W.I[k]; memo = W.D[k][2] if len(W.D[k]) > 2 else ''
+        chs = '' if not ch else ' / '.join(f'{"①②③④⑤"[j]} {c[2:] if c.startswith("T:") else c}' for j, c in enumerate(ch))
+        return f'[후보 {k}]\n문제: {plain(body)}\n선지: {chs or "단답형"}\n정답: {ans}\n출제 의도 메모: {memo}'
+    key = cs[0]; sc = n or 0
+    prompt = '스캔에 인쇄된 문제와 같은 후보를 골라 key에 적어라(없으면 mismatch=true).\n\n' + '\n\n'.join(blk(k) for k in cs) + f"""
 
 아래 JSON 형식으로만 답하라.
-{{"key":"{key}","mismatch":false,"student_answer":"","correct":true,
+{{"key":"후보 중 하나","mismatch":false,"student_answer":"","correct":true,
 "verdict":"정답·풀이 완전 | 정답·근거 부족 | 정답·풀이 오류(우연) | 오답",
 "errors":[{{"where":"어느 줄/단계","what":"무엇이 틀렸나","fix":"올바른 서술"}}],
 "missing_reasons":["서술형이면 써야 하는데 빠진 근거"],
@@ -80,7 +81,7 @@ def analyze_page(i, jpg, out):
         d = json.loads(m.group(0))
     except Exception:
         d = {'key': key, 'parse_error': True, 'raw': txt}
-    d['page'] = i; d['match_score'] = round(sc, 3); d['match_key'] = key
+    d['page'] = i; d['printed_no'] = n; d['cands'] = cs
     d['usage'] = {'in': u.input_tokens, 'out': u.output_tokens}
     json.dump(d, open(p, 'w'), ensure_ascii=False, indent=1)
     return d
