@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """학생 손풀이 스캔(한 쪽 한 문항) → 쪽별 채점·분석 JSON → 종합 리포트.
-사용: python3 analyze.py <scan.pdf> <out_dir>
+사용: python3 analyze.py <scan.pdf> <out_dir> [쪽범위 예: 1-2]  (쪽범위를 주면 그 쪽만 돌리고 종합 리포트는 건너뜀)
 - 결과(out_dir)는 학생 손글씨가 담긴 개인 자료라 커밋하지 않는다.
 - MY_CLAUDE_API_KEY 환경변수 필요(ANTHROPIC_API_KEY는 클라우드 세션에서 걸러짐).
 """
@@ -33,7 +33,7 @@ def cands(txt, n=None, top=3):
 
 def call(content, effort='high', max_tokens=16000, system=None):
     kw = dict(model=MODEL, max_tokens=max_tokens, messages=[{'role': 'user', 'content': content}],
-              thinking={'type': 'adaptive'}, output_config={'effort': effort})
+              thinking={'type': 'adaptive'}, output_config={'effort': effort}, timeout=1500)
     if system: kw['system'] = system
     try:
         r = client.beta.messages.create(betas=['server-side-fallback-2026-07-01'], fallbacks='default', **kw)
@@ -83,15 +83,19 @@ def analyze_page(i, jpg, out):
         d = json.loads(m.group(0))
     except Exception:
         d = {'key': key, 'parse_error': True, 'raw': txt}
+    d['key'] = re.sub(r'^\s*후보\s*', '', str(d.get('key', key))).strip()
     d['page'] = i; d['printed_no'] = n; d['cands'] = cs
     d['usage'] = {'in': u.input_tokens, 'out': u.output_tokens}
     json.dump(d, open(p, 'w'), ensure_ascii=False, indent=1)
     return d
 
-def main(pdf, out):
+def main(pdf, out, rng=None):
     os.makedirs(out, exist_ok=True)
     doc = pymupdf.open(pdf)
     pages = [(i + 1, doc[i].get_pixmap(dpi=130).tobytes('jpeg', jpg_quality=80)) for i in range(doc.page_count)]
+    if rng:
+        a, b = (int(x) for x in rng.split('-'))
+        pages = [(i, j) for i, j in pages if a <= i <= b]
     res = []
     with cf.ThreadPoolExecutor(6) as ex:
         fs = {ex.submit(analyze_page, i, j, out): i for i, j in pages}
@@ -104,6 +108,8 @@ def main(pdf, out):
     res.sort(key=lambda d: d['page'])
     tin = sum(d.get('usage', {}).get('in', 0) for d in res); tout = sum(d.get('usage', {}).get('out', 0) for d in res)
     print(f'pages {len(res)}  tokens in {tin} out {tout}  ≈ ${tin*4e-6+tout*2e-5:.2f}')
+    if rng:
+        return
     # 종합
     slim = [{k: d.get(k) for k in ('page', 'key', 'verdict', 'errors', 'missing_reasons', 'easier_solution', 'variant_points', 'tags', 'one_line')} for d in res]
     rep, _ = call([{'type': 'text', 'text':
@@ -115,4 +121,4 @@ def main(pdf, out):
     print('REPORT written')
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
