@@ -2,7 +2,7 @@
 """학생 손풀이 스캔(한 쪽 한 문항) → 쪽별 채점·분석 JSON → 종합 리포트.
 사용: python3 analyze.py <scan.pdf> <out_dir>
 - 결과(out_dir)는 학생 손글씨가 담긴 개인 자료라 커밋하지 않는다.
-- ANTHROPIC_API_KEY 환경변수 필요.
+- MY_CLAUDE_API_KEY 환경변수 필요(ANTHROPIC_API_KEY는 클라우드 세션에서 걸러짐).
 """
 import os, sys, re, json, base64, difflib, concurrent.futures as cf
 import pymupdf, anthropic
@@ -12,7 +12,9 @@ sys.path.insert(0, os.path.join(HERE, '..', '부교재_기말'))
 import items_final as W
 
 MODEL = 'claude-opus-5-5'
-client = anthropic.Anthropic(base_url='https://api.anthropic.com', max_retries=4)
+# 클라우드 세션은 ANTHROPIC_API_KEY를 걸러 내므로 다른 이름(MY_CLAUDE_API_KEY)으로 받는다
+client = anthropic.Anthropic(api_key=os.environ.get('MY_CLAUDE_API_KEY') or os.environ.get('ANTHROPIC_API_KEY'),
+                             base_url='https://api.anthropic.com', max_retries=4)
 
 def plain(h):
     h = re.sub(r'<[^>]+>', ' ', h).replace('&lt;', '<').replace('&gt;', '>')
