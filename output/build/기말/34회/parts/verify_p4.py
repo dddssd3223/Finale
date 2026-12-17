@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# p4.py (34회 13·14·15·16번: D36·D30·J58·I61) 검증: 계산 정답 = 지정 선지 · 전수 유일성 · 선지 등차·서로 다름 · wrongs 실재 · 원문 정답 · 조건 빼 보기
+# p4.py (34회 13·14·15·16번: D36·M25·J58·I61) 검증: 계산 정답 = 지정 선지 · 전수 유일성 · 선지 등차·서로 다름 · wrongs 실재 · 원문 정답 · 조건 빼 보기
 import os, re
 from fractions import Fraction as Fr
 import sympy as sp
@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {}; exec(open(os.path.join(HERE, 'p4.py')).read(), ns)
 IT = ns['ITEMS']
 WANT = {13: 2, 14: 4, 15: 3, 16: 2}
-KEYS = {13: 'D36', 14: 'D30', 15: 'J58', 16: 'I61'}
+KEYS = {13: 'D36', 14: 'M25', 15: 'J58', 16: 'I61'}   # 14번은 원문 교체(D30 → M25, 진행자 결정)
 
 def ok(cond, msg):
     print(('OK   ' if cond else 'FAIL ') + msg)
@@ -52,7 +52,7 @@ for n_, it in IT.items():
     for f_ in ('body', 'sol', 'fast', 'wrong', 'var'):
         ok('이러한' not in it[f_] and '이와 같은' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
     ok('오직 하나' not in t_ and '부등식' not in t_ and '값의 합' not in t_, f'{n_}번 본문에 오직 하나·부등식·값의 합 글자 없음')
-    ok(('넓이' in t_) == (n_ == 15) and not re.search(r'수직선|속도|실근|접선', t_), f'{n_}번 소재 글자(넓이는 15번만, 수직선·실근·접선 없음)')
+    ok(('넓이' in t_) == (n_ == 15) and not re.search(r'수직선|속도|실근', t_), f'{n_}번 소재 글자(넓이는 15번만, 수직선·실근 없음)')
     ok(('fig_' in t_) == (n_ == 15), f'{n_}번 그림 여부(15번만)')
     t2 = re.sub(r'<div class="fig">.*?</div>', '', t_)
     ok('<div' not in t2 and '<br' not in t2 and not re.search(r'\\\((?:(?!\\\)).)*[<>]', t2), f'{n_}번 본문에 div·br·맨 부등호 없음')
@@ -92,29 +92,31 @@ ok((1 - 6 + 2 * a).subs(a, R(9, 2)) == 4, '13번 원문 정답 4(④)')
 ok([z for z in solve(sp.Eq(8 * t - 2 * t**2, diff(8 * t**2 - 2 * t**3, t)), t) if z != 0] == [2], '13번 (가)가 일하는 자리는 x>2 (3으로 둠)')
 
 # =====================================================================
-# 14번 (D30): (가) |f+kx| 미분가능, (나) lim_{x→3}(f+kx)/(x−3) 존재, f(1)+f′(1)=0 → k
+# 14번 (M25, 원문 교체 D30 → M25): f=−2x³+6x², x=p(양수)에서 극값, 접선의 y절편 g(t), [−p/2, p/2]에서 최솟값
 # =====================================================================
-c14 = IT[14]['cond']
-ok('미분가능' in c14[0][1] and r"\lim_{x\to3}\frac{f(x)+kx}{x-3}" in c14[1][1] and r"f(1)+f'(1)=0" in IT[14]['after'] and '삼차함수' in IT[14]['body'], '14번 본문 식')
-g2 = (x - al)**2 * (x - be); ok(expand(diff(g2, x).subs(x, be) - (al - be)**2) == 0, '14번 (x−α)²(x−β): g′(β)=(β−α)²≠0 → 탈락')
-g1 = (x - al) * (x**2 + p * x + q); ok(expand(diff(g1, x).subs(x, al) - (al**2 + p * al + q)) == 0, '14번 (x−α)(x²+px+q): g′(α)=α²+pα+q, x−α가 인수가 아니면 ≠0 → 탈락')
-g3 = (x - al)**3; ok(diff(g3, x).subs(x, al) == 0, '14번 (x−α)³: g′(α)=0 → |g| 미분가능(유일하게 남는 꼴)')
-ok(solve(g3.subs(x, 3), al) == [3], '14번 (나) g(3)=0 → α=3')
-f14 = (x - 3)**3 - k * x
-e14 = f14.subs(x, 1) + diff(f14, x).subs(x, 1)
-ok(expand(e14 - (4 - 2 * k)) == 0 and solve(e14, k) == [2], "14번 f(1)+f′(1)=4−2k=0 → k=2 (유일)")
-chk(14, R(2), 2)
-w14a = solve(f14.subs(x, 1) + 3 * (1 - 3)**2, k)[0]                    # f′(1)에서 −k 누락
-f14s = (x - 3)**3 + k * x; w14b = solve(f14s.subs(x, 1) + diff(f14s, x).subs(x, 1), k)[0]
-ok(w14a == 4 and w14b == -2, '14번 오답 경로 값 4, −2'); wrong_in(14, 4, "f′에서 −k 누락"); wrong_in(14, -2, '부호 반대')
-ok(e14.subs(k, 0) != 0, '14번 선지 0은 계산해야 지워짐(4≠0)')
+ok(r"f(x)=-2x^3+6x^2" in IT[14]['body'] and r"\left[-\dfrac p2,\ \dfrac p2\right]" in IT[14]['body'] and r"접선의 \(y\)절편을 \(g(t)\)" in IT[14]['body'] and r"\(p\)는 양수" in IT[14]['body'] and 'cond' not in IT[14], '14번 본문 식')
+def run14(ff, lo=None, hi=None):
+    ps = [z for z in solve(diff(ff, x), x) if z > 0]; assert len(ps) == 1
+    pv = ps[0]; lo = -pv / 2 if lo is None else lo; hi = pv / 2 if hi is None else hi
+    gt = expand(ff.subs(x, t) - t * diff(ff, x).subs(x, t))
+    cand = [lo, hi] + [z for z in solve(diff(gt, t), t) if lo < z < hi]
+    return pv, gt, min(gt.subs(t, z) for z in cand), {z: gt.subs(t, z) for z in cand}
+f14 = -2 * x**3 + 6 * x**2
+p14, g14, m14, tab14 = run14(f14)
+ok(solve(diff(f14, x), x) == [0, 2] and p14 == 2, '14번 극값은 x=0, 2에서, 양수 p=2 (유일)')
+tl = sp.symbols('tl'); ln = diff(f14, x).subs(x, t) * (tl - t) + f14.subs(x, t)
+ok(expand(ln.subs(tl, 0) - g14) == 0 and expand(g14 - (4 * t**3 - 6 * t**2)) == 0, "14번 접선의 y절편 g(t)=f(t)−tf′(t)=4t³−6t²")
+ok(tab14 == {-1: -10, 1: -2, 0: 0} and m14 == -10, '14번 [−1,1]에서 g(−1)=−10, g(0)=0, g(1)=−2 → 최솟값 −10')
+chk(14, R(-10), -4)
+ok(g14.subs(t, 1) == -2 and -4 + 6 == 2, '14번 오답 경로 값 −2(극솟값), 2(부호 실수)'); wrong_in(14, -2, '극솟값을 최솟값으로'); wrong_in(14, 2, '부호 실수')
+ok(f14.subs(x, -1) != m14, '14번 우회로: 함숫값 f(−1)=8은 정답이 아님')
 # 조건 빼 보기
-fa = (x - al)**3 - k * x; ka = solve(fa.subs(x, 1) + diff(fa, x).subs(x, 1), k)[0]
-ablation(14, '(나)', sp.simplify(ka - (1 - al)**2 * (4 - al) / 2) == 0 and ka.subs(al, 2) != 2, f"α가 정해지지 않아 k={sp.factor(ka)} (α=2이면 1)")
-fb = (x - 3) * (x**2 + p * x + q) - k * x; kb = solve(fb.subs(x, 1) + diff(fb, x).subs(x, 1), k)[0]
-ablation(14, '(가)', bool(kb.free_symbols & {p, q}), f'f+kx=(x−3)(x²+px+q)에서 k={kb}가 p, q에 따라 달라짐')
-# 원문: α=1, f(2)+f′(2)=0 → 4/3
-fo = (x - 1)**3 - k * x; ok(solve(fo.subs(x, 2) + diff(fo, x).subs(x, 2), k) == [R(4, 3)], '14번 원문 정답 4/3(②)')
+ablation(14, 'p는 양수', 0 in solve(diff(f14, x), x), 'p=0도 극값을 갖는 점이라 구간 [0, 0]이 되어 최솟값이 g(0)=0')
+ablation(14, '구간의 왼쪽 끝 −p/2', run14(f14, lo=0)[2] == -2, '구간이 [0, p/2]이면 최솟값이 −2')
+# 이웃 번호에 접선 글자 없음
+ok('접선' in text(IT[14]) and all('접선' not in text(IT[n_]) for n_ in (13, 15, 16)), '접선 글자는 14번에만(13·15·16번에 없음)')
+# 원문: −x³+6x² → −40
+ok(run14(-x**3 + 6 * x**2)[2] == -40, '14번 원문 정답 −40(⑤)')
 
 # =====================================================================
 # 15번 (J58): f(1)=f(3)=0, f′(0)=−1, P(4,f(4)) → B−A
@@ -166,14 +168,15 @@ g16 = x**2 * h16 - integrate((t**2 * f16.subs(x, t)), (t, 0, x))
 ok(expand(diff(g16, x) - 2 * x * h16) == 0, "16번 g′(x)=2x∫₀ˣf(t)dt")
 ok(expand(h16.subs(x, a) + a**2 * (a - 18) * (a + 8) / 12) == 0, '16번 ∫₀ᵃf=−a²(a−18)(a+8)/12')
 def extrema(gp, av):
-    """도함수 다항식 gp(x, a)에서 a=av일 때 (극대 개수, 극소 개수): 실근 사이 표본점의 부호 변화로 직접 셈"""
-    pp = Poly(gp.subs(a, av), x)
-    rts = sorted(set(sp.real_roots(pp)))
-    if not rts: return (0, 0)
-    pts = [rts[0] - 1] + [(rts[i] + rts[i + 1]) / 2 for i in range(len(rts) - 1)] + [rts[-1] + 1]
-    sg = [sp.sign(sp.N(pp.eval(u), 30)) for u in pts]
-    mx = sum(1 for i in range(len(rts)) if sg[i] > 0 and sg[i + 1] < 0)
-    mn = sum(1 for i in range(len(rts)) if sg[i] < 0 and sg[i + 1] > 0)
+    """도함수 다항식 gp(x, a)에서 a=av일 때 (극대 개수, 극소 개수): 정확한 실근 분리(유리수 구간) 사이 표본점의 부호 변화로 직접 셈"""
+    pp = Poly(gp.subs(a, av), x, domain='QQ')
+    iv = sorted(pp.intervals())                                 # [((lo, hi), 중복도)] — 서로 겹치지 않는 유리수 구간
+    if not iv: return (0, 0)
+    sgn = lambda u: int(sp.sign(pp.eval(u)))
+    pts = [iv[0][0][0] - 1] + [(iv[i][0][1] + iv[i + 1][0][0]) / 2 for i in range(len(iv) - 1)] + [iv[-1][0][1] + 1]
+    sg = [sgn(u) for u in pts]
+    mx = sum(1 for i in range(len(iv)) if sg[i] > 0 and sg[i + 1] < 0)
+    mn = sum(1 for i in range(len(iv)) if sg[i] < 0 and sg[i + 1] > 0)
     return (mx, mn)
 gp16 = expand(2 * x * h16)
 GA16 = [R(i, 4) for i in range(33, 121)]                      # 8<a≤30, 간격 1/4
