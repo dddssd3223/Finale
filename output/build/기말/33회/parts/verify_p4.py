@@ -124,13 +124,14 @@ ablation(13, '(다)', len(z) >= 1 and sp.simplify(area_alt - 10) != 0, f'(0,4) �
 so = solve([sp.Eq(B, 3), sp.Eq(-(A + B), 5)], [A, B]); ok(2 * (abs(so[A]) + abs(so[B])) == 22, '13번 원문 정답 22(⑤)')
 
 # =====================================================================
-# 14번 (D9): x<0: −x³−ax²−bx, x≥0: x³/3+ax²−bx, (−∞,−1] 감소·[−1,∞) 증가 → b의 M−m
+# 14번 (D9): x<0: −x³/3−ax²−bx, x≥0: x³/3−bx²+ax, (−∞,−2] 감소·[−2,∞) 증가 → b의 M−m
 # =====================================================================
-ok(r"-x^3-ax^2-bx & (x&lt;0)" in IT[14]['body'] and r"\dfrac13x^3+ax^2-bx & (x\ge0)" in IT[14]['body'] and r"(-\infty,\,-1]" in IT[14]['body'] and r"[-1,\,\infty)" in IT[14]['body'] and r"\(b\)의 최댓값을 \(M\)" in IT[14]['body'], '14번 본문 식')
-fL = -x**3 - a * x**2 - b * x; fR = x**3 / 3 + a * x**2 - b * x
-ok(fL.subs(x, 0) == fR.subs(x, 0) and diff(fL, x).subs(x, 0) == diff(fR, x).subs(x, 0), '14번 x=0에서 연속, 좌우 미분계수 같음')
-ok(solve(diff(fL, x).subs(x, -1), b) == [2 * a - 3], "14번 f′(−1)=0 → b=2a−3")
-ok(expand(diff(fL, x).subs(b, 2 * a - 3) + (x + 1) * (3 * x + 2 * a - 3)) == 0, "14번 왼쪽 조각 f′=−(x+1)(3x+2a−3)")
+ok(r"-\dfrac13x^3-ax^2-bx & (x&lt;0)" in IT[14]['body'] and r"\dfrac13x^3-bx^2+ax & (x\ge0)" in IT[14]['body'] and r"(-\infty,\,-2]" in IT[14]['body'] and r"[-2,\,\infty)" in IT[14]['body'] and r"\(b\)의 최댓값을 \(M\)" in IT[14]['body'], '14번 본문 식')
+fL = -x**3 / 3 - a * x**2 - b * x; fR = x**3 / 3 - b * x**2 + a * x
+ok(fL.subs(x, 0) == fR.subs(x, 0), '14번 x=0에서 연속')
+ok(expand(diff(fL, x) - (-x**2 - 2 * a * x - b)) == 0 and expand(diff(fR, x) - (x**2 - 2 * b * x + a)) == 0, "14번 조각별 도함수")
+ok(solve(diff(fL, x).subs(x, -2), b) == [4 * a - 4], "14번 f′(−2)=0 → b=4a−4")
+ok(expand(diff(fL, x).subs(b, 4 * a - 4) + (x + 2) * (x + 2 * a - 2)) == 0, "14번 왼쪽 조각 f′=−(x+2)(x+2a−2)")
 INF = None
 def qmin(A2, B2, C2, lo, hi):
     """이차식 A2x²+B2x+C2의 구간 (lo,hi)(끝은 None=무한) 위 하한. −inf면 None"""
@@ -150,36 +151,41 @@ def qmin(A2, B2, C2, lo, hi):
     return min(cands)
 def nonneg(A2, B2, C2, lo, hi):
     m_ = qmin(A2, B2, C2, lo, hi); return m_ is not None and m_ >= 0
-def ok14(av, bv, p=-1, dec=True, inc_left=True, inc_right=True):
-    """정의대로: 조각별 도함수의 부호(연속이므로 구간별 판정)"""
+def ok14(av, bv, p=-2, dec=True, inc_left=True, inc_right=True):
+    """정의대로: 조각별 도함수의 부호(연속이므로 구간별 판정). 오른쪽 조각은 꼭짓점까지 넣어 일반 판정"""
     av, bv = Fr(av), Fr(bv)
-    if dec and not nonneg(3, 2 * av, bv, None, p): return False            # x<p: −f′_L ≥ 0
-    if inc_left and not nonneg(-3, -2 * av, -bv, p, 0): return False        # p<x<0: f′_L ≥ 0
-    if inc_right and not nonneg(1, 2 * av, -bv, 0, None): return False      # x>0: f′_R ≥ 0
+    if dec and not nonneg(1, 2 * av, bv, None, p): return False             # x<p: −f′_L ≥ 0
+    if inc_left and not nonneg(-1, -2 * av, -bv, p, 0): return False         # p<x<0: f′_L ≥ 0
+    if inc_right and not nonneg(1, -2 * bv, av, 0, None): return False       # x>0: f′_R ≥ 0
     return True
 GRID_A = [Fr(i, 4) for i in range(-40, 41)]; GRID_B = [Fr(j, 4) for j in range(-100, 41)]
 P14 = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv)]
-ok(all(bv == 2 * av - 3 for av, bv in P14), '14번 전수(격자 1/4): 가능한 (a,b)는 모두 b=2a−3 위')
-ok({av for av, _ in P14} == {av for av in GRID_A if -3 <= av <= Fr(3, 2)}, '14번 전수: 가능한 a는 −3≤a≤3/2 전부')
-ok(ok14(-3, -9) and ok14(Fr(3, 2), 0) and not ok14(Fr(-301, 100), 2 * Fr(-301, 100) - 3) and not ok14(Fr(151, 100), 2 * Fr(151, 100) - 3), '14번 끝값 a=−3, 3/2는 가능, 바로 바깥은 불가')
+ok(all(bv == 4 * av - 4 for av, bv in P14), '14번 전수(격자 1/4): 가능한 (a,b)는 모두 b=4a−4 위')
+ok({av for av, _ in P14} == {av for av in GRID_A if 0 <= av <= 1}, '14번 전수: 가능한 a는 0≤a≤1 전부')
+ok(ok14(0, -4) and ok14(1, 0) and not ok14(Fr(-1, 100), 4 * Fr(-1, 100) - 4) and not ok14(Fr(101, 100), 4 * Fr(101, 100) - 4), '14번 끝값 a=0, 1은 가능, 바로 바깥은 불가')
 M14 = max(bv for _, bv in P14); m14 = min(bv for _, bv in P14)
-ok((M14, m14) == (0, -9), '14번 b의 최댓값 0, 최솟값 −9'); ans14 = M14 - m14
-# sympy로 오른쪽 조각의 두 경우
-ok(sp.solve_univariate_inequality(-a**2 - 2 * a + 3 >= 0, a, relational=False) == sp.Interval(-3, 1), '14번 꼭짓점값 −a²−2a+3≥0 ⇔ −3≤a≤1')
+ok((M14, m14) == (0, -4), '14번 b의 최댓값 0, 최솟값 −4'); ans14 = M14 - m14
+# 오른쪽 조각: 가능한 범위(b≤0)에서 축 x=b가 늘 구간 x>0 밖 → 경우 나눔 없음
+ok(all(bv <= 0 for _, bv in P14) and sp.solve(diff(x**2 - 2 * b * x + a, x), x) == [b], '14번 오른쪽 이차식의 축 x=b≤0: 꼭짓점이 늘 구간 밖, 끝값 a≥0 하나로 판정')
 chk(14, R(ans14), 1)
 # 오답 경로
-w14a = (2 * 1 - 3) - (2 * (-3) - 3)        # 판별식을 a 부호와 무관하게: −3≤a≤1
-w14b = (2 * 0 - 3) - (2 * (-3) - 3)        # a<0인 경우만: −3≤a≤0
-ok(w14a == 8 and w14b == 6, '14번 오답 경로 값 8, 6'); wrong_in(14, 8, '모든 실수에서 판별'); wrong_in(14, 6, 'a≥0 빠뜨림')
-ok(ok14(Fr(5, 4), Fr(-1, 2)), '14번 첫 갈래 확인: a=5/4(1<a≤3/2)는 실제로 가능 → 판별식만 쓴 범위는 틀림')
+w14a = max(av for av, _ in P14) - min(av for av, _ in P14)      # a의 범위로 답함
+w14b = max(av + bv for av, bv in P14) - min(av + bv for av, bv in P14)   # 원문의 a+b로 답함
+ok(w14a == 1 and w14b == 5, '14번 오답 경로 값 1, 5'); wrong_in(14, 1, 'a의 범위'); wrong_in(14, 5, '원문의 a+b')
 # 조건 빼 보기
 PA = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv, dec=False)]
-ablation(14, '구간 (−∞,−1]에서 감소', min(bv for _, bv in PA) == min(GRID_B), 'b가 격자 아래 끝까지 가능 → 최솟값 없음')
+ablation(14, '구간 (−∞,−2]에서 감소', min(bv for _, bv in PA) == min(GRID_B), 'b가 격자 아래 끝까지 가능 → 최솟값 없음')
 PB = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv, inc_right=False)]
-ablation(14, 'x≥0 조각의 증가', min(bv for _, bv in PB) < -9, f'a의 아래쪽 제한이 사라져 b의 최솟값이 −9보다 작아짐(격자 {min(bv for _, bv in PB)})')
+ablation(14, 'x≥0 조각의 증가', min(bv for _, bv in PB) < -4, f'a의 아래쪽 제한이 사라져 b의 최솟값이 −4보다 작아짐(격자 {min(bv for _, bv in PB)})')
 PC = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv, inc_left=False, inc_right=False)]
-ablation(14, '구간 [−1,∞)에서 증가', len({bv - 2 * av for av, bv in PC}) > 1, 'b=2a−3이 강제되지 않음')
-# 원문: 왼쪽 −x³/3, a+b의 M−m = 9/2+3√2
+ablation(14, '구간 [−2,∞)에서 증가', len({bv - 4 * av for av, bv in PC}) > 1, 'b=4a−4가 강제되지 않음')
+# 원문 문자 자리(x≥0에서 ax²−bx)로는 꼭짓점 경우 나눔이 반드시 생김: 가능한 a에 양수·음수가 모두 있고 아래 끝은 꼭짓점값에서 나옴
+def ok14o(av, bv):
+    av, bv = Fr(av), Fr(bv)
+    return nonneg(1, 2 * av, bv, None, -1) and nonneg(-1, -2 * av, -bv, -1, 0) and nonneg(1, 2 * av, -bv, 0, None)
+PO = [av for av in [Fr(i, 8) for i in range(-80, 81)] for bv in [2 * av - 1] if ok14o(av, bv)]
+ok(min(PO) < 0 < max(PO) and max(PO) == Fr(1, 2), '14번 원문 문자 자리에서는 가능한 a가 0의 양쪽에 걸쳐 꼭짓점 경우 나눔이 생김(자리 바꿈의 근거)')
+# 원문: a+b의 M−m = 9/2+3√2
 lo_o = min(sp.solve(-a**2 - 2 * a + 1, a)); ok(sp.simplify((3 * R(1, 2) - 1) - (3 * lo_o - 1) - (R(9, 2) + 3 * sp.sqrt(2))) == 0, '14번 원문 정답 9/2+3√2(③)')
 
 # =====================================================================
@@ -231,17 +237,23 @@ fo = x**3 + a * x**2 + R(1, 2); ao = [z_ for z_ in sp.solve(4 * a**3 / 27 + R(1,
 ok(ao == [R(-3, 2)] and fo.subs({a: R(-3, 2), x: 2}) == R(5, 2) and expand(fo.subs(x, 1) - (R(3, 2) + a)) == 0, '15번 원문 ㄱ·ㄴ·ㄷ 모두 참(⑤)')
 
 # =====================================================================
-# 16번 (I59): (가) ∫_1^x f=xf−x²−2, (나) fG+Fg=5x⁴+4x³−9x²+4 → ∫_1^3 g
+# 16번 (I59): (가) 2∫_1^x f=xf+x−4, (나) fG+Fg=5x⁴+4x³−9x²+4 → ∫_1^3 g
 # =====================================================================
 c16 = IT[16]['cond']
-ok(r"\int_1^x f(t)\,dt=xf(x)-x^2-2" in c16[0][1] and r"f(x)G(x)+F(x)g(x)=5x^4+4x^3-9x^2+4" in c16[1][1] and r"\int_1^3 g(x)\,dx" in IT[16]['body'], '16번 본문 식')
+ok(r"2\int_1^x f(t)\,dt=xf(x)+x-4" in c16[0][1] and r"f(x)G(x)+F(x)g(x)=5x^4+4x^3-9x^2+4" in c16[1][1] and r"\int_1^3 g(x)\,dx" in IT[16]['body'], '16번 본문 식')
 fs = symbols('f0:5'); gs = symbols('g0:6'); k = symbols('k')
-def solve_f(c0=2):
+def solve_f(lin=x, c0=4):
     f = sum(fs[i] * x**i for i in range(5))
-    ident = expand(integrate(f.subs(x, t), (t, 1, x)) - (x * f - x**2 - c0))
+    ident = expand(2 * integrate(f.subs(x, t), (t, 1, x)) - (x * f + lin - c0))
     s = solve(Poly(ident, x).all_coeffs(), list(fs), dict=True)
     return [expand(f.subs(s_)) for s_ in s]
 F16 = solve_f(); ok(F16 == [2 * x + 1], '16번 전수(4차 이하 미정계수): (가) → f=2x+1 유일')
+fg_ = sum(fs[i] * x**i for i in range(5))
+d1 = expand(diff(2 * integrate(fg_.subs(x, t), (t, 1, x)) - (x * fg_ + x - 4), x))
+ok(expand(d1 - (fg_ - x * diff(fg_, x) - 1)) == 0, "16번 (가)를 미분하면 f=xf′+1 (f′이 바로 나오지 않음)")
+sd = solve(Poly(d1, x).all_coeffs(), list(fs), dict=True)
+ok(len(sd) == 1 and expand(fg_.subs(sd[0]) - (fs[1] * x + 1)) == 0, '16번 미분한 식만으로는 f=cx+1(기울기 c가 남음) → x=1 대입이 c를 정함')
+ok(solve((fs[1] * x + 1).subs(x, 1) - 3, fs[1]) == [2], '16번 f(1)=3 → c=2')
 def solve_G(fx, rhs, degG=5):
     Fx = integrate(fx, x) + k
     G = sum(gs[i] * x**i for i in range(degG + 1))
@@ -274,8 +286,10 @@ ok(solve_G(2 * x + 1, RHS16)[2] and all(s_[k] not in (0, -2) for s_ in S16), '16
 def ans_with_f(fx, rhs):
     _, G_, S_ = solve_G(fx, rhs)
     return {sp.simplify(G_.subs(s_).subs(x, 3) - G_.subs(s_).subs(x, 1)) for s_ in S_ if all(sp.im(v_) == 0 for v_ in s_.values())} or '실수 해 없음'
-alt = [ans_with_f(2 * x + cv, RHS16) for cv in (0, 2, 3)]
-ablation(16, '(가)의 상수 −2(x=1 대입 정보)', all(v != {22} for v in alt), f'f=2x+c에서 c=0, 2, 3이면 답 집합 {alt}')
+alt = [ans_with_f(cv * x + 1, RHS16) for cv in (1, 4, 6)]
+ablation(16, '(가)의 상수 −4(x=1 대입 정보)', all(v != {22} for v in alt), f'f=cx+1에서 c=1, 4, 6이면 답 집합 {alt}')
+altb = [ans_with_f(solve_f(lin=m_ * x, c0=1 + m_ + 2)[0], RHS16) for m_ in (0, 2)]   # +x 자리를 0, 2x로(f(1)=3은 유지)
+ablation(16, '(가)의 +x', all(v != {22} for v in altb), f'+x 자리가 0, 2x이면 f=3x, x+2이고 답 집합 {altb}')
 alt2 = ans_with_f(2 * x + 1, RHS16 - 4 + 7)
 ablation(16, '(나)의 상수항 4', alt2 != {22}, f'상수항이 7이면 답 집합 {alt2}')
 alt3 = ans_with_f(2 * x + 1, RHS16 + 9 * x**2 - 6 * x**2)
