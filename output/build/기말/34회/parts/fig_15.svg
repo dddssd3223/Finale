@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-17T10:08:54.406649</dc:date>
+    <dc:date>2026-12-17T10:13:02.642894</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -39,7 +39,7 @@ z
    </g>
    <g id="FillBetweenPolyCollection_1">
     <defs>
-     <path id="mb0a23c11eb" d="M 33.931139 -48.742018 
+     <path id="m063fa4bfc9" d="M 33.931139 -48.742018 
 L 33.931139 -25.853945 
 L 33.954762 -25.901788 
 L 33.978385 -25.949631 
@@ -644,13 +644,13 @@ L 33.931139 -48.742018
 z
 "/>
     </defs>
-    <g clip-path="url(#pf358f289ee)">
-     <use xlink:href="#mb0a23c11eb" x="0" y="175.8528" style="fill: #dbdbdb"/>
+    <g clip-path="url(#p23d3280c9a)">
+     <use xlink:href="#m063fa4bfc9" x="0" y="175.8528" style="fill: #dbdbdb"/>
     </g>
    </g>
    <g id="FillBetweenPolyCollection_2">
     <defs>
-     <path id="m9826a6329d" d="M 40.99443 -40.158991 
+     <path id="md1bf8df899" d="M 40.99443 -40.158991 
 L 40.99443 -40.158991 
 L 41.159792 -40.493892 
 L 41.325153 -40.828792 
@@ -1255,8 +1255,8 @@ L 40.99443 -40.158991
 z
 "/>
     </defs>
-    <g clip-path="url(#pf358f289ee)">
-     <use xlink:href="#m9826a6329d" x="0" y="175.8528" style="fill: #dbdbdb"/>
+    <g clip-path="url(#p23d3280c9a)">
+     <use xlink:href="#md1bf8df899" x="0" y="175.8528" style="fill: #dbdbdb"/>
     </g>
    </g>
    <g id="matplotlib.axis_1"/>
@@ -1327,27 +1327,27 @@ L 90.068195 40.098689
 L 92.047332 14.658325 
 L 92.838987 3.70582 
 L 92.838987 3.70582 
-" clip-path="url(#pf358f289ee)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: square"/>
+" clip-path="url(#p23d3280c9a)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: square"/>
    </g>
    <g id="line2d_4">
     <path d="M 33.931139 149.998855 
 L 90.437468 35.558488 
-" clip-path="url(#pf358f289ee)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: square"/>
+" clip-path="url(#p23d3280c9a)" style="fill: none; stroke: #000000; stroke-width: 0.9; stroke-linecap: square"/>
    </g>
    <g id="line2d_5">
     <path d="M 90.437468 149.998855 
 L 90.437468 35.558488 
-" clip-path="url(#pf358f289ee)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
+" clip-path="url(#p23d3280c9a)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
    </g>
    <g id="line2d_6">
     <path d="M 33.931139 35.558488 
 L 90.437468 35.558488 
-" clip-path="url(#pf358f289ee)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
+" clip-path="url(#p23d3280c9a)" style="fill: none; stroke-dasharray: 1.85,0.8; stroke-dashoffset: 0; stroke: #000000; stroke-width: 0.5"/>
    </g>
    <g id="line2d_7">
     <path d="M 20.510886 114.903809 
 L 35.908861 136.647479 
-" clip-path="url(#pf358f289ee)" style="fill: none; stroke: #000000; stroke-width: 0.4; stroke-linecap: square"/>
+" clip-path="url(#p23d3280c9a)" style="fill: none; stroke: #000000; stroke-width: 0.4; stroke-linecap: square"/>
    </g>
    <g id="patch_3">
     <path d="M 117.504 149.998855 
@@ -1834,7 +1834,7 @@ Q 70.309851 115.147559 70.450809 115.430372
 Q 70.559442 115.636622 70.58165 115.919434 
 Q 70.606022 116.192872 70.540729 116.475684 
 z
-" clip-path="url(#pf358f289ee)"/>
+" clip-path="url(#p23d3280c9a)"/>
    </g>
    <g id="patch_6">
     <path d="M 19.296351 113.136696 
@@ -1881,7 +1881,7 @@ L 15.052137 110.539821
 L 16.92253 107.297634 
 L 17.297449 110.539821 
 z
-" clip-path="url(#pf358f289ee)"/>
+" clip-path="url(#p23d3280c9a)"/>
    </g>
    <g id="text_7">
     <!--  -->
@@ -2028,7 +2028,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pf358f289ee">
+  <clipPath id="p23d3280c9a">
    <rect x="1.44" y="8.0928" width="111.6" height="166.32"/>
   </clipPath>
  </defs>
