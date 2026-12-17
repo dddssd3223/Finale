@@ -12,6 +12,7 @@ SRC = open(os.path.join(HERE, 'p3.py')).read()
 ns = {}; exec(SRC, ns)
 IT = ns['ITEMS']
 WANT = {9: 1, 10: 4, 11: 3, 12: 5}
+DBREF = {9: 'M66 후보_순위 3', 10: 'I24 후보_순위 1', 11: 'I41 후보_순위 1', 12: 'D61 후보_순위 1'}   # 9번은 측정 뒤 후보_순위 1 → 3(겹침 하나)
 KEYS = {9: 'M66', 10: 'I24', 11: 'I41', 12: 'D61'}
 
 def ok(cond, msg):
@@ -48,7 +49,7 @@ def chk(n_, v0, d0):
 # ---------- 공통 ----------
 assert sorted(IT) == [9, 10, 11, 12]
 for n_, it in IT.items():
-    ok(it['ans'] == WANT[n_] and it['key'] == KEYS[n_] and it['db_ref'] == KEYS[n_] + ' 후보_순위 1', f'{n_}번 정답 번호 {it["ans"]}(분담표)·key·db_ref')
+    ok(it['ans'] == WANT[n_] and it['key'] == KEYS[n_] and it['db_ref'] == DBREF[n_], f'{n_}번 정답 번호 {it["ans"]}(분담표)·key·db_ref')
     ok(it['bunseok'] is False and it['ops'] and it['wrongs'] and it['precedent'], f'{n_}번 필수 항목')
     ok('<br>' not in text(it) and '<div style' not in text(it) and not re.search(r'이러한|이와 같은|오직', text(it)), f'{n_}번 형식·금지 낱말')
 
@@ -63,61 +64,69 @@ ok(not [n_ for n_ in IT if 'cond' in IT[n_] and n_ != 9] and not [n_ for n_ in I
 ok(all(CH(n_)[1] > CH(n_)[0] for n_ in IT), '넷 모두 오름차순')
 
 # =====================================================================
-# 9번 (M66): x³+ax²+48x−2 (x≤0), f 이차(최고차항 음수), 미분가능, g'(x)g'(x−6)=0 실근 4개, a≠12 → g(−2)+g(2)
+# 9번 (M66): x³+ax²+48x−2 (x≤0), f 이차(최고차항 음수), 미분가능, g'(x)g'(x−8)=0 실근 3개 → g(−2)+g(2)
 # =====================================================================
 B9 = IT[9]['body']; c9 = dict(IT[9]['cond'])
-ok(r'x^3+ax^2+48x-2 & (x\le0)' in B9 and r'(a\ne12)' in B9 and r"g'(x)\times g'(x-6)=0" in c9['나'] and r'개수는 \(4\)' in c9['나'] and '미분가능' in c9['가'] and r'g(-2)+g(2)' in B9, '9번 본문·상자 = 검증 식')
-A9, C9, E9, D9 = None, 48, -2, 6
+ok(r'x^3+ax^2+48x-2 & (x\le0)' in B9 and r'a\ne' not in B9 and '음수' in B9 and r"g'(x)\times g'(x-8)=0" in c9['나'] and r'개수는 \(3\)' in c9['나'] and '미분가능' in c9['가'] and r'g(-2)+g(2)' in B9, '9번 본문·상자 = 검증 식')
+C9, E9, D9 = 48, -2, 8
 
 def zeros9(a_, p_):
-    """g'=0의 실근 집합: x≤0에서 3x²+2ax+48=0, x>0에서 −2px+48=0 (p>0)"""
+    """g'=0의 실근 집합: x≤0에서 3x²+2ax+48=0, x>0에서 −2px+48=0 (p>0이면 근 24/p, p<0이면 없음)"""
     S = {r_ for r_ in sp.roots(3 * x**2 + 2 * a_ * x + C9, x) if r_.is_real and r_ <= 0}
-    S.add(sp.nsimplify(R(C9, 2) / p_))
+    if p_ > 0: S.add(sp.nsimplify(R(C9, 2) / p_))
     return S
 
 def count9(a_, p_, d_=D9):
     S = zeros9(a_, p_)
     return len(S | {sp.simplify(r_ + d_) for r_ in S})
 
-# 전수: a>12이면 r1<r2<0<s, 겹침 두 쌍이 필요 → 가능한 겹침은 (r1+6=r2, r2+6=s)뿐
-a_, p_, r1, r2, s_ = symbols('a p r1 r2 s', real=True)
-base = [r1 + r2 + 2 * a_ / 3, r1 * r2 - R(C9, 3), s_ - R(C9, 2) / p_]
-pairs = {'r1+d=r2': r1 + D9 - r2, 'r2+d=s': r2 + D9 - s_, 'r1+d=s': r1 + D9 - s_}
-found = []
-names = list(pairs)
-for i in range(3):
-    for j in range(i + 1, 3):
-        for so in solve(base + [pairs[names[i]], pairs[names[j]]], [a_, p_, r1, r2, s_], dict=True):
-            if so[r1] < so[r2] < 0 < so[s_] and so[p_] > 0 and so[a_] > 12:
-                found.append((names[i], names[j], so[a_], so[p_], so[r1], so[r2], so[s_]))
-ok(found == [('r1+d=r2', 'r2+d=s', 15, 6, -8, -2, 4)], f'9번 겹침 두 쌍 전수: {found} 하나(a=15, p=6, 근 −8, −2, 4)')
-ok(count9(15, 6) == 4, '9번 a=15, p=6에서 실근 4개 확인')
-# a≤12 쪽: |a|<12 근 없음, a≤−12 근이 양수(범위 밖) → g'=0의 근 1개 → 2개. a=12는 단서로 제외
+def count9f(a_, p_, d_=D9):
+    """수치판(격자 전수용)"""
+    S = []
+    disc = a_ * a_ - 3 * C9
+    if abs(disc) < 1e-12:
+        if -a_ / 3 <= 0: S.append(-a_ / 3)
+    elif disc > 0:
+        S += [r_ for r_ in ((-a_ - disc**0.5) / 3, (-a_ + disc**0.5) / 3) if r_ <= 0]
+    if p_ > 0: S.append(C9 / 2 / p_)
+    T = sorted(S + [r_ + d_ for r_ in S]); n_ = 0
+    for i_, v_ in enumerate(T):
+        if i_ == 0 or v_ - T[i_ - 1] > 1e-9: n_ += 1
+    return n_
+
+# 전수: g'=0의 근이 n개이면 (나)의 근은 n+1개 이상 → n=2 → 왼쪽은 x≤0에서 근 하나(두 근의 곱 16>0이라 서로 같은 두 실근)
+a_, p_ = symbols('a p', real=True)
+da = solve(sp.Poly(3 * x**2 + 2 * a_ * x + C9, x).discriminant(), a_)
+ok(sorted(da) == [-12, 12] and R(C9, 3) == 16, f'9번 왼쪽 이차방정식: 두 근의 곱 16, 판별식 0인 a={sorted(da)}')
+ok(zeros9(12, 6) == {-4, 4} and zeros9(-12, 6) == {4}, '9번 a=12이면 근 −4(x≤0), a=−12이면 근 4는 범위 밖')
+sp_ = solve(-4 + D9 - R(C9, 2) / p_, p_)
+ok(sp_ == [6], f'9번 겹침 하나 −4+8=24/p → p={sp_}')
+ok(count9(12, 6) == 3, '9번 a=12, p=6에서 실근 3개 확인')
+ok(all(count9(12, pv) == 4 for pv in (1, 2, 3, 5, 8, 12)), '9번 a=12, p≠6이면 4개')
 ok(all(count9(av, pv) == 2 for av in (-20, -12, 0, 5, 11) for pv in (1, 3, 6, 12)), '9번 a<12이면 (나)의 실근은 2개(표본)')
-# 수치 전수(격자): a>12, p>0에서 개수 4인 점은 (15, 6)뿐
-hit = []
-for av in [R(k_, 4) for k_ in range(49, 161)]:
-    for pv in [R(k_, 4) for k_ in range(1, 81)]:
-        if count9(av, pv) == 4: hit.append((av, pv))
-ok(hit == [(15, 6)], f'9번 격자 전수(a∈(12,40], p∈(0,20], 간격 1/4): 개수 4인 (a, p) = {hit}')
-f9 = -6 * x**2 + C9 * x + E9; gl = x**3 + 15 * x**2 + C9 * x + E9
+ok(all(count9(av, pv) >= 4 for av in (13, 15, 20) for pv in (1, 3, 6, 12)), '9번 a>12이면 4개 이상(표본, a=15·p=6은 간격 6이라 5개)')
+hit = [(av / 4, pv / 4) for av in range(-120, 161) for pv in range(1, 121) if count9f(av / 4, pv / 4) == 3]
+ok(hit == [(12.0, 6.0)], f'9번 격자 전수(a∈[−30,40], p∈(0,30], 간격 1/4): 개수 3인 (a, p) = {hit}')
+f9 = -6 * x**2 + C9 * x + E9; gl = x**3 + 12 * x**2 + C9 * x + E9
 ok(f9.subs(x, 0) == gl.subs(x, 0) and diff(f9, x).subs(x, 0) == diff(gl, x).subs(x, 0), '9번 x=0에서 값·미분계수 이어짐')
 ans9 = gl.subs(x, -2) + f9.subs(x, 2)
-ok((gl.subs(x, -2), f9.subs(x, 2), ans9) == (-46, 70, 24), f'9번 g(−2)+g(2) = −46+70 = {ans9}')
+ok((gl.subs(x, -2), f9.subs(x, 2), ans9) == (-58, 70, 12), f'9번 g(−2)+g(2) = −58+70 = {ans9}')
 v9 = chk(9, R(ans9), 2)
-ok(gl.subs(x, -2) + (f9 - E9).subs(x, 2) == 26 and (gl - E9).subs(x, -2) + (f9 - E9).subs(x, 2) == 28, '9번 오답 26(f의 상수항 빠뜨림)·28(두 값 모두 상수항 빠뜨림)')
-ok(sp.Poly(3 * x**2 + 2 * 12 * x + C9, x).discriminant() == 0, '9번 단서 a≠12: 왼쪽 이차방정식이 겹치는 근 −4를 갖는 값')
-fam = [pv for pv in (1, 2, 3, 5, 8) if count9(12, pv) == 4]
-ablation(9, "단서 'a≠12' 삭제", len(fam) >= 2, f'a=12이면 p={fam} 모두 4개 → f가 정해지지 않음')
+ok(gl.subs(x, -2) + (f9 - E9).subs(x, 2) == 14 and (gl - E9).subs(x, -2) + (f9 - E9).subs(x, 2) == 16, '9번 오답 14(f의 상수항 빠뜨림)·16(두 값 모두 상수항 빠뜨림)')
 ablation(9, '(나) 삭제', True, 'a, p가 정해지지 않음')
 ablation(9, '(가) 삭제', True, 'f의 일차항·상수항이 정해지지 않음')
-ablation(9, "'최고차항의 계수가 음수' 삭제", True, 'x>0에서 g′=0의 근이 없어(p<0) 사슬이 생기지 않음 — 원문 단서 그대로')
+# '음수' 삭제: p<0이면 오른쪽에 근이 없고, 왼쪽 두 음근의 차가 8인 a에서도 3개
+r1 = symbols('r1', real=True)
+alt = [so for so in solve(r1 * (r1 + D9) - R(C9, 3), r1) if so < 0 and so + D9 < 0]
+a_alt = [-R(3, 2) * (so + so + D9) for so in alt]
+ablation(9, "'최고차항의 계수가 음수' 삭제", len(a_alt) == 1 and a_alt[0] > 12 and count9f(float(a_alt[0]), -1.0) == 3, f'p<0, a={a_alt[0]}(왼쪽 두 음근의 차 8)도 3개 → 정해지지 않음')
+ablation(9, '이동량 8 → 4', count9(12, 6, 4) == 4, 'a=12, p=6에서 4개로 바뀜(이동량이 p를 정함)')
 # 원문
 ok((lambda g_, f_: g_.subs(x, -2) + f_.subs(x, 2))(x**3 + 9 * x**2 + 15 * x + 7, -R(5, 2) * x**2 + 15 * x + 7) == 32, '9번 원문 M66 답 32')
-ok(C9 not in (15, 12) and D9 not in (4, 3), '9번 원문·N제 446·451·16회·26회와 일차항 계수·이동량이 다름')
-gsym = lambda aa: (x**3 + aa * x**2 + C9 * x + E9).subs(x, -2)
-ok(sp.simplify(gsym(a_) - (4 * a_ - 106)) == 0, '9번 ① 정수 짐작·⑤ 역대입: g(−2)+g(2)=4a−4p−12라 a, p를 모두 정해야 함')
+ok(C9 not in (15, 12, 3) and D9 not in (4, 3), '9번 원문·N제 446·451·DB 스케치(3x+1, 이동 4)·16회·26회와 일차항 계수·이동량이 다름')
+ok(sp.expand((x**3 + a_ * x**2 + C9 * x + E9).subs(x, -2) + (-p_ * x**2 + C9 * x + E9).subs(x, 2) - (4 * a_ - 4 * p_ - 12)) == 0, '9번 ① 정수 짐작·⑤ 역대입: g(−2)+g(2)=4a−4p−12라 a, p를 모두 정해야 함')
 ok(R(C9, 2) / 6 != 1, '9번 양근이 1이 아니라 f(2)=f(0) 지름길 없음')
+ok(count9(15, 6, 6) == 4, '9번 ⑥ 첫 갈래: 원문 습관(근 셋이 같은 간격)은 개수 4의 꼴이라 여기서는 성립하지 않음')
 
 # =====================================================================
 # 10번 (I24): f'(1)=f'(3)=0, 최고차항 양수, ∫_0^4|f'|=f(4)−f(0)+24 → f(2)−f(0)
@@ -152,40 +161,39 @@ ok(ans10 != -integrate(fp10, (x, 1, 3)) and ans10 != integrate(fp10, (x, 1, 2)),
 ok(R(24, 4) == ans10, '10번 비율 성질(f(0)=f(3), f(2)는 f(1)·f(3)의 한가운데)로도 같은 값 — 사실 둘이 필요(note에 적음)')
 
 # =====================================================================
-# 11번 (I41): f'=3x²+ax (|x|<1), 4x³+bx² (|x|≥1), 미분가능 → {f(0)−f(−2)}/{f(0)−f(2)}
+# 11번 (I41): f'=3x²+ax (|x|<1), 4x³+3x² (|x|≥1), 미분가능 → {f(0)−f(−2)}/{f(0)−f(2)}
 # =====================================================================
 B11 = IT[11]['body']
-ok(r'3x^2+ax & (|x|&lt;1)' in B11 and r'4x^3+bx^2 & (|x|\ge1)' in B11 and r'\dfrac{f(0)-f(-2)}{f(0)-f(2)}' in B11 and '미분가능한' in B11, '11번 본문 = 검증 식')
-a, b = symbols('a b', real=True)
-inn = 3 * x**2 + a * x; out = 4 * x**3 + b * x**2
-sab = solve([inn.subs(x, 1) - out.subs(x, 1), inn.subs(x, -1) - out.subs(x, -1)], [a, b], dict=True)
-ok(sab == [{a: 4, b: 3}], f'11번 두 경계 연립 전수: {sab}')
-I_, O_ = inn.subs(sab[0]), out.subs(sab[0])
+ok(r'3x^2+ax & (|x|&lt;1)' in B11 and r'4x^3+3x^2 & (|x|\ge1)' in B11 and r'\dfrac{f(0)-f(-2)}{f(0)-f(2)}' in B11 and '미분가능한' in B11 and r'\(b\)' not in B11, '11번 본문 = 검증 식')
+a = symbols('a', real=True)
+inn = 3 * x**2 + a * x; out = 4 * x**3 + 3 * x**2
+s1 = solve(inn.subs(x, 1) - out.subs(x, 1), a); s2 = solve(inn.subs(x, -1) - out.subs(x, -1), a)
+ok(s1 == [4] and s2 == [4], f'11번 x=1에서 a={s1}, x=−1에서도 a={s2}(두 경계가 같은 값)')
+I_, O_ = inn.subs(a, 4), out
 num = integrate(O_, (x, -2, -1)) + integrate(I_, (x, -1, 0)); den = -integrate(I_, (x, 0, 1)) - integrate(O_, (x, 1, 2))
 ok((num, den) == (-9, -25), f'11번 f(0)−f(−2)={num}, f(0)−f(2)={den}')
 ans11 = R(num, den)
 ok(ans11 == R(9, 25), f'11번 비 = {ans11}')
 v11 = chk(11, ans11, R(1, 25))
 ok(R(-8 - 1 - 2, -25) == R(11, 25) and integrate(O_, (x, -2, -1)) == -8 and integrate(4 * x, (x, -1, 0)) == -2, '11번 오답 11/25: ∫_{−1}^0 3x² 을 −1로 계산')
-one = solve(inn.subs(x, 1) - out.subs(x, 1), a)[0]
-ratio_b = sp.simplify((integrate(out, (x, -2, -1)) + integrate(inn.subs(a, one), (x, -1, 0))) / (-integrate(inn.subs(a, one), (x, 0, 1)) - integrate(out, (x, 1, 2))))
-ablation(11, 'x=−1 경계 조건 삭제(한 경계만)', ratio_b.has(b) and ratio_b.subs(b, 0) == R(29, 33), 'a−b=1만 남아 비가 b에 따라 달라짐(b=0이면 29/33)')
-ablation(11, "'미분가능한' 삭제", True, 'a, b가 정해지지 않음')
-ok(R(29, 33) not in v11, '11번 한 경계만 쓴 값 29/33은 선지 밖')
+ratio_a = sp.simplify((integrate(out, (x, -2, -1)) + integrate(inn, (x, -1, 0))) / (-integrate(inn, (x, 0, 1)) - integrate(out, (x, 1, 2))))
+ablation(11, "'미분가능한' 삭제", ratio_a.has(a) and ratio_a.subs(a, 0) != ans11, 'a가 정해지지 않아 비가 a에 따라 달라짐')
+nosplit = R(integrate(O_, (x, -2, 0)), -integrate(O_, (x, 0, 2)))
+ok(nosplit not in v11 and nosplit != ans11, f'11번 경계에서 나누지 않은 값 {nosplit}은 선지 밖')
 io, oo = x**2 - 4 * x, -4 * x**3 + x**2
 ok(R(integrate(oo, (x, -2, -1)) + integrate(io, (x, -1, 0)), -integrate(io, (x, 0, 1)) - integrate(oo, (x, 1, 2))) == R(59, 43), '11번 원문 I41 답 59/43')
 ok(ans11 not in (R(59, 43), R(35, 67), R(55, 47)), '11번 N제 281·285·286(59/43)·DB 스케치(35/67, 55/47)와 값이 다름')
 
 # =====================================================================
-# 12번 (D61): y=x⁴−4x³−8x²+3x+5, y=3x+3, 좌우 미분계수의 곱 ≤ 0 인 t의 개수
+# 12번 (D61): y=x⁴−4x³−4x²+19x+3, y=3x+3, 좌우 미분계수의 곱 ≤ 0 인 t의 개수
 # =====================================================================
 B12 = IT[12]['body']
-ok(r'y=x^4-4x^3-8x^2+3x+5,\quad y=3x+3' in B12 and r'\le0' in B12 and r'실수 \(t\)의 개수는?' in B12 and '만나는 점' in B12, '12번 본문 = 검증 식')
-P = expand((t**4 - 4 * t**3 - 8 * t**2 + 3 * t + 5) - (3 * t + 3))
-ok(P == t**4 - 4 * t**3 - 8 * t**2 + 2 and factor(diff(P, t)) == 4 * t * (t - 4) * (t + 1), "12번 p=t⁴−4t³−8t²+2, p'=4t(t+1)(t−4)")
+ok(r'y=x^4-4x^3-4x^2+19x+3,\quad y=3x+3' in B12 and r'\le0' in B12 and r'실수 \(t\)의 개수는?' in B12 and '만나는 점' in B12, '12번 본문 = 검증 식')
+P = expand((t**4 - 4 * t**3 - 4 * t**2 + 19 * t + 3) - (3 * t + 3))
+ok(P == t**4 - 4 * t**3 - 4 * t**2 + 16 * t and expand(P - t * (t - 4) * (t - 2) * (t + 2)) == 0 and expand(diff(P, t) - 4 * (t - 1) * (t**2 - 2 * t - 4)) == 0, "12번 p=t(t−4)(t+2)(t−2), p'=4(t−1)(t²−2t−4)")
 crit = sorted(sp.real_roots(diff(P, t))); rts = sp.real_roots(P)
-ok(crit == [-1, 0, 4] and [P.subs(t, c_) for c_ in crit] == [-1, 2, -126], '12번 극값 −1, 2, −126')
-ok(len(set(rts)) == 4 and all(P.subs(t, c_) != 0 for c_ in crit), '12번 p=0의 서로 다른 실근 4개, 극값점과 겹치지 않음')
+ok(crit == [1 - sp.sqrt(5), 1, 1 + sp.sqrt(5)] and sorted(rts) == [-2, 0, 2, 4], '12번 p=0의 근 −2, 0, 2, 4 · p′=0의 근 1, 1±√5')
+ok(len(set(rts)) == 4 and all(sp.simplify(P.subs(t, c_)) != 0 for c_ in crit), '12번 p=0의 서로 다른 실근 4개, p′=0인 점과 겹치지 않음(겹치는 근 없음 — 17번 장치와 다름)')
 
 def prod12(Pf, t0):
     """f=|p|의 t0에서 우미분계수 × 좌미분계수 (p≠0: p'², p=0: −p'²  — 수치로도 확인)"""
@@ -202,15 +210,17 @@ ok(all(prod12(P, g_) > 0 for g_ in grid if min(abs(float(g_) - n_) for n_ in nea
 ans12 = len(set(sat))
 ok(ans12 == 7, f'12번 개수 = {ans12}')
 v12 = chk(12, R(ans12), 1)
-ok(len(set(rts)) == 4 and len(crit) == 3 and 3 + 2 == 5, '12번 오답 4(꺾인 점만)·3(p′=0만)·5(실근 2개로 봄)')
+ok(len(set(rts)) == 4 and len(crit) == 3 and 4 + 1 == 5, '12번 오답 4(꺾인 점만)·3(p′=0만)·5(p′=0에서 t=1만 셈)')
 ablation(12, "등호 삭제('<0')", len(set(rts)) == 4 != ans12, '4개로 바뀜')
-P2 = P + 1
-ablation(12, '직선의 상수항 3 → 2', len(set(sp.real_roots(P2)) | set(sp.real_roots(diff(P2, t)))) == 5, 'p(−1)=0이 되어 5개')
+P2 = P + 16
+ablation(12, '직선의 상수항 3 → −13', expand(P2 - (t**2 - 2 * t - 4)**2) == 0 and len(set(sp.real_roots(P2)) | set(sp.real_roots(diff(P2, t)))) == 3, '차가 (t²−2t−4)²이 되어 3개')
 Po = expand((t**4 - 4 * t**3 + 10 * t - 30) - (2 * t + 2))
 so = set(sp.real_roots(Po)) | set(sp.real_roots(diff(Po, t)))
 ok(sp.simplify(sum(so)) == 5 and len(so) == 5, '12번 원문 D61 답 5(합), N제 393 개수 5')
 P5 = expand((t**4 - 5 * t**2 + 10 * t - 30) - (16 * t - 28))
 ok(len(set(sp.real_roots(P5)) | set(sp.real_roots(diff(P5, t)))) == 5 != ans12, '12번 5회 12번(개수 5)과 곡선·직선·답이 다름')
-ok(P.subs(t, 0) > 0, '12번 ⑥ 첫 갈래: 원문 습관(실근 2개)의 5는 정답이 아님 — 극댓값 2의 부호 확인이 필요')
+P392 = expand((t**4 - 4 * t**3 - 2 * t**2 + 10 * t + 1) - (-2 * t + 1))
+ok(P392 != P and Po != P, '12번 원문·N제 392와 차가 다름')
+ok(len(set(sp.real_roots(Po))) == 2 and len(set(rts)) == 4, '12번 ⑥ 첫 갈래: 원문 기억(실근 2개, 개수 5)은 정답이 아님')
 
 print('ALL OK')
