@@ -49,8 +49,16 @@ Aa = sp.integrate(f, (x, 0, a)); Ba = sp.integrate(f, (x, 3 - a, 3))
 assert sp.expand(Aa - Ba) == 0                                  # 축 x=3/2 대칭
 assert sp.expand(Aa - R(2, 3) * a**2 * (2 * a - 9)) == 0
 ap = sp.Symbol('a', positive=True)
-sol = sp.solve_univariate_inequality(sp.Abs(Aa.subs(a, ap)) <= Ba.subs(a, ap), ap, relational=False)
-sol = sol.intersect(sp.Interval.open(3, sp.oo))
+def rng(ff, c):
+    """a>c 에서 |∫_0^a ff| ≤ ∫_{c-a}^c ff 인 a의 집합: 우변=좌변 속(대칭)이므로 ∫_0^a ff ≥ 0, 표본으로 절댓값 부등식을 직접 확인"""
+    A_ = sp.integrate(ff, (x, 0, a)); B_ = sp.integrate(ff, (x, c - a, c))
+    assert sp.expand(A_ - B_) == 0
+    S_ = sp.solve_univariate_inequality(A_ >= 0, a, relational=False).intersect(sp.Interval.open(c, sp.oo))
+    for n in range(1, 120):
+        av = c + R(n, 8)
+        assert bool(abs(A_.subs(a, av)) <= B_.subs(a, av)) == (av in S_), av
+    return S_
+sol = rng(f, 3)
 assert sol == sp.Interval(R(9, 2), sp.oo), sol
 A2 = sol.inf; assert A2 == R(9, 2)
 fa = f.subs(x, a); assert sp.solve(sp.diff(fa, a), a) == [R(3, 2)] and sp.diff(fa, a).subs(a, R(9, 2)) > 0   # a≥9/2에서 증가
@@ -64,8 +72,7 @@ bo, cho, anso, _ = F.I['I37']
 assert anso == '②' and cho[1] == '-3' and r'\int_{1-a}^1 f(x)\,dx' in bo and r'절댓값이 \(4\)' in bo
 Co = candidates(4, 1, 1, -1, [R(5, 4), 2, 5]); assert Co == {(-1, sp.Integer(1))}, Co
 fo = -4 * x * (x - 1)
-Ao = sp.integrate(fo, (x, 0, ap)); Bo = sp.integrate(fo, (x, 1 - ap, 1))
-so = sp.solve_univariate_inequality(sp.Abs(Ao) <= Bo, ap, relational=False).intersect(sp.Interval.open(1, sp.oo))
+so = rng(fo, 1)
 assert so == sp.Interval.Lopen(1, R(3, 2)) and fo.subs(x, R(3, 2)) == -3
 print('I37 원문 OK: f=-4x(x-1), 1<a≤3/2, f(3/2)=-3 (②)')
 
@@ -101,12 +108,10 @@ print('오답 경로 OK: (1) 8, -2 · (2) 3, 9 · (3) 0, 27/4, -27')
 
 # ---- 오개념 경로가 정답으로 가지 않는지
 fm = -f
-Am = sp.integrate(fm, (x, 0, ap)); Bm = sp.integrate(fm, (x, 3 - ap, 3))
-sm = sp.solve_univariate_inequality(sp.Abs(Am) <= Bm, ap, relational=False).intersect(sp.Interval.open(3, sp.oo))
+sm = rng(fm, 3)
 assert sm == sp.Interval.Lopen(3, R(9, 2)) and fm.subs(x, 1) != A1
 print('오개념 ① (가) 부호 반대: (1) 8, a의 범위 3<a≤9/2 → (2) 최솟값 없음(스스로 걸림)')
-s_ = sp.solve_univariate_inequality(Aa.subs(a, ap) <= Ba.subs(a, ap), ap, relational=False)
-assert sp.Interval.open(3, sp.oo).is_subset(s_)
+assert sp.expand(Aa - Ba) == 0      # A ≤ B 는 항상 등호로 성립
 print('오개념 ② (나)의 절댓값을 뺌: 항상 성립 → 범위가 나오지 않음')
 assert sp.expand(sp.integrate(sp.expand(f), (x, 3 - a, 3)) - (R(4, 3) * a**3 - 6 * a**2)) == 0
 print('다른 풀이 OK: 우변 직접 적분 = 4a^3/3 - 6a^2')

@@ -6,18 +6,18 @@ os.environ.setdefault('FIGKIT_FONTS', '/home/user/Finale/output/build/기말/fon
 sys.path.insert(0, '/home/user/Finale/output/build/기말/지침'); import figkit as K
 HERE = os.path.dirname(os.path.abspath(__file__))
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'parts', 'fig_10.svg')
-F = lambda x: 3 * (x - 3)**2
-G = lambda x: -6 * x + 19
-a, b = 2 - 2 / 3**0.5, 2 + 2 / 3**0.5
-fig, ax = K.new((-0.9, 6.2), (-5.0, 34.0), size=(2.0, 2.0), dx=0.1, dy=0.1)
+F = lambda x: 3 * (x - 5)**2
+G = lambda x: -6 * x + 43
+a, b = 4 - 4 / 3**0.5, 4 + 4 / 3**0.5
+fig, ax = K.new((-1.3, 9.8), (-12.0, 92.0), size=(2.0, 2.0), dx=0.1, dy=0.1)
 K.shade(ax, F, 0, a, G)
 K.shade(ax, G, a, b, F)
-K.curve(ax, F, -0.1, 6.0)
-K.curve(ax, G, -0.6, 3.9)
-K.sub(ax, 0.27, 20.6, 'S', '1', size=8)
-K.sub(ax, 2.0, 5.2, 'S', '2', size=9)
-K.label(ax, 5.75, 28.5, 'y=f(x)', 'right', 'bottom', size=9)
-K.label(ax, -0.7, 22.6, 'y=g(x)', 'right', 'center', size=9)
+K.curve(ax, F, -0.2, 9.3)
+K.curve(ax, G, -0.9, 8.2)
+K.sub(ax, 0.5, 51.0, 'S', '1', size=8)
+K.sub(ax, 4.0, 11.5, 'S', '2', size=9)
+K.label(ax, 9.0, 58.0, 'y=f(x)', 'center', 'bottom', size=9)
+K.label(ax, 7.9, -8.5, 'y=g(x)', 'right', 'top', size=9)
 K.save(fig, out)
 if len(sys.argv) <= 1:
     shutil.copyfile(out, os.path.join(HERE, '..', 'fig_10.svg'))

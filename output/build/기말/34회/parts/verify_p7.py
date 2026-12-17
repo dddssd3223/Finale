@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 # 34회 서답형1 검증 · author='claude'
-# 두 답 · 유일성 · 원문 I26 직접 풀이 · 조건 빼 보기 · 오답 경로 · 형식 · N제·다른 회차 대조
+# 두 답 · 유일성(차수 일반) · 원문 I3 직접 풀이 · 조건 빼 보기 · 오답 경로 · 형식 · N제·다른 회차 대조
 # 실행: 34회 폴더에서 python3 parts/verify_p7.py
 import sympy as sp, os, sys, re, glob
-x, a, b = sp.symbols('x a b', real=True)
+x = sp.Symbol('x', real=True)
+R = sp.Rational
 HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {}; exec(open(os.path.join(HERE, 'p7.py')).read(), ns)
 S1 = ns['SITEMS']['S1']; assert set(ns['SITEMS']) == {'S1'}
@@ -11,86 +12,85 @@ sys.path.insert(0, '/home/user/Finale/output/build/부교재_기말')
 import items_final as F
 
 bd = S1['body']; subs = [q_ for q_, _ in S1['subs']]; txt = bd + ''.join(subs)
-assert r"\(f(x)=x^2+ax+b\)" in bd and r"\int_{-3}^3 xf(x)\,dx=\int_{-3}^3 f(x)\,dx=72" in bd
-assert r"\(a\)의 값" in subs[0] and r"\(f(2)\)의 값" in subs[1]
+assert r"다항함수 \(f(x)\)의 한 부정적분 \(F(x)\)가 모든 실수 \(x\)에 대하여" in bd and r"\[F(x)=f(x)+3x^3-10x^2\]" in bd
+assert r"함수 \(f(x)\)를 구하시오" in subs[0] and r"\(f(x)=5x^2\)을 만족시키는 양수 \(x\)의 값" in subs[1]
 assert [p for _, p in S1['subs']] == ['5점, 풀이 과정을 쓰시오.'] * 2
 
-def solve_item(L, V, pt):
-    f = x**2 + a * x + b
-    e1 = sp.integrate(sp.expand(x * f), (x, -L, L)) - V
-    e2 = sp.integrate(f, (x, -L, L)) - V
-    sol = sp.solve([e1, e2], [a, b], dict=True)
-    assert len(sol) == 1                       # 일차 연립이라 해가 하나
-    return sol[0][a], sol[0][b], f.subs(sol[0]).subs(x, pt), e1, e2
-A, B, V2, e1, e2 = solve_item(3, 72, 2)
-assert (A, B, V2) == (4, 9, 21)
-assert sp.expand(e1 - (18 * a - 72)) == 0 and sp.expand(e2 - (18 + 6 * b - 72)) == 0
-assert r'\(4\)' in S1['ans'][0] and r'\(21\)' in S1['ans'][1] and A != V2          # A9
-print('S1 OK: a=4, b=9, (1) 4, (2) f(2)=21 — 해가 하나')
+def solve_f(P, deg=6):
+    """F=f+P, F'=f 를 만족시키는 다항함수 f(차수 deg까지 일반 계수) 전부"""
+    c = sp.symbols('c0:%d' % (deg + 1))
+    f = sum(c[k] * x**k for k in range(deg + 1))
+    eq = sp.Poly(sp.expand(f - sp.diff(f, x) - sp.diff(P, x)), x).all_coeffs()
+    sol = sp.solve(eq, c, dict=True)
+    assert len(sol) == 1 and len(sol[0]) == deg + 1          # 모든 계수가 정해짐
+    return sp.expand(f.subs(sol[0]))
+f = solve_f(3 * x**3 - 10 * x**2)
+assert f == 9 * x**2 - 2 * x - 2
+Fx = f + 3 * x**3 - 10 * x**2; assert sp.expand(sp.diff(Fx, x) - f) == 0
+rts = sp.solve(sp.Eq(f, 5 * x**2), x); assert set(rts) == {1, R(-1, 2)}
+pos = [v for v in rts if v > 0]; assert pos == [1]
+assert r'9x^2-2x-2' in S1['ans'][0] and r'\(1\)' in S1['ans'][1]
+print('S1 OK: 6차까지 일반 계수에서 f=9x^2-2x-2 하나, f=5x^2의 해 -1/2, 1 → 양수 1')
 
-# ---- 원문 I26 직접 풀이: 11
-bo, cho, anso, _ = F.I['I26']
-assert anso == '11' and cho is None and r'\int_{-3}^3 xf(x)\,dx=\int_{-3}^3 f(x)\,dx=36' in bo and r'\(f(2)\)' in bo
-assert solve_item(3, 36, 2)[:3] == (2, 3, 11)
-print('I26 원문 OK: a=2, b=3, f(2)=11')
-# 원문 형태 유지: 값 36 → 72 한 곳만 다름
+# ---- 원문 I3 직접 풀이: 2 (①)
+bo, cho, anso, _ = F.I['I3']
+assert anso == '①' and cho[0] == '2' and r'F(x)=f(x)+2x^3-7x^2' in bo and r'f(x)=5x^2' in bo
+fo = solve_f(2 * x**3 - 7 * x**2); assert fo == 6 * x**2 - 2 * x - 2
+ro = sp.solve(sp.Eq(fo, 5 * x**2), x); assert len(ro) == 2 and sp.simplify(sum(ro)) == 2
+print('I3 원문 OK: f=6x^2-2x-2, 근의 합 2 (①)')
 norm = lambda s: re.sub(r'\s+', '', s)
-assert norm(bd).replace('=72', '=36').replace('다음물음에답하시오.', r'\(f(2)\)의값을구하시오.') == norm(bo)
-print('원문 형태 OK: 발문·식·단서 그대로, 값 36 → 72')
+assert norm(bd).replace('3x^3-10x^2', '2x^3-7x^2').replace('다음물음에답하시오.', '') == norm(bo).replace(r'방정식\(f(x)=5x^2\)의모든실근의합은?', '')
+print('원문 형태 OK: 발문·식 꼴 그대로, 계수만 2x^3-7x^2 → 3x^3-10x^2')
 
 # ---- 답과 본문 수
 BODY = {sp.Integer(v) for v in re.findall(r'\d+', re.sub(r'&[lg]t;|<[^>]+>|\^\d', '', txt))}
 print('본문 수(지수 제외):', sorted(BODY))
-assert BODY == {2, 3, 72}, BODY
-assert not ({A, V2} & BODY)
+assert BODY == {3, 5, 10}, BODY
+assert 1 not in BODY
 
 # ---- 조건 빼 보기
 def abl(cn, m_): print(f'ABLATION S1 {cn}: {m_}')
-s_ = sp.solve(e2, [a, b], dict=True); assert s_ == [{b: 9}]
-abl("'∫xf=72'", '필요(없으면 a가 정해지지 않아 (1)·(2) 모두 미정)')
-s_ = sp.solve(e1, [a, b], dict=True); assert s_ == [{a: 4}]
-abl("'∫f=72'", '필요(없으면 b가 정해지지 않아 f(2)=12+b 미정)')
+g_ = solve_f(-10 * x**2); assert g_ == -20 * x - 20
+abl("'3x^3'", f'필요(없으면 f={g_}로 달라짐)')
+g_ = solve_f(3 * x**3); assert g_ == 9 * x**2 + 18 * x + 18 and not [v for v in sp.solve(sp.Eq(g_, 5 * x**2), x) if v > 0]
+abl("'-10x^2'", f'필요(없으면 f={g_}, (2)의 양수인 값이 없음)')
+assert len(rts) == 2
+abl("'양수'", '필요(없으면 값이 -1/2, 1 둘)')
 
 # ---- 오답 경로
 W = S1['wrong']
-w1 = sp.solve(9 * a - 72, a)[0]; assert w1 == 8 and r'\(8\)' in W
-w1b = sp.solve(6 * a - 72, a)[0]; assert w1b == 12 and r'\(12\)' in W
-assert r'\(9\)' in W                                                   # b에서 멈춤
-bb = sp.solve(6 * b - 72, b)[0]; assert bb == 12 and 4 + 8 + bb == 24 and r'f(2)=24' in W
-bb = sp.solve(9 + 3 * b - 72, b)[0]; assert bb == 21 and 4 + 8 + bb == 33 and r'f(2)=33' in W
-assert r'\(11\)' in W
-assert len({4, 21, 8, 12, 9, 24, 33, 11}) == 8
-print('오답 경로 OK: (1) 8, 12 · (2) 9, 24, 33, 11')
+assert r'9x^2-20x\)' in W and r'9x^2-20x-20' in W
+assert sorted(sp.solve(sp.Eq(9 * x**2 - 20 * x, 5 * x**2), x)) == [0, 5] and r'\(5\)' in W
+assert max(sp.solve(f, x)) == (1 + sp.sqrt(19)) / 9 and r'\dfrac{1+\sqrt{19}}{9}' in W
+print('오답 경로 OK')
 
 # ---- 형식
 for k in ('body', 'subs', 'ans', 'rubric', 'sol', 'fast', 'wrong', 'note', 'key', 'src', 'var', 'level', 'vtype', 'effect', 'bunseok', 'precedent', 'db_ref', 'ops'):
     assert k in S1, k
-assert S1['key'] == 'I26' and S1['bunseok'] is False and S1['db_ref'] == 'I26 후보_순위 1'
+assert S1['key'] == 'I3' and S1['bunseok'] is False
 assert '<br>' not in txt and '<div' not in txt and '이러한' not in txt and '이와 같은' not in txt
-for wd in ('넓이', '접선', '실근', '만나', '교점', '절댓값', '주기', '수직선', '극', '부등식', '오직'):
+for wd in ('넓이', '접선', '실근', '만나', '교점', '절댓값', '주기', '수직선', '극', '부등식', '오직', '합'):
     assert wd not in txt, wd
 print('형식 OK')
 
-# ---- 인쇄 N제·다른 회차 대조: 값 72, a=4, b=9 계열이 없는지
+# ---- 인쇄 N제·다른 회차 대조
 nz = ''
 for fn in glob.glob('/home/user/Finale/output/N제/미적분1_기말_N제_0*.md'):
     s = open(fn).read()
-    for m in re.finditer(r'^## I26.*?(?=^## )', s, re.S | re.M): nz += m.group(0)
-n72 = [m for m in re.findall(r'xf\(x\)\\,dx=\\int_\{-3\}\^3 f\(x\)\\,dx=(\d+)', nz)]
-assert n72 and set(n72) == {'36'}, n72
-print('N제 I26 절 대조 OK: 같은 꼴 조건의 값은', sorted(set(n72)), '뿐')
+    for m in re.finditer(r'^## I3[ \n].*?(?=^## )', s, re.S | re.M): nz += m.group(0)
+assert nz and '3x^3-10x^2' not in nz and '9x^2-2x-2' not in nz
+print('N제 I3 절 대조 OK: 3x^3-10x^2, 9x^2-2x-2 없음')
 hits = []
 for fn in glob.glob(os.path.join(HERE, '..', '..', '*', 'parts', 'p*.py')):
-    if os.path.abspath(fn).startswith(os.path.abspath(os.path.join(HERE, '..'))) or 'verify' in fn: continue
+    if os.path.abspath(fn).startswith(os.path.abspath(os.path.join(HERE, '..'))) or 'verify' in os.path.basename(fn): continue
     s = open(fn).read()
-    for m in re.finditer(r'xf\(x\)\\,dx=\\int_\{-3\}\^\{?3\}? f\(x\)\\,dx=(\d+)', s): hits.append((os.path.relpath(fn, HERE), m.group(1)))
-print('다른 회차의 같은 꼴 조건:', sorted(set(hits)))
-assert all(v != '72' for _, v in hits)
+    if 'f(x)+3x^3-10x^2' in s or 'f(x)=9x^2-2x-2' in s: hits.append(os.path.relpath(fn, HERE))
+print('다른 회차의 같은 수치:', hits); assert not hits
 
-# ---- 같은 회차 다른 parts와 겹침(있는 파일만): 대칭 구간에서 xf(x)·f(x) 정적분으로 계수 정하기
+# ---- 같은 회차 다른 parts와 겹침(있는 파일만)
 for fn in sorted(glob.glob(os.path.join(HERE, 'p*.py'))):
     bn = os.path.basename(fn)
-    if bn in ('p7.py',) or bn.startswith('verify'): continue
+    if bn == 'p7.py' or bn.startswith('verify'): continue
     s = open(fn).read()
-    print(f'겹침 대조 {bn}: xf(x) 적분 {"있음" if "xf(x)" in s else "없음"}, 대칭 구간 {"있음" if re.search(r"int_\{-(\w+)\}\^\{?\1", s) else "없음"}')
+    print(f'겹침 대조 {bn}: 부정적분 낱말 {"있음" if "부정적분" in s else "없음"}, F(x)=f(x)+ 꼴 {"있음" if "F(x)=f(x)" in s else "없음"}')
 print('ALL OK')
