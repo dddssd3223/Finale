@@ -9,7 +9,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p1.py'), enc
     exec(fh.read(), ns)
 IT = ns['ITEMS']
 WANT = {1: 3, 2: 5, 3: 2, 4: 1}            # 분담표 ③ ⑤ ② ①
-KEY = {1: ('I18', 'I18 후보_순위 1'), 2: ('D11', 'D11 후보_순위 1'), 3: ('I4', 'I4 후보_순위 2'), 4: ('M48', '자체 (가장 가까운 M48)')}
+KEY = {1: ('I18', 'I18 후보_순위 1'), 2: ('D11', 'D11 후보_순위 1'), 3: ('I49', 'I49 후보_순위 1'), 4: ('M48', '자체 (가장 가까운 M48)')}
 assert sorted(IT) == [1, 2, 3, 4]
 for no, it in IT.items():
     assert (it['key'], it['db_ref']) == KEY[no], no
@@ -29,11 +29,11 @@ for no, it in IT.items():
         assert it[f]
     assert len(it['wrongs']) >= 1 and all(w in it['choices'] for w in it['wrongs'])
     assert len(set(it['choices'])) == 5
-# 소재 글자(본문): 정적분 1번, 증가 2번, 부정적분 3번, 수직선 운동 4번 — 이웃끼리 겹치지 않음
+# 소재 글자(본문): 정적분 1번, 증가 2번, 도함수에서 함수 구하기 3번, 수직선 운동 4번 — 이웃끼리 겹치지 않음
 full = {n: IT[n]['body'] for n in IT}
 assert [n for n in IT if '\\int' in full[n]] == [1]
 assert [n for n in IT if '증가' in full[n]] == [2]
-assert [n for n in IT if '부정적분' in full[n]] == [3]
+assert [n for n in IT if "f'(x)" in full[n]] == [3]
 assert [n for n in IT if '수직선' in full[n] or '속도' in full[n]] == [4]
 
 def body_nums(no):
@@ -56,11 +56,10 @@ o1 = integrate(x**2 - x, (x, 0, 1)) + integrate(x + 1, (x, 1, 0)) + integrate(x*
 do = sp.discriminant(diff(x**3 + a*x**2 + (2*a + Rational(7, 3))*x - 5, x), x)
 so = sp.solve_univariate_inequality(do <= 0, a, relational=False); assert (so.start, so.end) == (-1, 7)                      # D11 = 9개
 assert len([n for n in range(-20, 21) if n in so]) == 9
-fo = 4*x**3 - 2*x + C                                                                                                         # I4: f'=12x^2-2
-Co = solve((x*fo - 3*x**4 + x**2).subs(x, 1) - 5, C)[0]; assert fo.subs({C: Co, x: -1}) == 3                                   # I4 = 3
+fo = integrate(6*x**2 + 5, x) + 3; assert fo.subs(x, 1) == 10                                                                 # I49 = 10
 p1o, p2o = t**3 - 2*t**2 + 3*t, t**2 + 12*t
 to = [r for r in solve(diff(p1o - p2o, t), t) if r >= 0]; assert to == [3] and abs((p1o - p2o).subs(t, 3)) == 27              # M48 = 27
-print('원문 풀이 OK (I18=-3, D11=9, I4=3, M48=27)')
+print('원문 풀이 OK (I18=-3, D11=9, I49=10, M48=27)')
 
 # ===== 1번 =====
 assert all(s in IT[1]['body'] for s in (r'\int_0^1 (x^2-3x)', r'\int_1^0 (x-1)', r'\int_1^3 (x^2-4x+1)'))
@@ -86,21 +85,14 @@ print('ABLATION 2 실수 전체의 집합에서 증가: 필요(빼면 a가 정�
 print('ABLATION 2 정수: 필요(빼면 개수가 정해지지 않음)')
 
 # ===== 3번 =====
-assert 'xf(x)-3x^4+3x^2' in IT[3]['body'] and 'F(1)=1' in IT[3]['body'] and 'f(-1)' in IT[3]['body']
-P3 = -3*x**4 + 3*x**2
-fp = sp.cancel(-diff(P3, x)/x); assert fp == 12*x**2 - 6                                              # f = f + x f' + P'  →  f' = -P'/x
-f3 = integrate(fp, x) + C
-F3 = x*f3 + P3; assert sp.expand(diff(F3, x) - f3) == 0                                               # 모든 C에 대해 F'=f
-assert P3.subs(x, 1) == 0                                                                             # F(1)=f(1)
-sC = solve(F3.subs(x, 1) - 1, C); assert sC == [3]
-val3 = f3.subs({C: 3, x: -1}); assert val3 == 5
-# 다항함수 f의 유일성: 일반 5차 이하로 전수
-cs = symbols('c0:6'); fg = sum(c_*x**i for i, c_ in enumerate(cs)); Fg = x*fg + P3
-sol_g = solve(sp.Poly(sp.expand(diff(Fg, x) - fg), x).all_coeffs() + [Fg.subs(x, 1) - 1], cs, dict=True)
-assert len(sol_g) == 1 and sp.expand(fg.subs(sol_g[0]) - f3.subs(C, 3)) == 0
-chk(3, val3, [sC[0]], 2)
-print('ABLATION 3 F(1)=1: 필요(빼면 적분상수가 정해지지 않음)')
-print('ABLATION 3 항등식: 필요(빼면 f를 알 수 없음)')
+assert "f'(x)=6x^2+3" in IT[3]['body'] and 'f(0)=4' in IT[3]['body'] and 'f(1)' in IT[3]['body']
+f3 = integrate(6*x**2 + 3, x) + C
+sC = solve(f3.subs(x, 0) - 4, C); assert sC == [4]                                                    # 적분상수는 하나로 정해짐
+val3 = f3.subs({C: 4, x: 1}); assert val3 == 9
+w3 = (3*x**3 + 3*x + 4).subs(x, 1); assert w3 == 10                                                   # 6x^2 → 3x^3으로 계산
+chk(3, val3, [w3], 1)
+print('ABLATION 3 f(0)=4: 필요(빼면 적분상수가 정해지지 않음)')
+print("ABLATION 3 f'(x)=6x^2+3: 필요(빼면 f를 알 수 없음)")
 
 # ===== 4번 =====
 assert 'x_1=t^3-t^2+3t' in IT[4]['body'] and 'x_2=t^2+7t' in IT[4]['body']
@@ -121,13 +113,13 @@ if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
     def sec(k_):
         return ''.join(m.group(0) for m in re.finditer(r'^## ' + k_ + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
-    for k_, s in (('I18', r'x^2-4x+1'), ('D11', r'(2a+9)x'), ('I4', r'3x^4+3x^2'), ('M48', r't^3-t^2+3t')):
+    for k_, s in (('I18', r'x^2-4x+1'), ('D11', r'(2a+9)x'), ('I49', r'6x^2+3\)'), ('M48', r't^3-t^2+3t')):
         assert sec(k_) and s not in sec(k_), (k_, s)
-    print('N제 대조 OK(같은 키 절에 x^2-4x+1·(2a+9)x·-3x^4+3x^2·t^3-t^2+3t 없음)')
+    print('N제 대조 OK(같은 키 절에 x^2-4x+1·(2a+9)x·6x^2+3·t^3-t^2+3t 없음)')
 PD = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import glob as _g
 prev = ''.join(open(f_, encoding='utf-8').read() for f_ in _g.glob(os.path.join(PD, '*회', 'parts', '*.py')) if os.sep + '33회' + os.sep not in f_)
-for s in (r'(x^2-4x+1)\,dx', r'ax^2+(2a+9)x', r'3x^4+3x^2', r't^3-t^2+3t'):
+for s in (r'(x^2-4x+1)\,dx', r'ax^2+(2a+9)x', r"f'(x)=6x^2+3\)", r't^3-t^2+3t'):
     assert s not in prev, s
 print('앞 회차 대조 OK')
 print('ALL OK')
