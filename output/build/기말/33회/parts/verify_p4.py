@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# p4.py (33회 13·14·15·16번) 검증: 계산 정답 = 지정 선지 · 전수 유일성 · 선지 등차·서로 다름 · wrongs 실재 · 원문 정답 · 조건 빼 보기
+# p4.py (33회 13·14·15·16번, 14=M1·15=D9) 검증: 계산 정답 = 지정 선지 · 전수 유일성 · 선지 등차·서로 다름 · wrongs 실재 · 원문 정답 · 조건 빼 보기
 import os, re
 from fractions import Fraction as Fr
 import sympy as sp
@@ -9,8 +9,8 @@ x, t, a, b, C = symbols('x t a b C', real=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {}; exec(open(os.path.join(HERE, 'p4.py')).read(), ns)
 IT = ns['ITEMS']
-WANT = {13: 2, 14: 4, 15: 1, 16: 3}
-KEYS = {13: 'J45', 14: 'D9', 15: 'M1', 16: 'I59'}   # 15번은 원문 교체(I62 → I68 → M1, 진행자 결정)
+WANT = {13: 2, 14: 1, 15: 4, 16: 3}
+KEYS = {13: 'J45', 14: 'M1', 15: 'D9', 16: 'I59'}   # 14번은 원문 교체(I62 → I68 → M1), 14 ↔ 15 자리 맞바꿈(진행자 결정)
 
 def ok(cond, msg):
     print(('OK   ' if cond else 'FAIL ') + msg)
@@ -48,7 +48,7 @@ for n_, it in IT.items():
     ok(all(re.fullmatch(r'OP(0[1-9]|[1-4]\d|5[0-5])', o) for o in it['ops']), f'{n_}번 ops가 OP01–OP55 안')
     ok(len(it['wrongs']) >= 2 and all(w in it['choices'] and it['choices'].index(w) != it['ans'] - 1 for w in it['wrongs']), f'{n_}번 wrongs {it["wrongs"]} 2개 이상, 선지에 있고 정답과 다름')
     t_ = text(it)
-    ok(('bogi' in it) == (n_ == 15), f'{n_}번 보기형 여부(15번만)')
+    ok(('bogi' in it) == (n_ == 14), f'{n_}번 보기형 여부(14번만)')
     for f_ in ('body', 'sol', 'fast', 'wrong', 'var'):
         ok('이러한' not in it[f_] and '이와 같은' not in it[f_], f'{n_}번 {f_} 금지 어구 없음')
     ok('오직 하나' not in t_ and '부등식' not in t_ and '값의 합' not in t_, f'{n_}번 본문에 오직 하나·부등식·값의 합 글자 없음')
@@ -124,14 +124,62 @@ ablation(13, '(다)', len(z) >= 1 and sp.simplify(area_alt - 10) != 0, f'(0,4) �
 so = solve([sp.Eq(B, 3), sp.Eq(-(A + B), 5)], [A, B]); ok(2 * (abs(so[A]) + abs(so[B])) == 22, '13번 원문 정답 22(⑤)')
 
 # =====================================================================
-# 14번 (D9): x<0: −x³/3−ax²−bx, x≥0: x³/3−bx²+ax, (−∞,−2] 감소·[−2,∞) 증가 → b의 M−m
+# 14번 (M1): g=2 (x<0), f (x≥0), 미분가능, 최솟값<2 → ㄱ g(2)<10, ㄴ g(1)<2, ㄷ 최솟값 −2일 때 g(1)=−2
 # =====================================================================
-ok(r"-\dfrac13x^3-ax^2-bx & (x&lt;0)" in IT[14]['body'] and r"\dfrac13x^3-bx^2+ax & (x\ge0)" in IT[14]['body'] and r"(-\infty,\,-2]" in IT[14]['body'] and r"[-2,\,\infty)" in IT[14]['body'] and r"\(b\)의 최댓값을 \(M\)" in IT[14]['body'], '14번 본문 식')
+b15 = IT[14]['bogi']
+ok(r"2 & (x&lt;0)\\ f(x) & (x\ge0)" in IT[14]['body'] and r"최솟값이 \(2\)보다 작을 때" in IT[14]['body'] and '미분가능' in IT[14]['body']
+   and r"g(2)&lt;10" in b15[0][1] and r"g(1)&lt;2" in b15[1][1] and r"최솟값이 \(-2\)일 때, \(g(1)=-2\)" in b15[2][1], '14번 본문 식')
+ok(IT[14]['choices'] == ['T:ㄱ', 'T:ㄱ, ㄴ', 'T:ㄱ, ㄷ', 'T:ㄴ, ㄷ', 'T:ㄱ, ㄴ, ㄷ'], '14번 선지는 원문 선지 그대로')
+p_, q_, r_, L_ = symbols('p_ q_ r_ L_', real=True)
+fg = L_ * x**3 + p_ * x**2 + q_ * x + r_
+sj = solve([fg.subs(x, 0) - 2, diff(fg, x).subs(x, 0)], [q_, r_])
+ok(sj == {q_: 0, r_: 2}, "14번 미분가능 ⇔ f(0)=2, f′(0)=0")
+f15 = x**3 + a * x**2 + 2
+ok(sp.factor(diff(f15, x)) == x * (3 * x + 2 * a), "14번 f′=x(3x+2a)")
+def gmin(av, lead=1, c0=2, c1=0):
+    """x≥0에서 lead·x³+av·x²+c1·x+c0의 최솟값과 x<0의 값 2 가운데 작은 값(정확값)"""
+    ff = lead * x**3 + av * x**2 + c1 * x + c0
+    cr = [z_ for z_ in sp.solve(diff(ff, x), x) if z_.is_real and z_ > 0]
+    return min([sp.Integer(2), ff.subs(x, 0)] + [ff.subs(x, z_) for z_ in cr])
+AV = [R(n, 4) for n in range(-40, 41)]
+ok(all((gmin(av) < 2) == (av < 0) for av in AV), '14번 전수(a 격자 1/4): 최솟값<2 ⇔ a<0')
+ok(sp.simplify(f15.subs(x, -2 * a / 3) - (4 * a**3 / 27 + 2)) == 0, '14번 a<0일 때 최솟값 4a³/27+2')
+NEG = [av for av in AV if av < 0]
+T1 = all(f15.subs({a: av, x: 2}) < 10 for av in NEG) and expand(f15.subs(x, 2) - (10 + 4 * a)) == 0
+T2 = all(f15.subs({a: av, x: 1}) < 2 for av in NEG)
+cx = f15.subs(a, R(-1, 2)); ok(gmin(R(-1, 2)) == 2 - R(1, 54) and cx.subs(x, 1) == R(5, 2), '14번 ㄴ 반례 a=−1/2: 최솟값 2−1/54<2, g(1)=5/2>2')
+a3 = [z_ for z_ in sp.solve(4 * a**3 / 27 + 2 + 2, a) if z_.is_real]
+ok(a3 == [-3] and gmin(-3) == -2, '14번 ㄷ: 최솟값 −2 ⇔ a=−3 (실수 해 하나)')
+T3 = f15.subs({a: -3, x: 1}) == -2
+ok(f15.subs({a: -3, x: 1}) == 0 and f15.subs({a: -3, x: 2}) == -2, '14번 ㄷ: a=−3이면 g(1)=0, 최솟값은 x=2에서')
+ok((T1, T2, T3) == (True, False, False), '14번 ㄱ 참, ㄴ 거짓, ㄷ 거짓')
+lab = 'T:' + ', '.join(n_ for n_, tv in zip('ㄱㄴㄷ', (T1, T2, T3)) if tv)
+ok(IT[14]['choices'][IT[14]['ans'] - 1] == lab == 'T:ㄱ', '14번 계산 정답 ㄱ = 선지 1번')
+ok(len(set(IT[14]['choices'])) == 5, '14번 선지 서로 다름')
+# 오답 경로: ㄴ을 참으로(ㄱ, ㄴ), ㄷ을 참으로(ㄱ, ㄷ)
+ok(solve(sp.Eq(f15, 2), x) and set(sp.solve(f15 - 2, x)) == {0, -a}, '14번 f(x)=2인 x는 0, −a → f(x)<2는 0<x<−a뿐(ㄴ의 판단 실수 근거)')
+ok(((x**3 - R(3, 2) * x**2 + R(1, 2)).subs(x, 1)) == 0, '14번 원문은 최솟값을 x=1에서 가짐(ㄷ의 원문 습관 근거)')
+for w_ in ('T:ㄱ, ㄴ', 'T:ㄱ, ㄷ'):
+    ok(w_ in IT[14]['choices'] and w_ != lab, f'14번 오답 조합 {w_}이 선지에 있음')
+# 조건 빼 보기
+ablation(14, '최솟값이 2보다 작다', f15.subs({a: 1, x: 2}) >= 10, 'a≥0도 되어(예: a=1, g(2)=14) ㄱ이 거짓 → 옳은 보기가 없음')
+alt = x**3 + 20 * x + 1
+ablation(14, '미분가능', alt.subs(x, 2) >= 10 and alt.subs(x, 0) < 2, 'f(0), f′(0)이 정해지지 않아(예: f=x³+20x+1, 최솟값 1, g(2)=49) ㄱ이 거짓')
+alt2 = 5 * x**3 - x**2 + 2
+ablation(14, '최고차항의 계수 1', gmin(-1, lead=5) < 2 and alt2.subs(x, 2) >= 10, '예: f=5x³−x²+2, 최솟값<2, g(2)=38 → ㄱ이 거짓')
+# 원문: 상수 1/2, ㄱ ㄴ ㄷ 모두 참(⑤)
+fo = x**3 + a * x**2 + R(1, 2); ao = [z_ for z_ in sp.solve(4 * a**3 / 27 + R(1, 2), a) if z_.is_real]
+ok(ao == [R(-3, 2)] and fo.subs({a: R(-3, 2), x: 2}) == R(5, 2) and expand(fo.subs(x, 1) - (R(3, 2) + a)) == 0, '14번 원문 ㄱ·ㄴ·ㄷ 모두 참(⑤)')
+
+# =====================================================================
+# 15번 (D9): x<0: −x³/3−ax²−bx, x≥0: x³/3−bx²+ax, (−∞,−2] 감소·[−2,∞) 증가 → b의 M−m
+# =====================================================================
+ok(r"-\dfrac13x^3-ax^2-bx & (x&lt;0)" in IT[15]['body'] and r"\dfrac13x^3-bx^2+ax & (x\ge0)" in IT[15]['body'] and r"(-\infty,\,-2]" in IT[15]['body'] and r"[-2,\,\infty)" in IT[15]['body'] and r"\(b\)의 최댓값을 \(M\)" in IT[15]['body'], '15번 본문 식')
 fL = -x**3 / 3 - a * x**2 - b * x; fR = x**3 / 3 - b * x**2 + a * x
-ok(fL.subs(x, 0) == fR.subs(x, 0), '14번 x=0에서 연속')
-ok(expand(diff(fL, x) - (-x**2 - 2 * a * x - b)) == 0 and expand(diff(fR, x) - (x**2 - 2 * b * x + a)) == 0, "14번 조각별 도함수")
-ok(solve(diff(fL, x).subs(x, -2), b) == [4 * a - 4], "14번 f′(−2)=0 → b=4a−4")
-ok(expand(diff(fL, x).subs(b, 4 * a - 4) + (x + 2) * (x + 2 * a - 2)) == 0, "14번 왼쪽 조각 f′=−(x+2)(x+2a−2)")
+ok(fL.subs(x, 0) == fR.subs(x, 0), '15번 x=0에서 연속')
+ok(expand(diff(fL, x) - (-x**2 - 2 * a * x - b)) == 0 and expand(diff(fR, x) - (x**2 - 2 * b * x + a)) == 0, "15번 조각별 도함수")
+ok(solve(diff(fL, x).subs(x, -2), b) == [4 * a - 4], "15번 f′(−2)=0 → b=4a−4")
+ok(expand(diff(fL, x).subs(b, 4 * a - 4) + (x + 2) * (x + 2 * a - 2)) == 0, "15번 왼쪽 조각 f′=−(x+2)(x+2a−2)")
 INF = None
 def qmin(A2, B2, C2, lo, hi):
     """이차식 A2x²+B2x+C2의 구간 (lo,hi)(끝은 None=무한) 위 하한. −inf면 None"""
@@ -160,81 +208,33 @@ def ok14(av, bv, p=-2, dec=True, inc_left=True, inc_right=True):
     return True
 GRID_A = [Fr(i, 4) for i in range(-40, 41)]; GRID_B = [Fr(j, 4) for j in range(-100, 41)]
 P14 = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv)]
-ok(all(bv == 4 * av - 4 for av, bv in P14), '14번 전수(격자 1/4): 가능한 (a,b)는 모두 b=4a−4 위')
-ok({av for av, _ in P14} == {av for av in GRID_A if 0 <= av <= 1}, '14번 전수: 가능한 a는 0≤a≤1 전부')
-ok(ok14(0, -4) and ok14(1, 0) and not ok14(Fr(-1, 100), 4 * Fr(-1, 100) - 4) and not ok14(Fr(101, 100), 4 * Fr(101, 100) - 4), '14번 끝값 a=0, 1은 가능, 바로 바깥은 불가')
+ok(all(bv == 4 * av - 4 for av, bv in P14), '15번 전수(격자 1/4): 가능한 (a,b)는 모두 b=4a−4 위')
+ok({av for av, _ in P14} == {av for av in GRID_A if 0 <= av <= 1}, '15번 전수: 가능한 a는 0≤a≤1 전부')
+ok(ok14(0, -4) and ok14(1, 0) and not ok14(Fr(-1, 100), 4 * Fr(-1, 100) - 4) and not ok14(Fr(101, 100), 4 * Fr(101, 100) - 4), '15번 끝값 a=0, 1은 가능, 바로 바깥은 불가')
 M14 = max(bv for _, bv in P14); m14 = min(bv for _, bv in P14)
-ok((M14, m14) == (0, -4), '14번 b의 최댓값 0, 최솟값 −4'); ans14 = M14 - m14
+ok((M14, m14) == (0, -4), '15번 b의 최댓값 0, 최솟값 −4'); ans14 = M14 - m14
 # 오른쪽 조각: 가능한 범위(b≤0)에서 축 x=b가 늘 구간 x>0 밖 → 경우 나눔 없음
-ok(all(bv <= 0 for _, bv in P14) and sp.solve(diff(x**2 - 2 * b * x + a, x), x) == [b], '14번 오른쪽 이차식의 축 x=b≤0: 꼭짓점이 늘 구간 밖, 끝값 a≥0 하나로 판정')
-chk(14, R(ans14), 1)
+ok(all(bv <= 0 for _, bv in P14) and sp.solve(diff(x**2 - 2 * b * x + a, x), x) == [b], '15번 오른쪽 이차식의 축 x=b≤0: 꼭짓점이 늘 구간 밖, 끝값 a≥0 하나로 판정')
+chk(15, R(ans14), 1)
 # 오답 경로
 w14a = max(av for av, _ in P14) - min(av for av, _ in P14)      # a의 범위로 답함
 w14b = max(av + bv for av, bv in P14) - min(av + bv for av, bv in P14)   # 원문의 a+b로 답함
-ok(w14a == 1 and w14b == 5, '14번 오답 경로 값 1, 5'); wrong_in(14, 1, 'a의 범위'); wrong_in(14, 5, '원문의 a+b')
+ok(w14a == 1 and w14b == 5, '15번 오답 경로 값 1, 5'); wrong_in(15, 1, 'a의 범위'); wrong_in(15, 5, '원문의 a+b')
 # 조건 빼 보기
 PA = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv, dec=False)]
-ablation(14, '구간 (−∞,−2]에서 감소', min(bv for _, bv in PA) == min(GRID_B), 'b가 격자 아래 끝까지 가능 → 최솟값 없음')
+ablation(15, '구간 (−∞,−2]에서 감소', min(bv for _, bv in PA) == min(GRID_B), 'b가 격자 아래 끝까지 가능 → 최솟값 없음')
 PB = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv, inc_right=False)]
-ablation(14, 'x≥0 조각의 증가', min(bv for _, bv in PB) < -4, f'a의 아래쪽 제한이 사라져 b의 최솟값이 −4보다 작아짐(격자 {min(bv for _, bv in PB)})')
+ablation(15, 'x≥0 조각의 증가', min(bv for _, bv in PB) < -4, f'a의 아래쪽 제한이 사라져 b의 최솟값이 −4보다 작아짐(격자 {min(bv for _, bv in PB)})')
 PC = [(av, bv) for av in GRID_A for bv in GRID_B if ok14(av, bv, inc_left=False, inc_right=False)]
-ablation(14, '구간 [−2,∞)에서 증가', len({bv - 4 * av for av, bv in PC}) > 1, 'b=4a−4가 강제되지 않음')
+ablation(15, '구간 [−2,∞)에서 증가', len({bv - 4 * av for av, bv in PC}) > 1, 'b=4a−4가 강제되지 않음')
 # 원문 문자 자리(x≥0에서 ax²−bx)로는 꼭짓점 경우 나눔이 반드시 생김: 가능한 a에 양수·음수가 모두 있고 아래 끝은 꼭짓점값에서 나옴
 def ok14o(av, bv):
     av, bv = Fr(av), Fr(bv)
     return nonneg(1, 2 * av, bv, None, -1) and nonneg(-1, -2 * av, -bv, -1, 0) and nonneg(1, 2 * av, -bv, 0, None)
 PO = [av for av in [Fr(i, 8) for i in range(-80, 81)] for bv in [2 * av - 1] if ok14o(av, bv)]
-ok(min(PO) < 0 < max(PO) and max(PO) == Fr(1, 2), '14번 원문 문자 자리에서는 가능한 a가 0의 양쪽에 걸쳐 꼭짓점 경우 나눔이 생김(자리 바꿈의 근거)')
+ok(min(PO) < 0 < max(PO) and max(PO) == Fr(1, 2), '15번 원문 문자 자리에서는 가능한 a가 0의 양쪽에 걸쳐 꼭짓점 경우 나눔이 생김(자리 바꿈의 근거)')
 # 원문: a+b의 M−m = 9/2+3√2
-lo_o = min(sp.solve(-a**2 - 2 * a + 1, a)); ok(sp.simplify((3 * R(1, 2) - 1) - (3 * lo_o - 1) - (R(9, 2) + 3 * sp.sqrt(2))) == 0, '14번 원문 정답 9/2+3√2(③)')
-
-# =====================================================================
-# 15번 (M1): g=2 (x<0), f (x≥0), 미분가능, 최솟값<2 → ㄱ g(2)<10, ㄴ g(1)<2, ㄷ 최솟값 −2일 때 g(1)=−2
-# =====================================================================
-b15 = IT[15]['bogi']
-ok(r"2 & (x&lt;0)\\ f(x) & (x\ge0)" in IT[15]['body'] and r"최솟값이 \(2\)보다 작을 때" in IT[15]['body'] and '미분가능' in IT[15]['body']
-   and r"g(2)&lt;10" in b15[0][1] and r"g(1)&lt;2" in b15[1][1] and r"최솟값이 \(-2\)일 때, \(g(1)=-2\)" in b15[2][1], '15번 본문 식')
-ok(IT[15]['choices'] == ['T:ㄱ', 'T:ㄱ, ㄴ', 'T:ㄱ, ㄷ', 'T:ㄴ, ㄷ', 'T:ㄱ, ㄴ, ㄷ'], '15번 선지는 원문 선지 그대로')
-p_, q_, r_, L_ = symbols('p_ q_ r_ L_', real=True)
-fg = L_ * x**3 + p_ * x**2 + q_ * x + r_
-sj = solve([fg.subs(x, 0) - 2, diff(fg, x).subs(x, 0)], [q_, r_])
-ok(sj == {q_: 0, r_: 2}, "15번 미분가능 ⇔ f(0)=2, f′(0)=0")
-f15 = x**3 + a * x**2 + 2
-ok(sp.factor(diff(f15, x)) == x * (3 * x + 2 * a), "15번 f′=x(3x+2a)")
-def gmin(av, lead=1, c0=2, c1=0):
-    """x≥0에서 lead·x³+av·x²+c1·x+c0의 최솟값과 x<0의 값 2 가운데 작은 값(정확값)"""
-    ff = lead * x**3 + av * x**2 + c1 * x + c0
-    cr = [z_ for z_ in sp.solve(diff(ff, x), x) if z_.is_real and z_ > 0]
-    return min([sp.Integer(2), ff.subs(x, 0)] + [ff.subs(x, z_) for z_ in cr])
-AV = [R(n, 4) for n in range(-40, 41)]
-ok(all((gmin(av) < 2) == (av < 0) for av in AV), '15번 전수(a 격자 1/4): 최솟값<2 ⇔ a<0')
-ok(sp.simplify(f15.subs(x, -2 * a / 3) - (4 * a**3 / 27 + 2)) == 0, '15번 a<0일 때 최솟값 4a³/27+2')
-NEG = [av for av in AV if av < 0]
-T1 = all(f15.subs({a: av, x: 2}) < 10 for av in NEG) and expand(f15.subs(x, 2) - (10 + 4 * a)) == 0
-T2 = all(f15.subs({a: av, x: 1}) < 2 for av in NEG)
-cx = f15.subs(a, R(-1, 2)); ok(gmin(R(-1, 2)) == 2 - R(1, 54) and cx.subs(x, 1) == R(5, 2), '15번 ㄴ 반례 a=−1/2: 최솟값 2−1/54<2, g(1)=5/2>2')
-a3 = [z_ for z_ in sp.solve(4 * a**3 / 27 + 2 + 2, a) if z_.is_real]
-ok(a3 == [-3] and gmin(-3) == -2, '15번 ㄷ: 최솟값 −2 ⇔ a=−3 (실수 해 하나)')
-T3 = f15.subs({a: -3, x: 1}) == -2
-ok(f15.subs({a: -3, x: 1}) == 0 and f15.subs({a: -3, x: 2}) == -2, '15번 ㄷ: a=−3이면 g(1)=0, 최솟값은 x=2에서')
-ok((T1, T2, T3) == (True, False, False), '15번 ㄱ 참, ㄴ 거짓, ㄷ 거짓')
-lab = 'T:' + ', '.join(n_ for n_, tv in zip('ㄱㄴㄷ', (T1, T2, T3)) if tv)
-ok(IT[15]['choices'][IT[15]['ans'] - 1] == lab == 'T:ㄱ', '15번 계산 정답 ㄱ = 선지 1번')
-ok(len(set(IT[15]['choices'])) == 5, '15번 선지 서로 다름')
-# 오답 경로: ㄴ을 참으로(ㄱ, ㄴ), ㄷ을 참으로(ㄱ, ㄷ)
-ok(solve(sp.Eq(f15, 2), x) and set(sp.solve(f15 - 2, x)) == {0, -a}, '15번 f(x)=2인 x는 0, −a → f(x)<2는 0<x<−a뿐(ㄴ의 판단 실수 근거)')
-ok(((x**3 - R(3, 2) * x**2 + R(1, 2)).subs(x, 1)) == 0, '15번 원문은 최솟값을 x=1에서 가짐(ㄷ의 원문 습관 근거)')
-for w_ in ('T:ㄱ, ㄴ', 'T:ㄱ, ㄷ'):
-    ok(w_ in IT[15]['choices'] and w_ != lab, f'15번 오답 조합 {w_}이 선지에 있음')
-# 조건 빼 보기
-ablation(15, '최솟값이 2보다 작다', f15.subs({a: 1, x: 2}) >= 10, 'a≥0도 되어(예: a=1, g(2)=14) ㄱ이 거짓 → 옳은 보기가 없음')
-alt = x**3 + 20 * x + 1
-ablation(15, '미분가능', alt.subs(x, 2) >= 10 and alt.subs(x, 0) < 2, 'f(0), f′(0)이 정해지지 않아(예: f=x³+20x+1, 최솟값 1, g(2)=49) ㄱ이 거짓')
-alt2 = 5 * x**3 - x**2 + 2
-ablation(15, '최고차항의 계수 1', gmin(-1, lead=5) < 2 and alt2.subs(x, 2) >= 10, '예: f=5x³−x²+2, 최솟값<2, g(2)=38 → ㄱ이 거짓')
-# 원문: 상수 1/2, ㄱ ㄴ ㄷ 모두 참(⑤)
-fo = x**3 + a * x**2 + R(1, 2); ao = [z_ for z_ in sp.solve(4 * a**3 / 27 + R(1, 2), a) if z_.is_real]
-ok(ao == [R(-3, 2)] and fo.subs({a: R(-3, 2), x: 2}) == R(5, 2) and expand(fo.subs(x, 1) - (R(3, 2) + a)) == 0, '15번 원문 ㄱ·ㄴ·ㄷ 모두 참(⑤)')
+lo_o = min(sp.solve(-a**2 - 2 * a + 1, a)); ok(sp.simplify((3 * R(1, 2) - 1) - (3 * lo_o - 1) - (R(9, 2) + 3 * sp.sqrt(2))) == 0, '15번 원문 정답 9/2+3√2(③)')
 
 # =====================================================================
 # 16번 (I59): (가) 2∫_1^x f=xf+x−4, (나) fG+Fg=5x⁴+4x³−9x²+4 → ∫_1^3 g
