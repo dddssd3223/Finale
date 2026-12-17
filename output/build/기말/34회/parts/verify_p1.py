@@ -88,17 +88,17 @@ chk(3, s3[0], [w3a[0]], 1)
 print('ABLATION 3 속도가 0: 필요(빼면 a가 정해지지 않음)')
 
 # ===== 4번 =====
-assert r'[2,\ 4]' in IT[4]['body'] and 'f(x)=x^3-3x^2-9x+28' in IT[4]['body'] and 'M-m' in IT[4]['body']
-f4 = x**3 - 3*x**2 - 9*x + 28
-assert sp.expand(diff(f4, x) - 3*(x + 1)*(x - 3)) == 0
-cin = [r for r in solve(diff(f4, x), x) if 2 <= r <= 4]; assert cin == [3]                            # 구간 안의 정류점은 3뿐(-1은 밖)
-assert (f4.subs(x, 2), f4.subs(x, 3), f4.subs(x, 4)) == (6, 1, 8)
-M = sp.maximum(f4, x, sp.Interval(2, 4)); m = sp.minimum(f4, x, sp.Interval(2, 4)); assert (M, m) == (8, 1)
+assert r'[-2,\ 0]' in IT[4]['body'] and 'f(x)=x^3+9x^2+15x+8' in IT[4]['body'] and 'M-m' in IT[4]['body']
+f4 = x**3 + 9*x**2 + 15*x + 8
+assert sp.expand(diff(f4, x) - 3*(x + 5)*(x + 1)) == 0
+cin = [r for r in solve(diff(f4, x), x) if -2 <= r <= 0]; assert cin == [-1]                          # 구간 안의 정류점은 -1뿐(-5는 밖)
+assert (f4.subs(x, -2), f4.subs(x, -1), f4.subs(x, 0)) == (6, 1, 8)
+M = sp.maximum(f4, x, sp.Interval(-2, 0)); m = sp.minimum(f4, x, sp.Interval(-2, 0)); assert (M, m) == (8, 1)
 val4 = M - m; assert val4 == 7
-hab = f4.subs(x, -1) - f4.subs(x, 3); ends = abs(f4.subs(x, 4) - f4.subs(x, 2))
+hab = f4.subs(x, -5) - f4.subs(x, -1); ends = abs(f4.subs(x, 0) - f4.subs(x, -2))
 assert hab == 32 and ends == 2 and all(str(v) not in IT[4]['choices'] for v in (hab, ends))            # 구간을 버린 풀이·끝값만 견준 풀이는 선지에 없음
 chk(4, val4, [M, M + m], 1)
-print('ABLATION 4 닫힌구간 [2, 4]: 필요(빼면 최댓값·최솟값이 없음, 구간을 [-2, 4]로 바꾸면 %s)' % (sp.maximum(f4, x, sp.Interval(-2, 4)) - sp.minimum(f4, x, sp.Interval(-2, 4))))
+print('ABLATION 4 닫힌구간 [-2, 0]: 필요(빼면 최댓값·최솟값이 없음, 구간을 [-5, 0]으로 바꾸면 %s)' % (sp.maximum(f4, x, sp.Interval(-5, 0)) - sp.minimum(f4, x, sp.Interval(-5, 0))))
 
 # ===== 인쇄된 N제·앞 회차와 수치가 다름 =====
 ND = '/home/user/Finale/output/N제'
@@ -106,9 +106,9 @@ if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
     def sec(k_):
         return ''.join(m_.group(0) for m_ in re.finditer(r'^## ' + k_ + r'\b.*?(?=^## |\Z)', nj, re.S | re.M))
-    for k_, ss in (('I54', (r'(x^3+a)', r'=14\)')), ('D55', (r'x^3+ax+20',)), ('M47', (r'2t^2-12t',)), ('M4', (r'x^3-3x^2-9x', r'[2,\ 4]'))):
+    for k_, ss in (('I54', (r'(x^3+a)', r'=14\)')), ('D55', (r'x^3+ax+20',)), ('M47', (r'2t^2-12t',)), ('M4', (r'x^3+9x^2+15x', r'[-2,\ 0]'))):
         assert sec(k_) and all(s not in sec(k_) for s in ss), (k_, ss)
-    print('N제 대조 OK(같은 키 절에 (x^3+a)·x^3+ax+20·2t^2-12t·x^3-3x^2-9x 없음)')
+    print('N제 대조 OK(같은 키 절에 (x^3+a)·x^3+ax+20·2t^2-12t·x^3+9x^2+15x 없음)')
 PD = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for f_ in glob.glob(os.path.join(PD, '*', 'parts', 'p*.py')):
     if os.sep + '34회' + os.sep in f_: continue
@@ -118,7 +118,7 @@ for f_ in glob.glob(os.path.join(PD, '*', 'parts', 'p*.py')):
     for q in n2.get('ITEMS', {}).values():
         if not isinstance(q, dict): continue
         b = str(q.get('body', ''))
-        for s in (r'(x^3+a)\,dx=14', r'x^3+ax+20', r'x=2t^2-12t', r'x^3-3x^2-9x+28'):
+        for s in (r'(x^3+a)\,dx=14', r'x^3+ax+20', r'x=2t^2-12t', r'x^3+9x^2+15x+8'):
             assert s not in b, (f_, s)
 print('앞 회차 대조 OK(본문에 같은 식 없음)')
 # ===== 같은 회차 다른 parts와 장치·소재 대조(있는 파일만) =====
@@ -131,9 +131,10 @@ for f_ in sorted(glob.glob(os.path.join(HERE, 'p*.py'))):
     for k_, q in list(n2.get('ITEMS', {}).items()) + list(n2.get('SITEMS', {}).items()):
         oth[k_] = str(q.get('body', '')) + ' '.join(str(c_[1]) for c_ in (q.get('cond') or [])) + ' '.join(str(s_[0]) for s_ in (q.get('subs') or []))
 for k_, b in oth.items():
-    for s in (r'(x^3+a)', r'x^3+ax+20', r'2t^2-12t', r'x^3-3x^2-9x'):
+    for s in (r'(x^3+a)', r'x^3+ax+20', r'2t^2-12t', r'x^3+9x^2+15x'):
         assert s not in b, (k_, s)
 if 5 in oth:
+    assert not ('x=-1' in oth[5] and 'x=-5' in oth[5]), '5번과 4번의 극점이 같음'
     assert not ('최댓값' in oth[5] and '닫힌구간' in oth[5]), '5번과 4번 겉 소재 겹침(닫힌구간 최대·최소)'
     assert '수직선' not in oth[5]
 print('같은 회차 대조 OK(대조한 번호: %s)' % sorted(map(str, oth)))
