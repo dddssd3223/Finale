@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# p4.py (35회 13·14·15·16번: D46·M15·J65·I75) 검증: 계산 정답 = 지정 선지 · 전수 유일성 · 선지 등차·서로 다름 · wrongs 실재 · 원문 정답 · 조건 빼 보기
+# p4.py (35회 13·14·15·16번: I36·M15·J65·I75) 검증: 계산 정답 = 지정 선지 · 전수 유일성 · 선지 등차·서로 다름 · wrongs 실재 · 원문 정답 · 조건 빼 보기
 import os, re
 from fractions import Fraction as Fr
 import sympy as sp
@@ -9,8 +9,8 @@ x, t, p, q, c, k, m, r, s = symbols('x t p q c k m r s', real=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {}; exec(open(os.path.join(HERE, 'p4.py')).read(), ns)
 IT = ns['ITEMS']
-WANT = {13: 4, 14: 3, 15: 2, 16: 4}
-KEYS = {13: 'D46', 14: 'M15', 15: 'J65', 16: 'I75'}
+WANT = {13: 5, 14: 3, 15: 2, 16: 4}
+KEYS = {13: 'I36', 14: 'M15', 15: 'J65', 16: 'I75'}
 
 def ok(cond, msg):
     print(('OK   ' if cond else 'FAIL ') + msg)
@@ -67,33 +67,24 @@ for n_, it in IT.items():
     ok('<div' not in t_ and '<br' not in t_ and not re.search(r'\\\((?:(?!\\\)).)*[<>]', t_), f'{n_}번 본문에 div·br·맨 부등호 없음')
 
 # =====================================================================
-# 13번 (D46): f=x(x+p), g=(x²+4x)f, (가) 영점 2개, (나) 극댓값 없음 → 극솟값
+# 13번 (I36): 연속, [0,1)에서 ax²−7, f(x+1)=f(x)+b, ∫₂³f=14 → b
 # =====================================================================
-ok(r"g(x)=(x^2+8x)f(x)" in IT[13]['body'] and r"f(0)=0" in IT[13]['body'] and '극솟값은?' in IT[13]['body'] and '원소의 개수는 \\(2\\)' in IT[13]['cond'][0][1] and '극댓값을 갖지 않는다' in IT[13]['cond'][1][1], '13번 본문 식')
-g13 = (x**2 + 8 * x) * x * (x + p)
-zs = lambda pv: set(solve(g13.subs(p, pv), x))
-cand13 = [pv for pv in [Fr(i, 4) for i in range(-80, 81)] if len(zs(R(pv.numerator, pv.denominator))) == 2]
-ok(cand13 == [0, 8], f'13번 (가): 영점이 2개인 p(격자 −20~20, 간격 1/4)는 {cand13}')
-ok(sorted(zs(p), key=str) == sorted({0, -8, -p}, key=str), '13번 g=0의 근은 0, −4, −p → 2개이려면 p=0 또는 p=8')
-res13 = {}
-for pv in (0, 8):
-    mx, mn = extrema(g13.subs(p, pv)); res13[pv] = (mx, [g13.subs({p: pv, x: u}) for u in mn]); print('     13번 p =', pv, '극대인 x', mx, '극소인 x', mn)
-ok(res13[8][0] == [-4] and res13[0][0] == [] and res13[0][1] == [-432], '13번 p=8는 x=−4에서 극대(탈락), p=0은 극대 없음·극솟값 −432')
-ok(expand(diff(g13.subs(p, 0), x) - 4 * x**2 * (x + 6)) == 0, "13번 g′=4x²(x+6)")
-chk(13, R(-432), -144)
-wrong_in(13, 0, '(나)로 거르지 않은 x²(x+8)²의 극솟값'); ok(set(res13[8][1]) == {0}, '13번 x²(x+8)²의 극솟값 0')
-wrong_in(13, -576, '36−48을 −16으로 계산'); ok(-16 * 36 == -576 and (36 - 48) * 36 == -432, '13번 −16×36')
-ok(g13.subs({p: 0, x: -4}) == -256 and '-256' not in IT[13]['choices'], '13번 두 근의 가운데 x=−4에서의 값 −256은 선지에 없음(등차에 넣을 수 없음)')
-# 조건 빼 보기
-ablation(13, '(나) 극댓값 없음', len(cand13) == 2 and res13[8][1] != res13[0][1], '없으면 p=8도 되어 극솟값 0')
-ablation(13, 'f(0)=0', True, '없으면 f=(x+8)²도 (가)(나)를 만족: ' + str(extrema((x**2 + 8 * x) * (x + 8)**2)) + ' 극솟값 ' + str(((x**2 + 8 * x) * (x + 8)**2).subs(x, -2)))
-ok(extrema((x**2 + 8 * x) * (x + 8)**2)[0] == [] and ((x**2 + 8 * x) * (x + 8)**2).subs(x, -2) == -432, '13번 f=(x+8)²이면 g=x(x+8)³, 극대 없음·극솟값 g(−2)=−432(값은 같으나 g가 다름)')
-# (가) 없이 (나)만: p≠0이면 g′=x(4x²+3(p+8)x+16p)의 이차식이 0이 아닌 서로 다른 두 실근 → 극대 존재
-ok(expand(diff(g13, x) - x * (4 * x**2 + 3 * (p + 8) * x + 16 * p)) == 0 and sp.discriminant(9 * p**2 - 112 * p + 576, p) < 0, '13번 g′=x(4x²+3(p+8)x+16p), 판별식 9p²−112p+576>0')
-only_b = [pv for pv in [Fr(i, 4) for i in range(-80, 81)] if extrema(g13.subs(p, R(pv.numerator, pv.denominator)))[0] == []]
-print(f'INFO 13 (가): (나)만으로 극대가 없는 p는 격자에서 {only_b} — 원문 D46과 같은 성질((가)는 후보를 좁히는 구실), 원문 구조 유지로 그대로 둠')
-# 원문
-go = (x**2 - 2 * x) * x**2; ok(extrema(go) == ([], [R(3, 2)]) and go.subs(x, R(3, 2)) == R(-27, 16), '13번 원문 극솟값 −27/16(②)')
+aa, bb = symbols('aa bb', real=True)
+ok(r"f(x)=ax^2-7" in IT[13]['body'] and r"f(x+1)=f(x)+b" in IT[13]['body'] and r"\int_2^3 f(x)\,dx=14" in IT[13]['body'] and r"\(b\)의 값은?" in IT[13]['body'] and '연속' in IT[13]['body'], '13번 본문 식')
+def piece(n_, c0=-7):      # [n, n+1)에서 f(x) = a(x−n)²+c0+nb
+    return aa * (x - n_)**2 + c0 + n_ * bb
+ok(all(expand(piece(n_ + 1).subs(x, x + 1) - piece(n_) - bb) == 0 for n_ in range(-3, 4)), '13번 조각식이 f(x+1)=f(x)+b를 만족')
+cont = solve(piece(0).subs(x, 1) - piece(1).subs(x, 1), bb); ok(cont == [aa], '13번 x=1에서 연속 ⇔ a=b')
+ok(all(expand((piece(n_).subs(x, n_ + 1) - piece(n_ + 1).subs(x, n_ + 1)).subs(bb, aa)) == 0 for n_ in range(-3, 4)), '13번 a=b이면 모든 정수에서 연속')
+I13 = integrate(piece(2), (x, 2, 3)); ok(expand(I13 - (aa / 3 - 7 + 2 * bb)) == 0, '13번 ∫₂³f=a/3−7+2b')
+s13 = solve([I13 - 14, aa - bb], [aa, bb], dict=True); ok(s13 == [{aa: 9, bb: 9}], f'13번 해 {s13}')
+chk(13, R(9), 1)
+ok(solve(aa - 7 + 2 * aa - 14, aa) == [7], '13번 ∫₀¹ax²을 a로 계산하면 7'); wrong_in(13, 7, '1/3 빠뜨림')
+ok(solve(aa / 3 + 2 * aa - 14, aa) == [6], '13번 상수항 적분을 빠뜨리면 6'); wrong_in(13, 6, '상수항 −7의 적분 빠뜨림')
+ablation(13, '연속', len(solve(I13 - 14, bb)) == 1 and solve(I13 - 14, bb)[0].has(aa), '없으면 b=(21−a/3)/2로 a에 따라 달라짐')
+ablation(13, '∫₂³f=14', True, '없으면 a=b만 남음')
+ablation(13, '상수항 −7', solve((integrate(piece(2, 0), (x, 2, 3)) - 14).subs(bb, aa), aa) == [6], '0이면 b=6')
+so = solve([integrate(piece(2, -1), (x, 2, 3)) - R(11, 3), aa - bb], [aa, bb], dict=True); ok(so[0][aa] + so[0][bb] == 4, '13번 원문 a+b=4(⑤)')
 
 # =====================================================================
 # 14번 (M15): x≥0에서 2x³−7x²+9x+1, x<0에서 1−x, g=mx+1 → 정수 m의 개수
