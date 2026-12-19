@@ -85,28 +85,30 @@ ablation(13, '구간 0≤t≤3', run13(4 * t**3 - 4 * t, 5 * t**2 + 2 * t, 4)[1]
 ablation(13, '절댓값', h13.subs(t, 3) != R(28, 3), '절댓값이 없으면 최댓값은 끝값 9')
 
 # =====================================================================
-# 14번 (I30): f=x³+px(기함수), ∫₋₂²(x+5)²f=288 → ∫₂³ f/x
+# 14번 (I30): f=x³+px(기함수), ∫₋₁¹(x−1)³f=44/7 → ∫₂³ f/x
 # =====================================================================
 c14 = dict(IT[14]['cond'])
-ok(r"\(f(-x)=-f(x)\)" in c14['가'] and r"\int_{-2}^2 (x+5)^2f(x)\,dx=288" in c14['나'] and r"\int_2^3 \frac{f(x)}{x}\,dx" in IT[14]['body'], '14번 본문 식')
+ok(r"\(f(-x)=-f(x)\)" in c14['가'] and r"\int_{-1}^1 (x-1)^3f(x)\,dx=\dfrac{44}7" in c14['나'] and r"\int_2^3 \frac{f(x)}{x}\,dx" in IT[14]['body'], '14번 본문 식')
 p_, q_, s_ = symbols('p_ q_ s_', real=True)
 fg = x**3 + q_ * x**2 + p_ * x + s_
 odd = solve(sp.Poly(expand(fg.subs(x, -x) + fg), x).all_coeffs(), [q_, s_], dict=True)
 ok(odd == [{q_: 0, s_: 0}], '14번 (가) ⇔ f=x³+px')
-def run14(L, c_, Kv, m_, n_):
+def run14(L, c_, Kv, m_, n_, e_=2):
     f_ = x**3 + p_ * x
-    ps = solve(integrate((x + c_)**2 * f_, (x, -L, L)) - Kv, p_)
+    ps = solve(integrate((x + c_)**e_ * f_, (x, -L, L)) - Kv, p_)
     assert len(ps) == 1
     return ps[0], integrate(sp.cancel(f_.subs(p_, ps[0]) / x), (x, m_, n_))
-p14, T14 = run14(2, 5, 288, 2, 3)
-ok(p14 == 3 and T14 == R(28, 3), '14번 p=3, 값 28/3 (하나로 정해짐)')
-ok(expand(integrate((x + 5)**2 * (x**3 + p_ * x), (x, -2, 2)) - (128 + R(160, 3) * p_)) == 0, '14번 (나)의 좌변 = 128+160p/3')
+p14, T14 = run14(1, -1, R(44, 7), 2, 3, 3)
+ok(p14 == 2 and T14 == R(25, 3), '14번 p=2, 값 25/3 (하나로 정해짐)')
+ok(expand(integrate((x - 1)**3 * (x**3 + p_ * x), (x, -1, 1)) - (R(2, 7) + R(2, 5) * (p_ + 3) + 2 * p_)) == 0 and expand(integrate((x - 1)**3 * (x**3 + p_ * x) - (x**3 + 3 * x) * (x**3 + p_ * x), (x, -1, 1))) == 0, '14번 (나)의 좌변 = 2/7+2(p+3)/5+2p (남는 부분 (x³+3x)f)')
+ph = solve(integrate(3 * x * (x**3 + p_ * x), (x, -1, 1)) - R(44, 7), p_)[0]
+ok(integrate(x**2 + ph, (x, 2, 3)) not in CH(14) and ph != 2, '14번 원문 틀(가운데 항만 남김)로는 p가 달라지고 그 값은 선지 밖')
 chk(14, T14, 2)
-wrong_in(14, integrate(x**2 + 3, (x, 1, 2)), '원문 구간 ∫₁²')
-wrong_in(14, integrate(x**2 - 3, (x, 2, 3)), 'p의 부호를 거꾸로')
-ok(integrate(x**3 + 3 * x, (x, 2, 3)) not in CH(14), '14번 x로 나누지 않은 값은 선지 밖')
+wrong_in(14, integrate(x**2 + 2, (x, 1, 2)), '원문 구간 ∫₁²')
+wrong_in(14, integrate(x**2, (x, 2, 3)), '상수항을 빠뜨림')
+ok(integrate(x**3 + 2 * x, (x, 2, 3)) not in CH(14), '14번 x로 나누지 않은 값은 선지 밖')
 ok(run14(1, 5, 64, 1, 2) == (9, R(34, 3)), '14번 원문 I30 정답 34/3')
-e14 = integrate((x + 5)**2 * fg, (x, -2, 2))
+e14 = integrate((x - 1)**3 * fg, (x, -1, 1))
 ablation(14, '(가)', len(e14.free_symbols) >= 2, '없으면 (나)에 계수가 둘 이상 남아 f가 정해지지 않음')
 ablation(14, '(나)', True, '없으면 p가 남아 값이 19/3+p')
 ok(integrate(x**2 + p_, (x, 2, 3)) == R(19, 3) + p_, '14번 (나)가 없을 때 값 19/3+p')

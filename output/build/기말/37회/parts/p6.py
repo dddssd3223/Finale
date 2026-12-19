@@ -9,11 +9,13 @@ _t = _re.sub(r'\s*\[\d+(\.\d+)?점\]\s*$', '', _E['text'].strip())
 if _t.startswith('\\(f(x)='): _t = '함수 ' + _t
 _lt = lambda s: _re.sub(r'\\\([\s\S]+?\\\)', lambda m: m.group(0).replace('<', '&lt;').replace('>', '&gt;'), s)
 _t = _lt(_t)
+_af = _lt(_re.sub(r'\s*\[\d+(\.\d+)?점\]\s*$', '', (_E.get('after') or '').strip()))
 _ch = [(_re.sub(r'^\\\((.*)\\\)$', r'\1', c.strip())) for c in _E['choices']]
 ITEMS = {
     18: dict(
         body=_t,
         cond=[(c[0].strip('()'), _lt(c[1])) for c in (_E.get('cond') or [])],
+        after=_af,
         choices=_ch,
         ans=_E['ans_no'],
         key='EXT', src=f"타학교 기출(외부 문항): {_E['school']} {(str(_E['year']) + ' ') if _E.get('year') else ''}2학기 기말 {_E['num']}번",

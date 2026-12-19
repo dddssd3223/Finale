@@ -77,17 +77,21 @@ chk(1, s1[0], [w1[0]], 1)
 print('ABLATION 1 양수: 필요(빼면 a=0도 됨) / 정적분이 0: 필요(빼면 a가 정해지지 않음)')
 
 # ===== 2번 =====
-assert 'x(t)=t^3+2t^2-15t' in IT[2]['body'] and r'(t\ge0)' in IT[2]['body'] and '다시 원점을 지나는 순간' in IT[2]['body'] and '속도는?' in IT[2]['body']
-p2 = t**3 + 2*t**2 - 15*t
-assert sp.factor(p2) == t*(t - 3)*(t + 5) and p2.subs(t, 0) == 0
-t2 = [r for r in solve(p2, t) if r > 0]; assert t2 == [3]                       # 출발 후 원점에 오는 시각은 하나
-v2 = diff(p2, t); assert v2.subs(t, 3) != 0                                     # 그 순간 속도가 0이 아님(원점을 지남)
-val2 = v2.subs(t, 3)
-w2 = diff(p2, t, 2).subs(t, 3)                                                  # 속도 대신 가속도
+assert 'x(t)=t^3-3t^2-4t' in IT[2]['body'] and r'(t\ge0)' in IT[2]['body'] and '다시 원점을 지나는 순간' in IT[2]['body'] and '속도는?' in IT[2]['body']
+p2 = t**3 - 3*t**2 - 4*t
+assert sp.factor(p2) == t*(t - 4)*(t + 1) and p2.subs(t, 0) == 0
+t2 = [r for r in solve(p2, t) if r > 0]; assert t2 == [4]                       # 출발 후 원점에 오는 시각은 하나
+v2 = diff(p2, t); assert v2.subs(t, 4) != 0                                     # 그 순간 속도가 0이 아님(원점을 지남)
+val2 = v2.subs(t, 4)
+w2 = v2.subs(t, -1)                                                             # 음수 근을 넣음
 assert '12' not in IT[2]['choices']                                             # 원문 답은 선지에 없음
 assert sp.expand(p2.subs(t, -t) + po) != 0 and sp.expand(p2.subs(t, -t) - po) != 0   # 원문 식의 거울상이 아님
-chk(2, val2, [w2], 1)
-print('ABLATION 2 다시 원점을 지나는 순간: 필요(빼면 시각이 정해지지 않음) / t≥0: 필요(빼면 t=-5도 후보)')
+for q_ in (t**3 + t**2 - 12*t, t**3 - t**2 - 2*t, t**3 - t**2 - 6*t):          # 9회 3번·30회 2번·견본2 3번
+    assert sp.expand(p2 - q_) != 0 and sp.expand(p2.subs(t, -t) + q_) != 0   # 같은 식도, 거울상도 아님
+    r_ = [r for r in solve(q_, t) if r > 0]; assert r_ != t2 and diff(q_, t).subs(t, r_[0]) != val2   # 시각·속도도 다름
+assert sp.Poly(p2 - (t**3 - t**2 - 2*t), t).length() == 2 and sp.Poly(p2.subs(t, -t) + (t**3 - t**2 - 2*t), t).length() == 2   # 30회 식·그 거울상과 계수 두 곳이 다름
+chk(2, val2, [w2], 5)
+print('ABLATION 2 다시 원점을 지나는 순간: 필요(빼면 시각이 정해지지 않음) / t≥0: 필요(빼면 t=-1도 후보)')
 
 # ===== 3번 =====
 assert r'\int_0^x f(t)\,dt=2x^3+3x' in IT[3]['body'] and r'\(f(1)\)의 값은?' in IT[3]['body'] and '모든 실수' in IT[3]['body']
@@ -113,7 +117,7 @@ for drop, nm in ((0, 'f(1)=1'), (1, 'f(2)=3')):
     print(f'ABLATION 4 {nm}: 필요(빼면 값이 정해지지 않음)')
 
 # ===== 인쇄된 N제·앞 회차와 수치가 다름 =====
-SS = {'I51': (r'6x^2-12x',), 'M18': (r't^3+2t^2-15t',), 'I53': (r'dt=2x^3+3x',), 'I49': (r"f'(x)=6x^2+2ax\)이고 \(f(1)=1",)}
+SS = {'I51': (r'6x^2-12x',), 'M18': (r't^3-3t^2-4t',), 'I53': (r'dt=2x^3+3x',), 'I49': (r"f'(x)=6x^2+2ax\)이고 \(f(1)=1",)}
 ND = '/home/user/Finale/output/N제'
 if os.path.isdir(ND):
     nj = ''.join(open(f_, encoding='utf-8').read() for f_ in glob.glob(os.path.join(ND, '미적분1_기말_N제_0*.md')))
@@ -122,7 +126,7 @@ if os.path.isdir(ND):
     for k_, ss in SS.items():
         assert sec(k_) and all(s not in sec(k_) for s in ss), (k_, ss)
     print('N제 대조 OK(같은 키 절에 같은 식 없음)')
-FULLS = [r'(6x^2-12x)\,dx=0', r't^3+2t^2-15t', r'dt=2x^3+3x', r"f'(x)=6x^2+2ax\)이고 \(f(1)=1"]
+FULLS = [r'(6x^2-12x)\,dx=0', r't^3-3t^2-4t', r'dt=2x^3+3x', r"f'(x)=6x^2+2ax\)이고 \(f(1)=1"]
 PD = os.path.dirname(os.path.dirname(HERE))
 for f_ in glob.glob(os.path.join(PD, '*', 'parts', 'p*.py')):
     if os.sep + '37회' + os.sep in f_: continue
