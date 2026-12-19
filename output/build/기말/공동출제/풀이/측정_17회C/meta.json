@@ -1,0 +1,41 @@
+{
+ "round": "17회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "17회-9": {
+   "hash": "c444291d5504",
+   "bunseok": false,
+   "key": "D29"
+  },
+  "17회-11": {
+   "hash": "e05106aff7ab",
+   "bunseok": false,
+   "key": "D47"
+  },
+  "17회-13": {
+   "hash": "ba4af78ccfa1",
+   "bunseok": false,
+   "key": "I66"
+  },
+  "17회-14": {
+   "hash": "64ed358a2e87",
+   "bunseok": false,
+   "key": "D28"
+  },
+  "17회-18": {
+   "hash": "9bc4462e60bf",
+   "bunseok": false,
+   "key": "M63"
+  }
+ }
+}

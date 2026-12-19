@@ -1,0 +1,66 @@
+{
+ "round": "16회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "16회-1": {
+   "hash": "a559f2b4727c",
+   "bunseok": false,
+   "key": "I18"
+  },
+  "16회-2": {
+   "hash": "ac9e110e3914",
+   "bunseok": false,
+   "key": "I53"
+  },
+  "16회-3": {
+   "hash": "9f7ce751c01a",
+   "bunseok": false,
+   "key": "M42"
+  },
+  "16회-4": {
+   "hash": "8a053f0ab5a2",
+   "bunseok": false,
+   "key": "I49"
+  },
+  "16회-5": {
+   "hash": "355062d2522c",
+   "bunseok": false,
+   "key": "I17"
+  },
+  "16회-6": {
+   "hash": "be7e3ab6c5e0",
+   "bunseok": false,
+   "key": "I34"
+  },
+  "16회-7": {
+   "hash": "24c18ee0e4bf",
+   "bunseok": false,
+   "key": "I20"
+  },
+  "16회-8": {
+   "hash": "45bc614303e8",
+   "bunseok": false,
+   "key": "M3"
+  },
+  "16회-S1": {
+   "hash": "0c9fa25e5615",
+   "bunseok": false,
+   "key": "J15"
+  },
+  "16회-S2": {
+   "hash": "09f082fe0948",
+   "bunseok": false,
+   "key": "J66"
+  }
+ }
+}

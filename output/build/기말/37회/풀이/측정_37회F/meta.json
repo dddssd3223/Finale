@@ -1,0 +1,31 @@
+{
+ "round": "37회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "37회-3": {
+   "hash": "fd5defa59c90",
+   "bunseok": false,
+   "key": "I53"
+  },
+  "37회-4": {
+   "hash": "5892b32d7be3",
+   "bunseok": false,
+   "key": "I49"
+  },
+  "37회-9": {
+   "hash": "db9383eaba40",
+   "bunseok": false,
+   "key": "M60"
+  }
+ }
+}

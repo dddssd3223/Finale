@@ -1,0 +1,31 @@
+{
+ "round": "32회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "32회-11": {
+   "hash": "02f6d0c80380",
+   "bunseok": false,
+   "key": "D59"
+  },
+  "32회-12": {
+   "hash": "6831fd137bac",
+   "bunseok": false,
+   "key": "I35"
+  },
+  "32회-S2": {
+   "hash": "64218a5bedc7",
+   "bunseok": false,
+   "key": "M54"
+  }
+ }
+}

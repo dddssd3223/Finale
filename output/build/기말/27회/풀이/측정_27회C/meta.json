@@ -1,0 +1,31 @@
+{
+ "round": "27회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "27회-17": {
+   "hash": "b3706a7b6a75",
+   "bunseok": false,
+   "key": "J46"
+  },
+  "27회-18": {
+   "hash": "b6332f47ccd8",
+   "bunseok": false,
+   "key": "M26"
+  },
+  "27회-S2": {
+   "hash": "e831a2772d7c",
+   "bunseok": false,
+   "key": "D47"
+  }
+ }
+}

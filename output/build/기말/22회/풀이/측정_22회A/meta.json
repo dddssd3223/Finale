@@ -1,0 +1,66 @@
+{
+ "round": "22회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "22회-1": {
+   "hash": "2d506c3a8a38",
+   "bunseok": false,
+   "key": "I55"
+  },
+  "22회-2": {
+   "hash": "51a2da3d0fa2",
+   "bunseok": false,
+   "key": "M41"
+  },
+  "22회-3": {
+   "hash": "bfc334cc0b53",
+   "bunseok": false,
+   "key": "J31"
+  },
+  "22회-4": {
+   "hash": "3e5ee012090b",
+   "bunseok": false,
+   "key": "I27"
+  },
+  "22회-5": {
+   "hash": "9ce085e53d94",
+   "bunseok": false,
+   "key": "J20"
+  },
+  "22회-6": {
+   "hash": "4d9dfe28d0e4",
+   "bunseok": false,
+   "key": "D54"
+  },
+  "22회-7": {
+   "hash": "3a7e04a01b5e",
+   "bunseok": false,
+   "key": "J30"
+  },
+  "22회-8": {
+   "hash": "2e9f8297e4d5",
+   "bunseok": false,
+   "key": "I13"
+  },
+  "22회-S1": {
+   "hash": "2999ffe7d9c8",
+   "bunseok": false,
+   "key": "D11"
+  },
+  "22회-S2": {
+   "hash": "f82a95268418",
+   "bunseok": false,
+   "key": "I69"
+  }
+ }
+}
