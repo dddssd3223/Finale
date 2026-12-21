@@ -25,7 +25,9 @@ META = getattr(C, 'META', {})
 CHW = getattr(C, 'CHW', {}); CHM = getattr(C, 'CHM', {}); CHL = getattr(C, 'CHL', {})
 
 # ------------------------------------------------------------------ 본문 배치
-LX, RX, CW = 42.2, 301.5, 252.0          # 단 시작 x, 단 너비(pt)
+LX, RX = 44.0, 303.4                     # 블록 왼쪽 x (2026-2 중간 인공지능 수학 스캔: 번호 잉크 44.25 / 303.75)
+LW, RW = 249.8, 250.7                    # 블록 너비: 글이 갈 수 있는 오른쪽 끝 293.8 / 554.1
+NUMW = (14.75, 20.9)                     # 번호 시작 → 본문 시작(한 자리, 두 자리 번호)
 TOP = 150.2                              # 단 첫 문항 위(2026-12-21 기말 스캔: 첫 줄 글자 154.0~162.2)
 P1TOP = 416.4                            # 1쪽 왼쪽 단 첫 문항 위(기말 스캔: 1번 첫 줄 420.2)
 MID = 446.5                              # 한 단 둘째 문항의 기본 자리(기말 스캔 2쪽: 6번 451.5, 8번 450.2)
@@ -35,13 +37,21 @@ PAGES = getattr(C, 'PAGES', None)
 
 CIRC = '①②③④⑤'
 
+HB_SX_BOX = 0.955   # 상자(제시문·보기) 안 글 장평(스캔: 글자 간격 8.6pt)
+HB_SX = 0.93    # 본문 바탕 글꼴 장평(2026-2 중간 인공지능 수학 스캔: 9pt 글자 높이 그대로, 글자 간격·폭 93.5%)
+
 def font_css():
     f = lambda n: 'file://' + os.path.join(FONTS, n)
+    sys.path.insert(0, ENG); from hscale import scaled_font
+    hb = os.path.basename(scaled_font(os.path.join(FONTS, 'hbatang_web.ttf'), HB_SX))
+    hb2 = os.path.basename(scaled_font(os.path.join(FONTS, 'hbatang_web.ttf'), HB_SX_BOX))
     return f"""
 @font-face{{font-family:'MJ';src:url('{f('9Btx3DZF0dXLMZlywRbVRNhxy1Lr.ttf')}')}}
 @font-face{{font-family:'MJ';src:url('{f('9Bty3DZF0dXLMZlywRbVRNhxy2pXV1A0.ttf')}');font-weight:700}}
 @font-face{{font-family:'GL';src:url('{f('gulim_web.ttf')}')}}
-@font-face{{font-family:'HB';src:url('{f('hbatang_web.ttf')}')}}
+@font-face{{font-family:'HB';src:url('{f(hb)}')}}
+@font-face{{font-family:'HBB';src:url('{f(hb2)}')}}
+@font-face{{font-family:'HB0';src:url('{f('hbatang_web.ttf')}')}}
 @font-face{{font-family:'HCRB';src:url('{f('hcrbatang.ttf')}')}}
 @font-face{{font-family:'HCRD';src:url('{f('hcrdotum.woff')}')}}
 @font-face{{font-family:'FS';src:url('file:///usr/share/fonts/truetype/freefont/FreeSans.ttf')}}
@@ -126,6 +136,22 @@ body{font-family:'HB','MJ','GL',serif;font-size:9pt;line-height:1.78;color:#000;
 .ctr{text-align:center;margin:3pt 0}
 .sa .slab{font-family:'HB';font-weight:700;font-style:italic;font-size:10.5pt;letter-spacing:-.2pt}
 .sa .sub{line-height:inherit;margin-top:6pt}
+.q{word-spacing:1.2pt}   /* 스캔: 낱말 사이가 글꼴 기본 공백보다 1.2pt 넓음 */
+/* 2026-2 중간 인공지능 수학 스캔 실측: 본문은 양끝 맞춤 없이 왼쪽 맞춤(줄 끝 들쭉날쭉), 번호 다음 줄부터 5.4pt 들여씀,
+   본문 줄 간격 16.3pt, 선지 줄 간격 14.4pt, 상자·선지는 들여쓴 자리(번호 +4.5pt)에서 시작 */
+.qt{text-align:left;padding-left:5.4pt;text-indent:-5.4pt;line-height:14.4pt}   /* 줄 간격 160%: 둘째 줄부터 14.4pt, 첫 줄은 큰 번호 글자 때문에 16.5pt */
+.qt>*{text-indent:0}
+.qt .n{font-size:10.8pt!important;letter-spacing:0!important;line-height:16.6pt;padding-bottom:1.5pt}
+.ch{margin-left:4.2pt;margin-top:7.6pt;line-height:14.4pt;font-family:'HB0','MJ','GL',serif}   /* 선지 글은 장평 100%(글자 간격 9pt) */
+.bx,.bogi,.gt{font-family:'HBB','MJ','GL',serif}
+.q .katex{margin:0 .6pt}
+.cs .arraycolsep{width:1.5pt!important}   /* 경우 나누기: 값과 조건 사이 3pt */
+.q .katex-display{padding-left:17.5pt;margin:10.5pt 0 10.5pt}
+.ch .c{display:inline-block;width:14.25pt}
+.ch>span{width:48.8pt}
+.ch.g>span{width:83.75pt}.ch.g>span:nth-child(3n+1){width:78.25pt}.ch.g>span:nth-child(3n){width:auto}
+.ch.l>span{text-align:left;padding-right:8pt}.ch.l>span>.c{width:13.75pt}
+.bx{margin:10.6pt 3.6pt 12.15pt -1.6pt;padding:4.1pt 8pt 3.45pt 5.95pt;line-height:13.6pt;text-align:left;border-width:.5pt}
 .ul2{text-decoration:underline;text-decoration-thickness:.5pt;text-underline-offset:2.2pt}
 """
 
@@ -137,6 +163,7 @@ except FileNotFoundError:
     JLW = {}
 
 MEASURE = False   # True: 1차 렌더(어절 폭 측정용)
+JUSTIFY = False   # 인공지능 수학 실제 시험지는 양끝 맞춤 없음(줄 끝 들쭉날쭉) → 줄바꿈은 브라우저(한글 프로그램처럼 앞에서부터 채움)
 BREAKS = {}       # key -> 줄을 끊을 공백 위치(문자열 오프셋) 목록 (autobreak로 계산)
 COLW = 251.5      # 줄 너비(pt) 기본값
 WIDTH = {}        # key -> 그 문단의 실제 너비(pt) (측정값)
@@ -338,13 +365,27 @@ def choice_mode(n, ch):
     조금 긴 것은 2+2+1, 문장·부등식처럼 긴 것은 한 줄에 하나(둘째 줄은 ① 뒤 글자에 맞춤)."""
     if n in CHL: return CHL[n]
     L = max(len(_plain(c)) for c in ch)
-    if L <= 5: return 'r'
+    if L <= 3: return 'r'
     if L <= 9: return 'g'
     if L <= 17: return 'h'
     return 'l'
 
+CASES_STRETCH = 0.92   # 한글 수식 편집기의 경우 나누기(cases)는 KaTeX보다 줄 간격·칸 간격이 좁음(스캔 5·9번)
+
+def hwp_math(h):
+    """경우 나누기(cases)를 한글 수식처럼 촘촘하게: KaTeX cases는 줄 간격 1.2배·칸 사이 1em으로 고정이라
+    array로 바꾸고, 감싼 div(.cs)에서 칸 사이를 CSS로 줄임"""
+    def arr(m):
+        return r'\left\{\def\arraystretch{%g}\begin{array}{ll}' % CASES_STRETCH + m.group(1) + r'\end{array}\right.'
+    def disp(m):
+        t = m.group(0)
+        if r'\begin{cases}' not in t: return t
+        return '<div class="cs">' + re.sub(r'\\begin\{cases\}([\s\S]*?)\\end\{cases\}', arr, t) + '</div>'
+    return re.sub(r'\\\[[\s\S]+?\\\]', disp, h)
+
 def q_html(n):
     pt, body, ch = Q[n]
+    body = hwp_math(body)
     body = dpad(body, f'Q{n}')
     def _fw(m):
         f = os.path.join(HERE, m.group(1))
@@ -364,7 +405,7 @@ def q_html(n):
     chs = ''.join(f'<span{f" style=width:{w}pt" if w else ""}><span class="c">{CIRC[i]}</span><span class="ct">' + (c[2:] if c.startswith('T:') else f'\\({c}\\)') + '</span></span>' for i, c in enumerate(ch))
     body = body.replace('<legend>&lt;보 기&gt;</legend>', '<legend>&lt;<span style="padding:0 .55em">보<span style="display:inline-block;width:1.8em"></span>기</span>&gt;</legend>')
     body = boxes(body, f'Q{n}')
-    F = 15.3 if n < 10 else 19.9   # 원본 PDF 실측: 번호 폭
+    F = NUMW[0] if n < 10 else NUMW[1]   # 번호+간격 폭
     return (f'<div class="q"><div class="qt">{jl(f"<span class=n style=width:{F}pt>{n}.</span>" + body, f"Q{n}")}</div>'
             f'<div class="ch {mode}"{f" style=margin-top:{CHM[n]}pt" if n in CHM else ""}>{chs}</div></div>')
 
@@ -421,7 +462,7 @@ def pages_html(pages):
         h = '<div class="pg">'
         for x, col in [(LX, L), (RX, R)]:
             for key, y in col:
-                h += f'<div class="blk" data-k="{key}" style="left:{x}pt;top:{y}pt;--w:{252 if x == LX else 251.5}pt">{block(key)}</div>'
+                h += f'<div class="blk" data-k="{key}" style="left:{x}pt;top:{y}pt;--w:{LW if x == LX else RW}pt">{block(key)}</div>'
         out.append(h + '</div>')
     return (f'<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="file://{KATEX_CSS}">'
             f'<style>{font_css()}{CSS}{MCSS if MEASURE else ""}</style></head><body>{nobreak("".join(out))}</body></html>')
@@ -437,7 +478,7 @@ def layout(H):
     cols = []   # [(page, side, [(key, y)])]
     def new_col():
         i = len(cols); pg, side = divmod(i, 2)
-        cols.append([(P1TOP if i == 0 else TOP), []]); return cols[-1]
+        cols.append([((MID_P1TOP if notice_kind() == 'mid' else P1TOP) if i == 0 else TOP), []]); return cols[-1]
     col = new_col()
     ks = keys()
     i = 0
@@ -555,42 +596,110 @@ def redraw_p1_head(page, gl):
     rx0, rx1, ry, rw = P1_RULE
     page.draw_line((rx0, ry), (rx1, ry), color=(0, 0, 0), width=rw)
 
+# 2026-2 중간 인공지능 수학 실제 시험지 1쪽(정렬 스캔에서 잰 pt). 5항목, 양끝 맞춤 없이 왼쪽 맞춤, 밑줄 없음.
+MID_BOX = (45.75, 162.6, 291.0, 306.4)
+MID_TITLE = ('<정기고사 준수사항>', 9.1, 127.0, 166.4, 0.953)       # 글, 크기, x, 기준선
+MID_FS, MID_HS = 9.1, 0.945
+MID_BX, MID_TX, MID_TX2 = 52.94, 67.04, 64.7                   # '■' 원점, 글머리 뒤 글 시작, 이어지는 줄 시작
+MID_LINES = [   # (기준선, 글머리표, 글, 낱말 사이 추가 간격 — 스캔에서 줄마다 다름)
+    (188.65, True, '아래의 내용을 반드시 읽고 시험에 임하시기 바랍니다.', 1.25),
+    (200.65, True, '휴대폰 등 전자기기는 전원을 꺼 가방 속에 넣어야', 1.32),
+    (212.15, False, '합니다.', 0),
+    (224.1, True, '선택형 답안지에는 반드시 컴퓨터용 사인펜으로', 0.25),
+    (235.9, False, '표기해야 합니다. 답안을 수정할 경우 답안지를', 0.45),
+    (247.65, False, '교체하거나 수정테이프를 사용하기 바랍니다.', 0),
+    (259.15, True, '시험지 아래쪽에 적힌 총 쪽수를 참조하여 받은', 1.29),
+    (270.9, False, '시험지의 매수를 확인하기 바랍니다.', 1.08),
+    (282.85, True, '정해진 시험 종료 시각을 확인하여 답안지를 미리', 1.33),
+    (294.15, False, '작성하기 바랍니다.', 0.7),
+]
+MID_SEC = (325.3, 12.0, 0.958)                                 # '<선택형 문제 - N점>': 기준선, 크기, 장평
+MID_SEC_W = [(45.9, '<', 0.53), (50.41, '선택형', None), (90.47, '문제', None), (118.0, '-', None), (130.2, '{T}점>', None)]   # 스캔의 '<'는 좁은 글꼴
+MID_NOTE_W = ([44.43, 73.01, 139.73, 169.56], [44.68, 92.21, 130.69, 177.82, 208.15])   # 안내 두 줄 어절 시작 x
+MID_NOTE_H0 = (0.926, 0.954)                                    # 두 줄 첫 어절 장평(스캔에서 좁음)
+MID_NOTE = (46.43, [336.95, 347.9], 8.65, 349.75)             # 안내 두 줄: x, 기준선, 크기, 밑줄 y
+MID_RULE = (47.0, 288.8, 356.1, 2.25)
+MID_P1TOP = 372.7                                              # 1번 첫 줄 글자 위 376.5
+
+def redraw_p1_mid(page, gl):
+    put = lambda o, t, sz, hs=1: page.insert_text(o, t, fontname='GL', fontsize=sz, render_mode=2, border_width=0.02,
+                                                  morph=(pymupdf.Point(*o), pymupdf.Matrix(hs, 1)))
+    x0, y0, x1, y1 = MID_BOX
+    page.draw_rect(pymupdf.Rect(x0, y0, x1, y1), color=(0, 0, 0), width=0.5)
+    t, sz, tx, by, ths = MID_TITLE
+    tw = gl.text_length(t, fontsize=sz) * ths
+    page.draw_rect(pymupdf.Rect(tx - 4, y0 - 4, tx + tw + 4, y0 + 4), color=None, fill=(1, 1, 1), width=0)
+    put((tx, by), t, sz, ths)
+    for by, bul, t, ex in MID_LINES:
+        if bul: put((MID_BX, by), '■', 9.4)
+        x = MID_TX if bul else MID_TX2
+        for w in t.split(' '):
+            put((x, by), w, MID_FS, MID_HS); x += gl.text_length(w + ' ', fontsize=MID_FS) * MID_HS + ex
+    by, sz, hs = MID_SEC
+    for x, w, h in MID_SEC_W:
+        put((x, by), w.replace('{T}', f"{META.get('sel_total', 80):g}"), sz, h or hs)
+    x, bys, sz, uy = MID_NOTE
+    for line, by, xs in zip([f'선택형 문제(1~{len(Q)}번)의 정답은 반드시', 'OMR카드에 컴퓨터용 사인펜으로 명확히 표기하시오.'], bys, MID_NOTE_W):
+        for i, (w, xw) in enumerate(zip(line.split(' '), xs)): put((xw, by), w, sz, MID_NOTE_H0[bys.index(by)] if i == 0 else 1)
+    page.draw_line((xs[0], uy), (xw + gl.text_length(w, fontsize=sz), uy), color=(0, 0, 0), width=0.5)
+    rx0, rx1, ry, rw = MID_RULE
+    page.draw_line((rx0, ry), (rx1, ry), color=(0, 0, 0), width=rw)
+
+def notice_kind():
+    return META.get('notice', 'mid')
+
 FOOT_LOGO = pymupdf.Rect(244.6, 792, 262.6, 812)          # 원본 양식의 동그라미 '고'
-FOOT_DX = -10.1                                           # 기말 스캔: 동그라미가 원본 양식보다 10.1pt 왼쪽(234.5–253.2)
-FOOT_Y = 808.2
-# 기말 스캔: '양정고등학교' 글자 사이가 좁고 쪽 표시는 '<8 - 1>'
-FOOT_CH = [(259.8, '양'), (270.2, '정'), (280.8, '고'), (291.5, '등'), (302.2, '학'), (312.5, '교')]
-FOOT_PG = (322.6, 340.5, 351.0)          # '<n', '-', 'k>' 시작 x
-FOOT_R = (382.2, '무단 복제 및 전재, 상업적 이용을 금지합니다.')
+# 2026-2 중간 인공지능 수학 스캔(2·7쪽 평균): 가운데 '양정고등학교 <7 - k>'는 8.7pt로 크고 기준선이 2pt 낮음
+FOOT_LOGO_DST = pymupdf.Rect(235.46, 792.2, 254.5, 812.5)  # 동그라미는 가로로 약 6% 넓게
+FOOT_L = ([49.1, 60.85, 102.6, 136.85, 194.1], 808.55, 8.04, 0.95)   # 왼쪽 글: 어절 시작 x, 기준선, 크기, 장평
+FOOT_M = (810.4, 8.7)                                     # 가운데 글: 기준선, 크기
+FOOT_CH = [(259.97, '양'), (270.47, '정'), (281.22, '고'), (291.72, '등'), (302.47, '학'), (312.97, '교')]
+FOOT_PG = (323.8, 340.7, 349.95)          # '<n', '-', 'k>' 시작 x
+FOOT_R = (382.2, 810.2, '무단 복제 및 전재, 상업적 이용을 금지합니다.')
+
+# ---- 머리: 2026-2 중간 인공지능 수학 실제 시험지 스캔(본문 틀에 맞춰 정렬, 4px/pt)에서 잰 값 ----
+# 제목 기준선 123.48(양식과 같음). '2'·'학년'은 양식 값과 일치. 과목은 22.8pt 장평 95%, '과'는 과목에 붙음.
+TITLE_Y = 123.48
+T_SUBJ = (140.0, 22.8, 0.959)         # 과목 이름: 시작 x, 크기, 장평
+T_WSP = 3.75                          # 과목 이름 낱말 사이 추가 간격(스캔: '능'→'수' 14pt)
+T_GA = (-0.5, 15.0)                    # 과목 끝 → '과' 간격, 크기
+T_EXAM = (6.25, 18.5, 0.973)           # '과' 끝 → 시험 이름 간격, 크기, 장평
+T_MUN = (6.75, 15.0)                  # 시험 이름 끝 → '문제'
+DATE = (453.2, 127.35, 6.96)          # 시행일 뒤 날짜 글: x, 기준선, 크기('시행일'은 양식 글자 그대로)
 
 def title_items():
-    """'2학년 인공지능 수학 과 기말고사 문제' — 기말 스캔(미적분Ⅰ)에서 잰 글자 크기·간격을 그대로 쓰고
-    과목 이름 길이만큼 뒤 글자를 민다."""
+    """(x, 글, 크기, 장평) 목록: '2학년 인공지능 수학과 중간고사 문제'"""
     gl = pymupdf.Font(fontfile=GULIM)
-    subj, ssz = META.get('subject', '인공지능 수학'), META.get('subject_size', 21.0)
-    exam = META.get('exam', '기말고사')
-    x = 143.8
-    w = gl.text_length(subj, fontsize=ssz)
-    g1 = 246.96 - (143.8 + gl.text_length('미적분Ⅰ', fontsize=23.0))     # 과목 끝 → '과'
-    g2 = 269.3 - (246.96 + gl.text_length('과', fontsize=15.0))          # '과' → 시험 이름
-    xa = x + w + g1; xb = xa + gl.text_length('과', fontsize=15.0) + g2
-    xc = xb + gl.text_length(exam, fontsize=19.0) + (347.45 - 269.3 - gl.text_length('기말고사', fontsize=19.0))
-    return [(92.3, '2', 20.04), (106.46, '학년', 15.0), (x, subj, ssz), (xa, '과', 15.0), (xb, exam, 19.0), (xc, ' 문제', 15.0)]
+    subj = META.get('subject', '인공지능 수학'); exam = META.get('exam', '기말고사')
+    x, sz, hs = T_SUBJ
+    if 'subject_size' in META: sz = META['subject_size']
+    xe = x + gl.text_length(subj, fontsize=sz) * hs + T_WSP * subj.count(' ')
+    xa = xe + T_GA[0]
+    xb = xa + gl.text_length('과', fontsize=T_GA[1]) + T_EXAM[0]
+    xc = xb + gl.text_length(exam, fontsize=T_EXAM[1]) * T_EXAM[2] + T_MUN[0]
+    words, xs = subj.split(' '), x
+    sub = []
+    for wd in words:
+        sub.append((xs, wd, sz, hs)); xs += (gl.text_length(wd + ' ', fontsize=sz)) * hs + T_WSP
+    return [(93.36, '2', 20.04, 1), (104.76, '학년', 15.0, 1)] + sub + [(xa, '과', T_GA[1], 1),
+            (xb, exam, T_EXAM[1], T_EXAM[2]), (xc, '문제', T_MUN[1], 1)]
+
+INFO_Y, INFO_FS, INFO_BW, INFO_SX = 143.05, 8.6, 0.016, 1.0
 
 def info_items():
-    code, unit = META.get('code', ''), META.get('unit', '')
+    """정보 줄: 글자 원점 x (스캔의 잉크 왼쪽 − 글리프 왼쪽 여백)"""
+    code, unit = str(META.get('code', '')), str(META.get('unit', ''))
     ns, nt = len(Q), len(SA)
-    base = [(65.99, '과'), (79.65, '정'), (93.08, ':'), (100.52, '('), (108.41, '2022'), (133.82, '개정'), (156.24, '교육과정'), (196.8, ')'),
-            (222.52, '과목코드'), (262.92, ':'), (270.43, '('), (293.12, ')'), (318.62, '이수단위'), (358.98, ':'), (366.4, '('), (383.79, ')'),
-            (409.47, '문항수'), (440.99, '('), (448.91, '선택형:')]
     gl = pymupdf.Font(fontfile=GULIM)
-    if code: base.append((281.7 - gl.text_length(code, fontsize=INFO_FS) / 2, code))
-    if unit: base.append((375.6 - gl.text_length(unit, fontsize=INFO_FS) / 2, unit))
-    kind = META.get('short_name', '단답형')
-    base += [(483.47, f'{ns},'), (501.03, kind), (532.89, f'{nt})')]
+    w = lambda t: gl.text_length(t, fontsize=INFO_FS)
+    base = [(76.06, '과'), (89.05, '정'), (101.51, ':'), (108.6, '('), (116.23, '2022'), (140.14, '개정'), (161.48, '교육과정'), (199.9, ')'),
+            (224.31, '과목코드'), (262.51, ':'), (269.6, '('), (291.15, ')'), (315.18, '이수단위'), (353.51, ':'), (360.6, '('), (377.15, ')'),
+            (401.48, '문항수'), (431.35, '('), (438.68, '선택형:'), (485.59, META.get('short_name', '단답형') + ':'), (527.65, ')')]
+    if code: base.append((281.25 - w(code) / 2, code))      # 괄호 사이 가운데(스캔 '10' 278.25–286.5)
+    if unit: base.append((370.15 - w(unit) / 2, unit))      # 스캔 '3' 368.5–372.75
+    base.append((472.0 - (w(str(ns)) - w('16')) / 2, str(ns)))   # 스캔 '16' 472.5–481.25
+    base.append((518.4, str(nt)))                          # 스캔 '4' 518.75
     return base
-
-INFO_Y, INFO_FS, INFO_BW, INFO_SX = 142.8, 8.5, 0.016, 1.05
 
 def make_background(npages):
     src = pymupdf.open(TPL)
@@ -616,22 +725,24 @@ def make_background(npages):
         page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE,
                               graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED)
         page.insert_font(fontname='GL', fontfile=GULIM)
-        for x, t, sz in title_items():
-            page.insert_text((x, 123.48), t, fontname='GL', fontsize=sz, render_mode=2, border_width=0.02)
+        for x, t, sz, hs in title_items():
+            page.insert_text((x, TITLE_Y), t, fontname='GL', fontsize=sz, render_mode=2, border_width=0.02,
+                             morph=(pymupdf.Point(x, TITLE_Y), pymupdf.Matrix(hs, 1)))
         for x, t in info_items():
             page.insert_text((x, INFO_Y), t, fontname='GL', fontsize=INFO_FS, render_mode=2, border_width=INFO_BW,
                              morph=(pymupdf.Point(x, INFO_Y), pymupdf.Matrix(INFO_SX, 1)))
-        if dt:
-            page.insert_text(dt[0], date, fontname='GL', fontsize=dt[1], render_mode=2, border_width=0.02)
+        page.insert_text(DATE[:2], date, fontname='GL', fontsize=DATE[2], render_mode=2, border_width=0.02)
         if pn == 0:
-            redraw_p1_head(page, gl)
+            (redraw_p1_mid if notice_kind() == 'mid' else redraw_p1_head)(page, gl)
         # 가운데 세로줄(원본 양식 그대로 남아 있음) · 꼬리말
-        put = lambda x, t: page.insert_text((x, FOOT_Y), t, fontname='GL', fontsize=8.04, render_mode=2, border_width=0.02)
-        put(49.1, '이 시험문제의 저작권은 양정고등학교에 있습니다.')
-        for x, t in FOOT_CH: put(x, t)
-        put(FOOT_PG[0], f'<{npages}'); put(FOOT_PG[1], '-'); put(FOOT_PG[2], f'{pn + 1}>')
-        put(*FOOT_R)
-        dst = pymupdf.Rect(FOOT_LOGO.x0 + FOOT_DX, FOOT_LOGO.y0, FOOT_LOGO.x1 + FOOT_DX, FOOT_LOGO.y1)
+        put = lambda x, y, t, sz, hs=1: page.insert_text((x, y), t, fontname='GL', fontsize=sz, render_mode=2, border_width=0.02,
+                                                         morph=(pymupdf.Point(x, y), pymupdf.Matrix(hs, 1)))
+        for x, t in zip(FOOT_L[0], '이 시험문제의 저작권은 양정고등학교에 있습니다.'.split()): put(x, FOOT_L[1], t, FOOT_L[2], FOOT_L[3])
+        my, ms = FOOT_M
+        for x, t in FOOT_CH: put(x, my, t, ms)
+        put(FOOT_PG[0], my, f'<{npages}', ms); put(FOOT_PG[1], my, '-', ms); put(FOOT_PG[2], my, f'{pn + 1}>', ms)
+        put(FOOT_R[0], FOOT_R[1], FOOT_R[2], 8.04)
+        dst = FOOT_LOGO_DST
         page.show_pdf_page(dst, src, spn, clip=FOOT_LOGO)
     return doc
 
@@ -660,7 +771,7 @@ def build(out_pdf):
     MEASURE = True
     render(pages_html(measure_pages()), 'measure')
     MEASURE = False
-    BREAKS = autobreak(json.load(open(os.path.join(HERE, 'mk.json'))))
+    BREAKS = autobreak(json.load(open(os.path.join(HERE, 'mk.json')))) if JUSTIFY else {}
     # 2) 블록 높이 재기(배점이 혼자 줄을 차지하면 오른쪽 맞춤으로 바꾸고 다시 잼) → 쪽 배치
     for _ in range(2):
         render(pages_html(measure_pages()), 'measure')
