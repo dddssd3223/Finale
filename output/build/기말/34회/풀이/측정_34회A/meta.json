@@ -1,0 +1,61 @@
+{
+ "round": "34회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "34회-1": {
+   "hash": "bdfad021dedf",
+   "bunseok": false,
+   "key": "I54"
+  },
+  "34회-3": {
+   "hash": "6a3d768ec5ce",
+   "bunseok": false,
+   "key": "M47"
+  },
+  "34회-5": {
+   "hash": "e08884cfd8a0",
+   "bunseok": false,
+   "key": "I22"
+  },
+  "34회-7": {
+   "hash": "248de76d7741",
+   "bunseok": false,
+   "key": "M38"
+  },
+  "34회-9": {
+   "hash": "921c6bf62482",
+   "bunseok": false,
+   "key": "I65"
+  },
+  "34회-11": {
+   "hash": "04aa9297af37",
+   "bunseok": false,
+   "key": "M30"
+  },
+  "34회-13": {
+   "hash": "d13b8f9b31ac",
+   "bunseok": false,
+   "key": "D36"
+  },
+  "34회-15": {
+   "hash": "b98ab3a0e14d",
+   "bunseok": false,
+   "key": "J58"
+  },
+  "34회-S1": {
+   "hash": "76ad7d756f31",
+   "bunseok": false,
+   "key": "I3"
+  }
+ }
+}

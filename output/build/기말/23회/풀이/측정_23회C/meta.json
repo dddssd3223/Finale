@@ -1,0 +1,26 @@
+{
+ "round": "23회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "23회-17": {
+   "hash": "ea876dfc3058",
+   "bunseok": false,
+   "key": "D48"
+  },
+  "23회-18": {
+   "hash": "df16f3c8db79",
+   "bunseok": false,
+   "key": "J43"
+  }
+ }
+}

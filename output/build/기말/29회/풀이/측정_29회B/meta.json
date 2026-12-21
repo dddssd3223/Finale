@@ -1,0 +1,61 @@
+{
+ "round": "29회",
+ "base": "기준프로필",
+ "anchors": [
+  3,
+  6,
+  8,
+  10,
+  12,
+  15,
+  17,
+  18
+ ],
+ "items": {
+  "29회-2": {
+   "hash": "26a2b2e63c50",
+   "bunseok": false,
+   "key": "I7"
+  },
+  "29회-6": {
+   "hash": "462a5e3e6093",
+   "bunseok": false,
+   "key": "I12"
+  },
+  "29회-8": {
+   "hash": "d4ab1336b46a",
+   "bunseok": false,
+   "key": "I15"
+  },
+  "29회-9": {
+   "hash": "09f18fc5b963",
+   "bunseok": false,
+   "key": "D23"
+  },
+  "29회-11": {
+   "hash": "8c68dee10735",
+   "bunseok": false,
+   "key": "M35"
+  },
+  "29회-13": {
+   "hash": "1549d5933819",
+   "bunseok": false,
+   "key": "J59"
+  },
+  "29회-14": {
+   "hash": "d9f316bff1cb",
+   "bunseok": false,
+   "key": "D47"
+  },
+  "29회-15": {
+   "hash": "ddb62296d864",
+   "bunseok": false,
+   "key": "M45"
+  },
+  "29회-16": {
+   "hash": "e2cec712d4b6",
+   "bunseok": false,
+   "key": "M64"
+  }
+ }
+}
