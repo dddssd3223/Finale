@@ -689,20 +689,38 @@ def layout_cols(H, cols_spec):
         if units == [['END']]:
             cols.append([('END', END_Y)]); continue
         hs = [sum(H[u] for u in un) for un in units]
-        n = len(units) - 1
-        for g in (GAP, GAP_MIN, None):
-            if g is None:
-                g = max(20.0, (BOT - top - sum(hs)) / n) if n else 0
-                if top + sum(hs) + g * n > BOT:
-                    print(f'[경고] 단 {i+1} {ks} 넘침: {top + sum(hs) + g * n - BOT:.1f}pt')
-                break
-            if top + sum(hs) + g * n <= BOT: break
-        y = top
-        for un, h in zip(units, hs):
+        m = len(units)
+        # 실제 시험지(2026-2 중간) 배치: 단을 문항 수만큼 고르게 나눈 자리(위·가운데 또는 1/3·2/3)에 문항 머리를 둠
+        #   2문항 단 둘째 문항 ≈ 단 가운데(스캔 2·3쪽 416~457pt), 3문항 단 ≈ 1/3·2/3(스캔 1쪽 오른쪽 331·567pt)
+        #   앞 문항이 길어 자리가 모자라면 앞 문항 끝 + GAP_MIN, 그래도 넘치면 남은 자리를 고르게 나눔.
+        ys, y, ok = [], top, True
+        for k, h in enumerate(hs):
+            if k: y = max(top + k * (BOT - top) / m, y + GAP_MIN)
+            ys.append(y); y += h
+        if y > BOT:
+            n = m - 1
+            g = max(20.0, (BOT - top - sum(hs)) / n) if n else 0
+            if top + sum(hs) + g * n > BOT:
+                print(f'[경고] 단 {i+1} {ks} 넘침: {top + sum(hs) + g * n - BOT:.1f}pt')
+            ys, y = [], top
+            for h in hs: ys.append(y); y += h + g
+        for un, y0 in zip(units, ys):
+            y = y0
             for u in un: out.append((u, y)); y += H[u]
-            y += g
         cols.append(out)
     if len(cols) % 2: cols.append([])
+    # 같은 쪽 두 단이 모두 2문항이면 둘째 문항 머리를 같은 높이로(스캔 2쪽 7·9번)
+    for j in range(0, len(cols), 2):
+        L, R = cols[j], cols[j + 1]
+        def second(c):
+            ks = [k for k, _ in c if k != 'SEC']
+            return ks[1] if len(ks) == 2 and ks[0].startswith('Q') and ks[1].startswith('Q') else None
+        a, b = second(L), second(R)
+        if a and b:
+            yt = max(dict(L)[a], dict(R)[b])
+            if all(yt + H[k] <= BOT for k in (a, b)):
+                cols[j] = [(k, yt if k == a else y) for k, y in L]
+                cols[j + 1] = [(k, yt if k == b else y) for k, y in R]
     return [(cols[j], cols[j + 1]) for j in range(0, len(cols), 2)]
 
 def P1TOP_OF():
