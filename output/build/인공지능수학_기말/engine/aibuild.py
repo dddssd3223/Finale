@@ -1,11 +1,63 @@
 # -*- coding: utf-8 -*-
-"""인공지능 수학 기말 시험지 엔진 (양정고 양식).
-미적분Ⅰ 기말 엔진(기말/37회 build3.py)을 바탕으로, 2026-12-21 실제 기말 시험지 스캔(같은 학교·같은 학기 양식)에서
-머리글·준수사항 상자·꼬리말을 다시 재어 맞추고, 2026-2 중간 인공지능 수학 실제 문항 사진(20장)의 문항 모양
-(배점 오른쪽 맞춤, ㄱㄴㄷ 3+2 선지, 긴 선지 한 줄씩, 제시문 상자, 표, <보 기>, 단답형 n.)을 넣었다.
-쪽 배치는 문항 높이를 재어 자동으로 정한다(PAGES를 content3.py에 직접 주면 그대로 씀).
+r"""인공지능 수학 시험지 엔진 (학교 양식: 2026-2 중간 인공지능 수학 7쪽 + 기말 1쪽 머리를 실측해 맞춤).
 
-사용: python3 ../engine/aibuild.py 출력.pdf   (회차 폴더 안에서)"""
+사용(회차 폴더 안에서):
+    python3 ../engine/aibuild.py 출력.pdf [내용파일.py]      # 내용 파일을 안 주면 content3.py
+    (또는 환경변수 AI_CONTENT=내용파일.py)
+
+=============================== 내용 파일 형식 ===============================
+내용 파일은 보통 파이썬 파일이다. 아래 도우미(BX, BOGI, TABLE, FIG, BLANK, SIDE, U)는 import 없이 바로 쓴다.
+글 안 수식은 \( … \), 따로 선 수식은 \[ … \] (KaTeX, 한글 수식 편집기 모양으로 바꿈: 분수는 \dfrac 크기,
+cases 줄 간격, 벡터 화살표 줄 높이 등). 본문 글 안 '⏎' 는 강제 줄바꿈(실제 시험지와 줄 나눔을 똑같이 맞출 때).
+이항 빼기를 글자 사이에 둘 때는 \({}-{}\) (예: TF\({}-{}\)IDF).
+
+Q = { n: (배점, 발문, [선지 5개]) , ... }                         # 선택형(필수)
+    배점: 4.2 같은 수 → "[4.2점]".
+    발문: HTML 조각. '{PT}' 를 쓰면 그 자리에 배점, 없으면 발문 끝. '{PTR}' 는 배점을 다음 줄 오른쪽 끝에.
+          배점이 줄 끝에 안 들어가면 자동으로 다음 줄 오른쪽 끝으로 보냄.
+    선지: 'T:글' 은 글 선지, 아니면 수식(자동으로 \( \) 로 감쌈). 'T:' 안에서도 \( \) 섞어 씀.
+          배치 자동: 짧은 수 한 줄 다섯('r'), ㄱㄴㄷ·짧은 낱말 3+2('g'), 조금 긴 것 2+2+1('h'),
+          긴 것 한 줄에 하나('l'). 너비는 단 너비에서 계산함(CHW 따로 안 줘도 됨).
+SA = { n: (발문, [(소문항, '2점'|'각 1점'|...), ...], 간격, 배점) , ... }   # 단답형(없으면 단답형 쪽 없음)
+    또는 dict: {'body': 발문, 'subs': [...], 'gap': 수 또는 [소문항별 수], 'pt': '3점'}
+    소문항이 없으면 subs=[] 이고 pt 를 발문 끝에 붙임. gap = 소문항 사이 답 쓸 자리(pt).
+    "단답형 n." 이름표·소문항 (1)(2) 들여쓰기·마지막 낱말과 [배점] 붙이기는 엔진이 함.
+ANS = { n: 답 }                                             # 선택(인쇄 안 함)
+
+META = {                                                    # 모두 선택, ( ) 안은 기본값
+    'subject': 과목('인공지능 수학'), 'exam': '중간고사'|'기말고사'('기말고사'),
+    'notice': 'mid'|'final'('mid'): 1쪽 준수사항 상자·제목 모양. 'final' = 기말 양식(제목 '기말고사', 문항수 줄).
+    'date': '2026년 12월    일(   ) -   교시', 'code': 과목코드('10'), 'unit': 이수단위('3'),
+    'sel_total': 선택형 총점(80), 'short_total': 단답형 총점(20), 'short_name': '단답형',
+    'subject_size': 제목 과목 글자 크기(자동) }
+
+도우미 (발문 HTML 안에 끼워 넣음):
+    BX(글, style='')                   제시문 상자(0.5pt 테두리). '⏎' 줄바꿈.
+    BOGI('ㄱ 글', 'ㄴ 글', ..., keys='ㄱㄴㄷㄹㅁㅂ')   <보 기> 상자. 둘째 줄부터 글머리 뒤에 맞춤.
+    TABLE(rows, w=None, al=None, rh=None, style='', pad=None)
+        rows: [[칸, 칸, ...], ...]  칸 = 글  또는 (글, 합칠칸수)  ← colspan
+        w: 칸 너비 목록(pt 또는 '%'), al: 칸별 맞춤 문자열 'c'가운데 'l'왼쪽 'j'양쪽 (예 'lcc'),
+        rh: 줄 높이(pt, 기본 20.3), pad: 칸 위아래 여백(pt).
+    FIG(파일, w=None, box=False, style='')   그림(svg/png, 회차 폴더 기준). w=너비 pt, box=True 면 상자 안 그림.
+    BLANK(글='', w=None)               빈칸 네모(기본 너비 28.25pt), 안에 (가) 같은 글.
+    SIDE(글, 그림HTML, fw, gap=8)       글 왼쪽 + 그림 오른쪽(fw=그림 칸 너비 pt).
+    U(글)                              밑줄.
+
+문항별 손질(모두 선택, 키는 문항 번호 n):
+    CHL = {n: 'r'|'g'|'h'|'l'}   선지 배치 강제.     CHW = {n: 칸너비pt}   선지 칸 너비 강제.
+    CHM = {n: pt}                선지 줄 위 여백.     LH  = {n: pt}         문항 줄 간격(아래첨자 많은 문항 16.25 등).
+    GAPS = {'Q7': pt, 'S2': pt}  이 블록 앞 간격(앞 블록 끝 → 이 블록 위).
+    PAGES = [ ([(키, y), ...], [(키, y), ...]), ... ]  쪽별 (왼쪽 단, 오른쪽 단) 블록 위치를 직접 지정.
+        키: 'Q1'.., 'SEC'(단답형 머리), 'S1'.., 'END'(끝맺음). 주면 자동 배치 대신 그대로 씀.
+
+자동 배치 규칙(layout, 2026-2 중간 7쪽 실측):
+    단 맨 위(1쪽 왼쪽은 준수사항 아래)부터 채우고, 문항은 단·쪽을 넘어 쪼개지 않음.
+    다음 문항 = 앞 블록 끝 + GAP(80pt), 안 들어가면 GAP_MIN(62pt), 그래도 안 되면 다음 단.
+    단답형 머리는 단답형 1과 같이 움직이고, 끝맺음(♥수고했어요♥, 선택형/단답형 문제·점수)은 마지막 단 아래 고정.
+    단 수는 짝수로 맞춤. 쪽 꼬리말·쪽 번호는 모든 쪽에.
+
+호환: 예전 content3.py(Q, ANS, SA 튜플, CHW/CHM/CHL, 'fig_*.svg' 자동 크기)는 그대로 빌드됨.
+==============================================================================="""
 import os, re, json, subprocess, sys, importlib.util
 import pymupdf
 
@@ -17,12 +69,65 @@ TPL = os.path.join(SCR, 'src', 'form2.pdf')
 GULIM = os.path.join(FONTS, 'gulim.ttf')
 KATEX_CSS = os.path.join(SCR, 'node_modules', 'katex', 'dist', 'katex.min.css')
 
-_sp = importlib.util.spec_from_file_location('content3', os.path.join(HERE, 'content3.py'))
-C = importlib.util.module_from_spec(_sp); sys.modules['content3'] = C; _sp.loader.exec_module(C)
-Q, ANS = C.Q, C.ANS
+# ------------------------------------------------------------------ 내용 파일이 쓸 수 있는 도우미(내용 파일 안에서 import 없이 바로 씀)
+def _att(d):
+    return ''.join(f' {k}="{v}"' for k, v in d.items() if v not in (None, ''))
+
+def BX(t, style=''):
+    """제시문 상자(테두리 0.5pt, 왼쪽 맞춤). 여러 줄이면 '<br>'로 나눔."""
+    t = t.replace('⏎', '<br>')
+    return f'<div class="bx"{_att({"style": style})}>{t}</div>'
+
+def BOGI(*items, keys='ㄱㄴㄷㄹㅁㅂ'):
+    """<보 기> 상자: BOGI('…', '…', '…') → ㄱ. ㄴ. ㄷ. (둘째 줄부터 글머리 뒤에 맞춤)"""
+    return ('<fieldset class="bogi"><legend>&lt;보 기&gt;</legend>'
+            + ''.join(f'<div class="bi"><span class="bk">{keys[i]}.</span><span>{t.replace("⏎", "<br>")}</span></div>' for i, t in enumerate(items))
+            + '</fieldset>')
+
+def TABLE(rows, w=None, al=None, rh=None, style='', pad=None):
+    """표(모든 칸 테두리 0.5pt, 바탕색 없음). rows: [[칸, …], …] (칸은 HTML·수식 글).
+    w: 칸 너비 목록(pt, 마지막 칸은 남는 너비로 늘어남. 생략하면 고르게), al: 칸별 맞춤 'c'(가운데)·'l'(왼쪽)·'j'(양끝) 문자열 예 'cl',
+    rh: 줄 높이(pt; 생략하면 TBL_RH), pad: 칸 안 위아래 여백(pt, 글이 여러 줄인 칸).
+    한 칸이 ('글', 2)처럼 튜플이면 둘째 값이 가로 합치기(colspan)."""
+    n = max(sum(c[1] if isinstance(c, tuple) else 1 for c in r) for r in rows)
+    al = (al or 'c' * n).ljust(n, (al or 'c')[-1])
+    cg = '<colgroup>' + ''.join(f'<col style="width:{x}pt">' for x in w) + '<col>' * (n - len(w)) + '</colgroup>' if w else ''
+    st = (f'--rh:{rh}pt;' if rh else '') + (f'--tp:{pad}pt;' if pad is not None else '') + style
+    out = []
+    for r in rows:
+        tds, j = [], 0
+        for c in r:
+            cs = c[1] if isinstance(c, tuple) else 1; c = (c[0] if isinstance(c, tuple) else c).replace('⏎', '<br>')
+            tds.append(f'<td class="{al[j]}"{f" colspan={cs}" if cs > 1 else ""}>{c}</td>'); j += cs
+        out.append('<tr>' + ''.join(tds) + '</tr>')
+    return f'<table class="gt"{_att({"style": st})}>{cg}{"".join(out)}</table>'
+
+def FIG(src, w, box=False, style=''):
+    """그림: 단 가운데. src는 회차 폴더 기준 경로(svg·png), w는 그림 너비(pt). box=True면 상자 안에 넣음(순서도 등)."""
+    img = f'<img class="fw" src="{src}" style="width:{w}pt">'     # 너비는 적은 그대로(옛 fig_*.svg 자동 축척 FIGSCALE은 FIG 밖 img에만)
+    if box: return f'<div class="bx fgb"{_att({"style": style})}><div class="fig">{img}</div></div>'
+    return f'<div class="fig"{_att({"style": style})}>{img}</div>'
+
+def BLANK(t='', w=None):
+    """글 안의 빈칸 상자(㉠ 등). w: 상자 너비(pt)"""
+    return f'<span class="blank"{f" style=width:{w}pt" if w else ""}>{t}</span>'
+
+def SIDE(text, fig, fw, gap=8):
+    """왼쪽 글 + 오른쪽 그림(단답형 2번처럼). fw: 그림 칸 너비(pt)"""
+    return f'<div class="side"><div class="st">{text}</div><div class="sf" style="width:{fw}pt;margin-left:{gap}pt">{fig}</div></div>'
+
+U = lambda t: f'<u class="ul2">{t}</u>'          # 밑줄 낱말
+
+HELPERS = dict(BX=BX, BOGI=BOGI, TABLE=TABLE, FIG=FIG, BLANK=BLANK, SIDE=SIDE, U=U)
+
+CONTENT = os.environ.get('AI_CONTENT') or next((a for a in sys.argv[2:] if a.endswith('.py')), 'content3.py')
+_sp = importlib.util.spec_from_file_location('content3', os.path.join(HERE, CONTENT))
+C = importlib.util.module_from_spec(_sp); C.__dict__.update(HELPERS); sys.modules['content3'] = C; _sp.loader.exec_module(C)
+Q, ANS = C.Q, getattr(C, 'ANS', {})
 SA = getattr(C, 'SA', {})                 # 단답형: n -> (발문, [(소문항, '2점'), ...])  소문항이 없으면 []
 META = getattr(C, 'META', {})
 CHW = getattr(C, 'CHW', {}); CHM = getattr(C, 'CHM', {}); CHL = getattr(C, 'CHL', {})
+LH = getattr(C, 'LH', {})                 # 문항별 줄 간격(pt) — 아래첨자가 많은 문항(스캔 14번 16.25pt)
 
 # ------------------------------------------------------------------ 본문 배치
 LX, RX = 44.0, 303.4                     # 블록 왼쪽 x (2026-2 중간 인공지능 수학 스캔: 번호 잉크 44.25 / 303.75)
@@ -32,7 +137,7 @@ TOP = 150.2                              # 단 첫 문항 위(2026-12-21 기말 
 P1TOP = 416.4                            # 1쪽 왼쪽 단 첫 문항 위(기말 스캔: 1번 첫 줄 420.2)
 MID = 446.5                              # 한 단 둘째 문항의 기본 자리(기말 스캔 2쪽: 6번 451.5, 8번 450.2)
 BOT = 772.0                              # 문항이 내려올 수 있는 끝(본문 틀 아랫선 782.4, 가운데 세로줄 끝 767.2)
-GAP = 26.0                               # 문항 사이 최소 풀이 공간
+GAP = 80.0                               # 문항 사이(블록 끝 → 다음 블록 위). 스캔 2026-2 중간: 1·2·3쪽 쌍 80.4·81.0·76.2(선지 글자 아래→다음 번호 위 ≈88pt)
 PAGES = getattr(C, 'PAGES', None)
 
 CIRC = '①②③④⑤'
@@ -122,7 +227,7 @@ body{font-family:'HB','MJ','GL',serif;font-size:9pt;line-height:1.78;color:#000;
 /* ---- 인공지능 수학 (2026-2 중간 실제 문항 사진에서 맞춤) ---- */
 .ch>span{width:50.4pt}
 .ch.g>span{width:84pt}                       /* ㄱㄴㄷ·짧은 낱말: ①②③ / ④⑤ (사진 1·6·16번: 단 너비의 1/3 간격) */
-.ch.h>span{width:126pt}                      /* 2+2+1 */
+.ch.h>span{width:calc((var(--w) - 4.2pt) / 2 - .6pt)}   /* 2+2+1: 단 너비의 절반(이전 126pt 고정은 두 칸이 단을 넘어 한 줄에 하나씩 찍히던 버그) */
 .ch.l{display:block}
 .ch.l>span{display:flex;width:100%;white-space:normal;text-align:justify;align-items:baseline}   /* 긴 선지 한 줄에 하나(사진 4·10번) */
 .ch.l>span>.c{flex:none;width:13.2pt}.ch.l>span>.ct{flex:1;min-width:0}
@@ -140,7 +245,7 @@ body{font-family:'HB','MJ','GL',serif;font-size:9pt;line-height:1.78;color:#000;
 /* 2026-2 중간 인공지능 수학 스캔 실측: 본문은 양끝 맞춤 없이 왼쪽 맞춤(줄 끝 들쭉날쭉), 번호 다음 줄부터 5.4pt 들여씀,
    본문 줄 간격 16.3pt, 선지 줄 간격 14.4pt, 상자·선지는 들여쓴 자리(번호 +4.5pt)에서 시작 */
 .qt{text-align:left;padding-left:5.4pt;text-indent:-5.4pt;line-height:14.4pt}   /* 줄 간격 160%: 둘째 줄부터 14.4pt, 첫 줄은 큰 번호 글자 때문에 16.5pt */
-.qt>*{text-indent:0}
+.qt>*{text-indent:0}.qt>.jl:first-child{margin-left:-5.4pt}
 .qt .n{font-size:10.8pt!important;letter-spacing:0!important;line-height:16.6pt;padding-bottom:1.5pt}
 .ch{margin-left:4.2pt;margin-top:7.6pt;line-height:14.4pt;font-family:'HB0','MJ','GL',serif}   /* 선지 글은 장평 100%(글자 간격 9pt) */
 .bx,.bogi,.gt{font-family:'HBB','MJ','GL',serif}
@@ -151,8 +256,34 @@ body{font-family:'HB','MJ','GL',serif;font-size:9pt;line-height:1.78;color:#000;
 .ch>span{width:48.8pt}
 .ch.g>span{width:83.75pt}.ch.g>span:nth-child(3n+1){width:78.25pt}.ch.g>span:nth-child(3n){width:auto}
 .ch.l>span{text-align:left;padding-right:8pt}.ch.l>span>.c{width:13.75pt}
-.bx{margin:10.6pt 3.6pt 12.15pt -1.6pt;padding:4.1pt 8pt 3.45pt 5.95pt;line-height:13.6pt;text-align:left;border-width:.5pt}
+.bx{margin:10.0pt var(--mr) 12.15pt -1.6pt;padding:3.4pt 8pt 2.9pt 5.95pt;line-height:13.6pt;text-align:left;border-width:.5pt}
 .ul2{text-decoration:underline;text-decoration-thickness:.5pt;text-underline-offset:2.2pt}
+/* ---- 2~7쪽 (2026-2 중간 인공지능 수학 정렬 스캔 al2~al7에서 잰 값) ---- */
+/* <보 기>: 상자 왼쪽 = 글 시작 −0.4pt, 오른쪽 = 단 끝 −3.55pt, 이름표는 윗선 가운데, ㄱㄴㄷ 줄 간격 13.5pt */
+.qt .bogi{display:block;margin:var(--bt,11.75pt) var(--mr) var(--bb,12.4pt) -.4pt;padding:0 8pt var(--bq,2.95pt) 5.25pt;border:.5pt solid #000;line-height:13.5pt!important}
+.qt .bogi legend{margin:0 auto;padding:0 3.2pt 0 2.9pt;font-family:'HB0';font-size:9pt;line-height:9pt;letter-spacing:0;position:relative;left:-1.4pt;transform:translateY(.15pt)}
+.qt .bogi .bi{display:flex;gap:0;margin:0;align-items:baseline}.qt .bogi .bi:first-of-type{margin-top:var(--bp,-3.05pt)}
+.qt .bogi .bi .bk{flex:none;width:var(--bkw,15.35pt)}
+/* 표: 모든 칸 테두리, 위아래 바깥 여백은 상자와 같음 */
+.qt .gt{table-layout:fixed;width:calc(100% - var(--mr) + .4pt);margin:var(--tt,10.55pt) var(--mr) var(--tb,9.75pt) -.4pt;line-height:13.5pt;border-collapse:collapse}
+.qt .gt td{border:.5pt solid #000;padding:var(--tp,0) 5pt;height:var(--rh,20.3pt);vertical-align:middle;text-indent:0;white-space:normal}
+.qt .gt td.c{text-align:center}.qt .gt td.l{text-align:left}.qt .gt td.j{text-align:justify}
+/* 그림 */
+.qt .fig{margin:var(--ft,9.25pt) 0 var(--fb,10pt);text-align:center;text-indent:0;line-height:0}
+.qt .fig img{display:inline-block}
+.qt .bx.fgb{padding:0;margin-top:var(--ft,9.4pt);margin-bottom:var(--fb,12.4pt)}
+.qt .bx.fgb .fig{margin:0}.qt .bx+.bx.fgb{margin-top:13.65pt}
+/* 빈칸 상자(㉠): 단답형 1번 */
+.blank{display:inline-block;border:.5pt solid #000;width:var(--bw,28.25pt);height:11.25pt;line-height:10.5pt;text-align:center;vertical-align:-2.4pt;margin:0 .4pt 0 1.2pt;text-indent:0}
+/* 글 + 오른쪽 그림 */
+.side{display:flex;align-items:flex-start;text-indent:0}.qt .side .fig{margin:0}.side .st{flex:1;min-width:0}.side .sf{flex:none}
+/* 단답형: 이름표 '단답형 n.'은 번호와 같은 굵은 기울임, 소문항 (1)(2)는 본문 들여쓴 자리에서 시작 */
+.sa .slab{font-family:'HB0';font-weight:700;font-style:italic;font-size:10.8pt;letter-spacing:.3pt;line-height:16.6pt}   /* 스캔 5쪽: '단답형' 글자 간격 11.1pt */
+.sa .sub{margin-left:4.65pt;padding-left:var(--sw,15.6pt);text-indent:calc(-1 * var(--sw,15.6pt));line-height:14.4pt;text-align:left;word-spacing:.75pt}
+.secb,.endb{width:100%}
+.csi .arraycolsep{width:1.5pt!important}
+.q .bx .katex-display{margin:5.25pt 0 1.75pt;padding-left:7pt}   /* 상자 안 줄 바꾼 식(스캔 단답형 4: 위 7.5pt, 왼쪽 7.25pt) */
+.ptr+.bx{margin-top:8.6pt}   /* 배점이 혼자 줄에 있을 때(스캔 10번: 배점 줄 아래 → 상자 13.65pt) */
 """
 
 _BLK = re.compile(r'\\\]|</div>|<div[^>]*>|</fieldset>|<fieldset[^>]*>|<legend>.*?</legend>|<br>')
@@ -352,6 +483,8 @@ def boxes(h, key):
     return ''.join(out)
 
 FIGSCALE = 0.92   # 그림 축척(모든 그림 같은 비율)
+BOX_MR = (3.55, 5.1)   # 상자·<보기>·표 오른쪽 끝 = 단 글 끝 − 이 값(스캔: 왼쪽 단 290.25, 오른쪽 단 549.0 — 두 단 상자 너비가 같음)
+BOGI_LEGEND = '<legend>&lt;보<span style="display:inline-block;width:var(--lg,2.6pt)"></span>기&gt;</legend>'
 PTR = set()       # 배점이 줄 끝에 안 들어가 다음 줄 오른쪽 끝으로 보낸 문항 키 (자동)
 
 def _plain(c):
@@ -366,22 +499,27 @@ def choice_mode(n, ch):
     if n in CHL: return CHL[n]
     L = max(len(_plain(c)) for c in ch)
     if L <= 3: return 'r'
+    if L <= 5 and not any(re.search('[가-힣ㄱ-ㅎ]', _plain(c)) for c in ch): return 'r'   # 0.72·√15 같은 짧은 수도 한 줄에 다섯
     if L <= 9: return 'g'
     if L <= 17: return 'h'
     return 'l'
 
+CASES_STRETCH_FRAC = 1.35   # 분수가 든 경우 나누기는 줄 간격이 넓음(스캔 단답형 4)
 CASES_STRETCH = 0.92   # 한글 수식 편집기의 경우 나누기(cases)는 KaTeX보다 줄 간격·칸 간격이 좁음(스캔 5·9번)
 
 def hwp_math(h):
     """경우 나누기(cases)를 한글 수식처럼 촘촘하게: KaTeX cases는 줄 간격 1.2배·칸 사이 1em으로 고정이라
     array로 바꾸고, 감싼 div(.cs)에서 칸 사이를 CSS로 줄임"""
     def arr(m):
-        return r'\left\{\def\arraystretch{%g}\begin{array}{ll}' % CASES_STRETCH + m.group(1) + r'\end{array}\right.'
+        st = CASES_STRETCH_FRAC if re.search(r'\\d?frac', m.group(1)) else CASES_STRETCH
+        return r'\left\{\def\arraystretch{%g}\begin{array}{ll}' % st + m.group(1) + r'\end{array}\right.'
     def disp(m):
         t = m.group(0)
         if r'\begin{cases}' not in t: return t
         return '<div class="cs">' + re.sub(r'\\begin\{cases\}([\s\S]*?)\\end\{cases\}', arr, t) + '</div>'
-    return re.sub(r'\\\[[\s\S]+?\\\]', disp, h)
+    h = re.sub(r'\\\[[\s\S]+?\\\]', disp, h)
+    # 글 안 경우 나누기도 촘촘하게(스캔 14번: 글줄 안 cases 높이 19.5pt)
+    return re.sub(r'\\\((?:(?!\\\)).)*?\\begin\{cases\}[\s\S]*?\\\)', lambda m: '<span class="csi">' + re.sub(r'\\begin\{cases\}([\s\S]*?)\\end\{cases\}', arr, m.group(0)) + '</span>', h)
 
 def q_html(n):
     pt, body, ch = Q[n]
@@ -403,41 +541,56 @@ def q_html(n):
     mode = choice_mode(n, ch)
     w = CHW.get(n)
     chs = ''.join(f'<span{f" style=width:{w}pt" if w else ""}><span class="c">{CIRC[i]}</span><span class="ct">' + (c[2:] if c.startswith('T:') else f'\\({c}\\)') + '</span></span>' for i, c in enumerate(ch))
-    body = body.replace('<legend>&lt;보 기&gt;</legend>', '<legend>&lt;<span style="padding:0 .55em">보<span style="display:inline-block;width:1.8em"></span>기</span>&gt;</legend>')
+    body = body.replace('<legend>&lt;보 기&gt;</legend>', BOGI_LEGEND)
     body = boxes(body, f'Q{n}')
     F = NUMW[0] if n < 10 else NUMW[1]   # 번호+간격 폭
-    return (f'<div class="q"><div class="qt">{jl(f"<span class=n style=width:{F}pt>{n}.</span>" + body, f"Q{n}")}</div>'
+    lh = f' style="line-height:{LH[n]}pt"' if n in LH else ''
+    return (f'<div class="q"><div class="qt"{lh}>{jl(f"<span class=n style=width:{F}pt>{n}.</span>" + body, f"Q{n}")}</div>'
             f'<div class="ch {mode}"{f" style=margin-top:{CHM[n]}pt" if n in CHM else ""}>{chs}</div></div>')
 
 def sa_html(n):
-    """단답형 n. (실제 사진: '단답형 1.' 굵은 기울임 이름표가 발문 첫 줄 앞에 붙고, 소문항 (1)(2)는 왼쪽 선에서 시작,
-    배점은 소문항 끝 [2점]·[각 2점]. 소문항 사이는 답 쓸 자리를 띄움)"""
+    """단답형 n. 실제 시험지: '단답형 n.'(번호와 같은 굵은 기울임)이 발문 첫 줄 앞에 붙고, 둘째 줄부터 5.4pt 들여씀.
+    소문항 (1)(2)는 들여쓴 자리에서 시작, 배점은 소문항 끝 [2점]·[각 1점]. 소문항 사이는 답 쓸 자리(gap)를 띄움."""
     item = SA[n]
-    body, subs = item[0], item[1]
-    gap = item[2] if len(item) > 2 else 30
-    lab = f'<span class="slab">단답형 {n}.</span> '
-    if not subs:
+    if isinstance(item, dict):
+        body, subs, gap, P = item['body'], item.get('subs', []), item.get('gap', 30), item.get('pt')
+    else:
+        body, subs = item[0], item[1]
+        gap = item[2] if len(item) > 2 else 30
+        P = item[3] if len(item) > 3 else None
+    if not subs and P:
         body = body.rstrip() + '{PT}'
-    P = item[3] if len(item) > 3 else None
-    if '{PT}' in body:
-        body = body.replace('{PT}', f' <span class="pt">[{P}]</span>' if P else '')
+    body = body.replace('{PT}', f' <span class="pt">[{P}]</span>' if P else '')
+    body = hwp_math(body)
+    body = body.replace('<legend>&lt;보 기&gt;</legend>', BOGI_LEGEND)
     body = boxes(body, f'S{n}')
-    sh = ''.join(f'<div class="sub" style="margin-top:{gap if i else 6}pt">{jl(f"({i+1}) {t} <span class=pt>[{p}]</span>", f"S{n}-{i+1}")}</div>'
+    gaps = gap if isinstance(gap, (list, tuple)) else [gap] * len(subs)
+    sh = ''.join(f'<div class="sub" style="margin-top:{SUB_TOP if i == 0 else gaps[i - 1] + SUB_PITCH}pt">'
+                 f'{jl(_tailpt(f"({i+1}) {t}", p), f"S{n}-{i+1}")}</div>'
                  for i, (t, p) in enumerate(subs))
+    lab = f'<span class="n slab">단답형 {n}.</span> '
     return f'<div class="sa"><div class="q"><div class="qt">{jl(lab + body, f"S{n}")}</div></div>{sh}</div>'
 
+def _tailpt(t, p):
+    """소문항 끝 배점이 혼자 다음 줄로 가지 않게 마지막 어절과 묶음"""
+    a, _, b = t.rpartition(' ')
+    if not a or '<' in b or '\\' in b: return f'{t} <span class="pt">[{p}]</span>'
+    return f'{a} <span class="nw">{b} <span class="pt">[{p}]</span></span>'
+
+SUB_TOP = 14.0     # 발문(또는 상자) 끝 → (1) 줄 (스캔 단답형 3: 발문 끝 줄 위 218.2 → (1) 240.5)
+SUB_PITCH = 0.0    # 소문항 사이 = gap(pt) (스캔 단답형 1·3: (1)→(2) 줄 위 사이 49.5·51 → gap 35)
+
 def sec_html():
-    tot = META.get('short_total', 20)
-    return f'<div class="sech">&lt;단답형 문제 – {tot}점&gt;</div><hr class="secr">'
+    """<단답형 문제 - N점> 머리: 자리만 잡고 글·선은 바탕(PDF)에 1쪽 <선택형 문제> 머리와 같은 방식으로 그림(draw_sec)"""
+    return f'<div class="secb" style="height:{SEC_H}pt"></div>'
 
 def end_html():
-    ns, nt = len(Q), len(SA)
-    a, b = META.get('sel_total', 80), META.get('short_total', 20)
-    return ('<div class="endx" style="top:0"><div class="a">수고하셨습니다<span class="em">(ᐢ.꒳.ᐢ)ꕤ</span></div>'
-            f'<div class="b" style="margin-top:6.4pt"><span style="position:relative;left:-.8pt">선택형 {ns}문제 = {a:g}점</span><br>'
-            f'<span style="word-spacing:.3pt">단답형&nbsp;&nbsp;{nt}문제 = {b:g}점</span></div></div>')
+    """끝맺음 '♥수고했어요♥' + 문항 수·배점: 자리만 잡고 바탕에 굴림으로 그림(draw_end)"""
+    return f'<div class="endb" style="height:{END_H}pt"></div>'
 
-END_H = 62.0      # 끝맺음 글의 높이(pt)
+SEC_H = 60.2      # 머리 블록 높이: 단 맨 위(150.2)에서 시작하면 단답형 1 첫 줄 글자 위가 214.2(스캔 5쪽)
+END_H = 66.0      # 끝맺음 블록 높이(글자 위 699.5 ~ 아래 764.5, 스캔 7쪽)
+END_Y = 695.7     # 끝맺음 블록 위치(단 안): 스캔 7쪽 오른쪽 단 — 마지막 단 아래쪽에 고정
 
 def block(key):
     if key.startswith('Q'): return q_html(int(key[1:]))
@@ -445,7 +598,12 @@ def block(key):
     if key == 'SEC': return sec_html()
     if key == 'END': return end_html()
 
+def hwp_frac(h):
+    """한글 수식의 분수는 글 안에서도 크게(스캔 13번 \\(\\frac{\\sqrt6}{6}\\)): \\frac → \\dfrac"""
+    return re.sub(r'\\frac(?=[\s{\d])', r'\\dfrac', h)
+
 def nobreak(h):
+    h = re.sub(r'(&lt;보\s?기&gt;[^\s<]*)', r'<span class="nw">\1</span>', h)     # '<보기>에서'는 한 덩어리(스캔 6·8·16번)
     return re.sub(r'(\\\((?:(?!\\\)).)+?\\\))([^\s<\\(]+)', r'<span class="nw">\1\2</span>', h)
 
 MCSS = ('.qt,.sa .q{white-space:nowrap}.qt .cond,.qt .bogi,.qt .fig,.qt .bx,.qt .gt,.qt .ptr{white-space:normal}'
@@ -462,46 +620,45 @@ def pages_html(pages):
         h = '<div class="pg">'
         for x, col in [(LX, L), (RX, R)]:
             for key, y in col:
-                h += f'<div class="blk" data-k="{key}" style="left:{x}pt;top:{y}pt;--w:{LW if x == LX else RW}pt">{block(key)}</div>'
+                h += f'<div class="blk" data-k="{key}" style="left:{x}pt;top:{y}pt;--w:{LW if x == LX else RW}pt;--mr:{BOX_MR[0] if x == LX else BOX_MR[1]}pt">{block(key)}</div>'
         out.append(h + '</div>')
     return (f'<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="file://{KATEX_CSS}">'
-            f'<style>{font_css()}{CSS}{MCSS if MEASURE else ""}</style></head><body>{nobreak("".join(out))}</body></html>')
+            f'<style>{font_css()}{CSS}{MCSS if MEASURE else ""}</style></head><body>{nobreak(hwp_frac("".join(out)))}</body></html>')
 
 def measure_pages():
     """높이를 재려고 블록마다 한 쪽씩(같은 단 너비) 놓는 배치"""
     return [([(k, TOP)], []) for k in keys()]
 
 def layout(H):
-    """블록 높이 H(key->pt)로 쪽 배치. 실제 시험지처럼: 단 맨 위(1쪽 왼쪽은 안내문 아래)에서 시작,
-    한 단에 둘이 들어가면 둘째는 MID 또는 앞 문항 끝+GAP 중 아래, 안 들어가면 다음 단.
-    단답형 머리(SEC)는 단답형 1과 붙여 둠. 끝맺음(END)은 마지막 단의 아래쪽."""
-    cols = []   # [(page, side, [(key, y)])]
+    """블록 높이 H(key->pt)로 쪽 배치 (2026-2 중간 인공지능 수학 7쪽 실측 규칙).
+    - 문항은 단을 넘어가며 쪼개지 않음: 들어가지 않으면 다음 단 맨 위(1쪽 왼쪽은 안내문 아래)로.
+    - 한 단의 다음 문항은 앞 문항 끝(선지 줄 아래) + GAP(스캔: 선지 글자 아래 → 다음 번호 위 88pt, 2·3쪽 4곳).
+      GAP으로는 안 들어가고 GAP_MIN이면 들어가면 GAP_MIN.
+    - 단답형 머리(SEC)는 단답형 1과 한 덩어리.
+    - 끝맺음(END)은 마지막 단의 아래쪽 END_Y 고정, 앞 문항과 END_GAP 이상 떨어지지 않으면 다음 단(스캔 7쪽: 오른쪽 단에 홀로).
+    - 쪽 수는 짝수 단으로 맞춤(마지막 쪽 오른쪽 단이 비어도 쪽은 그대로)."""
+    cols = []
     def new_col():
-        i = len(cols); pg, side = divmod(i, 2)
-        cols.append([((MID_P1TOP if notice_kind() == 'mid' else P1TOP) if i == 0 else TOP), []]); return cols[-1]
+        i = len(cols)
+        cols.append([(P1TOP_OF() if i == 0 else TOP), []]); return cols[-1]
     col = new_col()
     ks = keys()
     i = 0
     while i < len(ks):
         k = ks[i]
         if k == 'END':
-            y0 = col[1][-1][2] + GAP if col[1] else col[0]
-            y = max(y0, BOT - END_H - 70)
-            if y + END_H > BOT + 8: col = new_col(); y = max(col[0], 600)
-            col[1].append((k, y, y + END_H)); i += 1; continue
-        h = H[k]
-        unit = [k]
-        if k == 'SEC': unit = [k, ks[i + 1]]; h = H[k] + H[ks[i + 1]]
+            if col[1] and col[1][-1][2] + END_GAP > END_Y: col = new_col()
+            col[1].append((k, END_Y, END_Y + END_H)); i += 1; continue
+        unit = [k, ks[i + 1]] if k == 'SEC' else [k]
+        h = sum(H[u] for u in unit)
+        y = None
         if not col[1]:
             y = col[0]
         else:
-            first_top = col[1][0][1]; prev_bot = col[1][-1][2]
-            y = prev_bot + GAP
-            if len(col[1]) == 1 and first_top <= TOP + 1 and y < MID: y = MID
-            if y + h > BOT:
-                y2 = prev_bot + GAP           # MID 대신 바로 아래라도 들어가면 그렇게
-                y = y2 if y2 + h <= BOT else None
-        if y is None or (col[1] and y + h > BOT):
+            prev = col[1][-1][2]
+            for g in ((GAPS[k],) if k in GAPS else (GAP, GAP_MIN)):
+                if prev + g + h <= BOT: y = prev + g; break
+        if y is None:
             col = new_col(); y = col[0]
         for u in unit:
             col[1].append((u, y, y + H[u])); y += H[u]
@@ -511,6 +668,49 @@ def layout(H):
     for j in range(0, len(cols), 2):
         pages.append(([(k, y) for k, y, _ in cols[j][1]], [(k, y) for k, y, _ in cols[j + 1][1]]))
     return pages
+
+# 2026-2 중간 실제 시험지의 단 나눔(7쪽). COLS = 'mid' 로 쓰면 이 단 나눔을 그대로 따름.
+MID_COLS = [['Q1', 'Q2'], ['Q3', 'Q4', 'Q5'], ['Q6', 'Q7'], ['Q8', 'Q9'], ['Q10', 'Q11'], ['Q12', 'Q13'],
+            ['Q14'], ['Q15'], ['Q16'], ['SEC', 'S1'], ['S2'], ['S3'], ['S4'], ['END']]
+_c = getattr(C, 'COLS', None)
+COLS = MID_COLS if _c == 'mid' else _c
+
+def layout_cols(H, cols_spec):
+    """단마다 들어갈 블록을 정해 두고(COLS) 단 안에서는 GAP → GAP_MIN → 남은 자리를 고르게 나눠 배치.
+    SEC는 바로 다음 블록(S1)에 붙임. END는 END_Y 고정."""
+    cols = []
+    for i, ks in enumerate(cols_spec):
+        top = P1TOP_OF() if i == 0 else TOP
+        units, j = [], 0
+        while j < len(ks):
+            if ks[j] == 'SEC' and j + 1 < len(ks): units.append([ks[j], ks[j + 1]]); j += 2
+            else: units.append([ks[j]]); j += 1
+        out = []
+        if units == [['END']]:
+            cols.append([('END', END_Y)]); continue
+        hs = [sum(H[u] for u in un) for un in units]
+        n = len(units) - 1
+        for g in (GAP, GAP_MIN, None):
+            if g is None:
+                g = max(20.0, (BOT - top - sum(hs)) / n) if n else 0
+                if top + sum(hs) + g * n > BOT:
+                    print(f'[경고] 단 {i+1} {ks} 넘침: {top + sum(hs) + g * n - BOT:.1f}pt')
+                break
+            if top + sum(hs) + g * n <= BOT: break
+        y = top
+        for un, h in zip(units, hs):
+            for u in un: out.append((u, y)); y += H[u]
+            y += g
+        cols.append(out)
+    if len(cols) % 2: cols.append([])
+    return [(cols[j], cols[j + 1]) for j in range(0, len(cols), 2)]
+
+def P1TOP_OF():
+    return MID_P1TOP if notice_kind() == 'mid' else P1TOP
+
+GAP_MIN = 62.0    # 자리가 모자랄 때 문항 사이 최소(스캔 1쪽 오른쪽 단 세 문항: 68.6·67.0)
+GAPS = getattr(C, 'GAPS', {})   # 내용 파일에서 문항별로 앞 간격을 정할 때 {'Q7': 127.7}
+END_GAP = 26.0
 
 # ------------------------------------------------------------------ 바탕(원본 PDF) 가공
 def find_chars(page, target, ymax=400):
@@ -614,11 +814,11 @@ MID_LINES = [   # (기준선, 글머리표, 글, 낱말 사이 추가 간격 —
     (294.15, False, '작성하기 바랍니다.', 0.7),
 ]
 MID_SEC = (325.3, 12.0, 0.958)                                 # '<선택형 문제 - N점>': 기준선, 크기, 장평
-MID_SEC_W = [(45.9, '<', 0.53), (50.41, '선택형', None), (90.47, '문제', None), (118.0, '-', None), (130.2, '{T}점>', None)]   # 스캔의 '<'는 좁은 글꼴
+MID_SEC_W = [(45.9, '<', 0.53), (50.41, '{K}', None), (90.47, '문제', None), (118.0, '-', None), (130.2, '{T}점>', None)]   # 스캔의 '<'는 좁은 글꼴
 MID_NOTE_W = ([44.43, 73.01, 139.73, 169.56], [44.68, 92.21, 130.69, 177.82, 208.15])   # 안내 두 줄 어절 시작 x
 MID_NOTE_H0 = (0.926, 0.954)                                    # 두 줄 첫 어절 장평(스캔에서 좁음)
 MID_NOTE = (46.43, [336.95, 347.9], 8.65, 349.75)             # 안내 두 줄: x, 기준선, 크기, 밑줄 y
-MID_RULE = (47.0, 288.8, 356.1, 2.25)
+MID_RULE = (42.75, 294.5, 356.1, 2.25)   # 스캔 1쪽 굵은 선 잉크 42.75~294.5 (5쪽 단답형 머리 선도 같은 길이)
 MID_P1TOP = 372.7                                              # 1번 첫 줄 글자 위 376.5
 
 def redraw_p1_mid(page, gl):
@@ -635,15 +835,61 @@ def redraw_p1_mid(page, gl):
         x = MID_TX if bul else MID_TX2
         for w in t.split(' '):
             put((x, by), w, MID_FS, MID_HS); x += gl.text_length(w + ' ', fontsize=MID_FS) * MID_HS + ex
+    draw_sec(page, gl, 0, 0, '선택형', META.get('sel_total', 80), len(Q))
+
+SEC_Y1 = 311.95       # 1쪽 <선택형 문제> 머리 자리(블록 위치로 환산: 머리 글자 위 316.0 − 4.05). 5쪽 <단답형 문제> 머리(글자 위 154.25)도 같은 간격
+SEC_DXR = -0.4        # 오른쪽 단에 그릴 때 x 보정(스캔 5쪽: 왼쪽 단 1쪽 머리보다 259.0 오른쪽, RX−LX=259.4)
+SEC_RULE2 = (194.5 + 161.75, 2.0)   # 단답형 머리 굵은 선: 1쪽 좌표로 환산한 가운데 y, 두께(스캔 5쪽 잉크 2.0pt, 1쪽보다 얇음)
+SEC_SP = 1.0          # 안내 두 줄 낱말 사이 추가 간격(1쪽 실측 1.0~1.5), 첫 낱말 뒤는 +0.5
+
+def draw_sec(page, gl, dx, dy, kind, total, n):
+    """'<선택형 문제 - N점>'·'<단답형 문제 - N점>' 머리 + 안내 두 줄(둘째 줄 밑줄) + 굵은 선.
+    1쪽 좌표로 잰 값을 (dx, dy)만큼 옮겨 그림. 1쪽 선택형은 낱말 자리까지 스캔 실측, 단답형은 굴림 폭 + SEC_SP."""
+    put = lambda o, t, sz, hs=1: page.insert_text(o, t, fontname='GL', fontsize=sz, render_mode=2, border_width=0.02,
+                                                  morph=(pymupdf.Point(*o), pymupdf.Matrix(hs, 1)))
     by, sz, hs = MID_SEC
     for x, w, h in MID_SEC_W:
-        put((x, by), w.replace('{T}', f"{META.get('sel_total', 80):g}"), sz, h or hs)
-    x, bys, sz, uy = MID_NOTE
-    for line, by, xs in zip([f'선택형 문제(1~{len(Q)}번)의 정답은 반드시', 'OMR카드에 컴퓨터용 사인펜으로 명확히 표기하시오.'], bys, MID_NOTE_W):
-        for i, (w, xw) in enumerate(zip(line.split(' '), xs)): put((xw, by), w, sz, MID_NOTE_H0[bys.index(by)] if i == 0 else 1)
-    page.draw_line((xs[0], uy), (xw + gl.text_length(w, fontsize=sz), uy), color=(0, 0, 0), width=0.5)
+        put((x + dx, by + dy), w.replace('{K}', kind).replace('{T}', f"{total:g}"), sz, h or hs)
+    x, bys, nsz, uy = MID_NOTE
+    if kind == '선택형':
+        lines = [(f'선택형 문제(1~{n}번)의 정답은 반드시', MID_NOTE_W[0], None), ('OMR카드에 컴퓨터용 사인펜으로 명확히 표기하시오.', MID_NOTE_W[1], '표기')]
+    else:
+        lines = [(f'{kind} 문제({kind} 1번~{kind} {n}번)의 정답은 반드시', None, None), ('서답형 답안지의 해당란에 정답만 명확히 작성하시오.', None, '작성')]
+    for li, ((line, xs, ul_to), by) in enumerate(zip(lines, bys)):
+        words = line.split(' ')
+        if xs is None or len(xs) != len(words):
+            xs, xx = [], MID_NOTE_W[li][0]
+            for i, w in enumerate(words):
+                xs.append(xx); xx += gl.text_length(w, fontsize=nsz) * (MID_NOTE_H0[li] if i == 0 else 1) + gl.text_length(' ', fontsize=nsz) + SEC_SP + (0.5 if i == 0 else 0)
+        for i, (w, xw) in enumerate(zip(words, xs)):
+            put((xw + dx, by + dy), w, nsz, MID_NOTE_H0[li] if i == 0 else 1)
+        if ul_to:
+            k = next(i for i, w in enumerate(words) if w.startswith(ul_to) or ul_to in w)
+            ux1 = xs[k] + gl.text_length(words[k][:words[k].index(ul_to) + len(ul_to)], fontsize=nsz) * (MID_NOTE_H0[li] if k == 0 else 1)
+            page.draw_line((xs[0] + dx, uy + dy), (ux1 + dx, uy + dy), color=(0, 0, 0), width=0.5)
     rx0, rx1, ry, rw = MID_RULE
-    page.draw_line((rx0, ry), (rx1, ry), color=(0, 0, 0), width=rw)
+    if kind != '선택형': ry, rw = SEC_RULE2
+    page.draw_line((rx0 + dx, ry + dy), (rx1 + dx, ry + dy), color=(0, 0, 0), width=rw)
+
+# 끝맺음(스캔 7쪽 오른쪽 단, 굴림): (글, 크기, 장평, 기준선) — 기준선은 END_Y 블록 기준 7쪽 실측, 가로는 단 글 가운데 + END_DX
+END_LINES = [('♥수고했어요♥', 24.25, 0.95, 718.25), ('선택형 {ns}문제 = {a}점', 12.6, 1.0, 745.0), ('단답형 {nt}문제 = {b}점', 12.6, 1.0, 763.75)]
+END_DX = -1.2
+END_WS = 1.5      # 낱말 사이 추가 간격(스캔: 굴림 공백보다 1.5pt 넓음)
+
+def draw_end(page, gl, xcol, yblk):
+    ns, nt = len(Q), len(SA)
+    a, b = META.get('sel_total', 80), META.get('short_total', 20)
+    cx = xcol + (RW if xcol > LX + 1 else LW) / 2 + END_DX
+    for t, sz, hs, by in END_LINES:
+        words = t.format(ns=ns, nt=nt, a=f'{a:g}', b=f'{b:g}').split(' ')
+        sp = gl.text_length(' ', fontsize=sz) * hs + END_WS
+        ws = [gl.text_length(w, fontsize=sz) * hs for w in words]
+        x = cx - (sum(ws) + sp * (len(words) - 1)) / 2
+        y = by + yblk - END_Y
+        for w, wl in zip(words, ws):
+            page.insert_text((x, y), w, fontname='GL', fontsize=sz, render_mode=2, border_width=0.02,
+                             morph=(pymupdf.Point(x, y), pymupdf.Matrix(hs, 1)))
+            x += wl + sp
 
 def notice_kind():
     return META.get('notice', 'mid')
@@ -664,6 +910,7 @@ T_SUBJ = (140.0, 22.8, 0.959)         # 과목 이름: 시작 x, 크기, 장평
 T_WSP = 3.75                          # 과목 이름 낱말 사이 추가 간격(스캔: '능'→'수' 14pt)
 T_GA = (-0.5, 15.0)                    # 과목 끝 → '과' 간격, 크기
 T_EXAM = (6.25, 18.5, 0.973)           # '과' 끝 → 시험 이름 간격, 크기, 장평
+T_EXAM_FINAL = (6.25, 19.0, 1.0)      # 기말 양식(2026-12-21 미적분Ⅰ 기말 스캔 1쪽): '기말고사' 잉크 폭 72.25·높이 16pt → 19pt 장평 100%
 T_MUN = (6.75, 15.0)                  # 시험 이름 끝 → '문제'
 DATE = (453.2, 127.35, 6.96)          # 시행일 뒤 날짜 글: x, 기준선, 크기('시행일'은 양식 글자 그대로)
 
@@ -675,20 +922,21 @@ def title_items():
     if 'subject_size' in META: sz = META['subject_size']
     xe = x + gl.text_length(subj, fontsize=sz) * hs + T_WSP * subj.count(' ')
     xa = xe + T_GA[0]
-    xb = xa + gl.text_length('과', fontsize=T_GA[1]) + T_EXAM[0]
-    xc = xb + gl.text_length(exam, fontsize=T_EXAM[1]) * T_EXAM[2] + T_MUN[0]
+    te = T_EXAM_FINAL if notice_kind() == 'final' else T_EXAM
+    xb = xa + gl.text_length('과', fontsize=T_GA[1]) + te[0]
+    xc = xb + gl.text_length(exam, fontsize=te[1]) * te[2] + T_MUN[0]
     words, xs = subj.split(' '), x
     sub = []
     for wd in words:
         sub.append((xs, wd, sz, hs)); xs += (gl.text_length(wd + ' ', fontsize=sz)) * hs + T_WSP
     return [(93.36, '2', 20.04, 1), (104.76, '학년', 15.0, 1)] + sub + [(xa, '과', T_GA[1], 1),
-            (xb, exam, T_EXAM[1], T_EXAM[2]), (xc, '문제', T_MUN[1], 1)]
+            (xb, exam, te[1], te[2]), (xc, '문제', T_MUN[1], 1)]
 
 INFO_Y, INFO_FS, INFO_BW, INFO_SX = 143.05, 8.6, 0.016, 1.0
 
 def info_items():
     """정보 줄: 글자 원점 x (스캔의 잉크 왼쪽 − 글리프 왼쪽 여백)"""
-    code, unit = str(META.get('code', '')), str(META.get('unit', ''))
+    code, unit = str(META.get('code', '10')), str(META.get('unit', '3'))   # 인공지능 수학 과목코드 10, 이수단위 3(2026-2 중간 스캔)
     ns, nt = len(Q), len(SA)
     gl = pymupdf.Font(fontfile=GULIM)
     w = lambda t: gl.text_length(t, fontsize=INFO_FS)
@@ -701,7 +949,10 @@ def info_items():
     base.append((518.4, str(nt)))                          # 스캔 '4' 518.75
     return base
 
-def make_background(npages):
+def make_background(pages):
+    """pages: layout() 결과(쪽마다 (왼쪽 단, 오른쪽 단) 블록 목록) 또는 쪽 수"""
+    if isinstance(pages, int): pages = [([], [])] * pages
+    npages = len(pages)
     src = pymupdf.open(TPL)
     doc = pymupdf.open()
     for i in range(npages):
@@ -744,6 +995,12 @@ def make_background(npages):
         put(FOOT_R[0], FOOT_R[1], FOOT_R[2], 8.04)
         dst = FOOT_LOGO_DST
         page.show_pdf_page(dst, src, spn, clip=FOOT_LOGO)
+        for x, col in zip((LX, RX), pages[pn]):
+            for key, y in col:
+                if key == 'SEC':
+                    draw_sec(page, gl, x - LX + (SEC_DXR if x > LX else 0), y - SEC_Y1, META.get('short_name', '단답형'), META.get('short_total', 20), len(SA))
+                if key == 'END':
+                    draw_end(page, gl, x, y)
     return doc
 
 BOX_LW = 0.36  # 양식 박스 선 두께(pt); Chromium은 1px(0.75pt) 미만 테두리를 1px로 올리므로 PDF에서 직접 조정
@@ -780,13 +1037,13 @@ def build(out_pdf):
         if not new: break
         PTR.update(new)
     H = {b['k']: b['bottom'] - b['top'] for b in json.load(open(os.path.join(HERE, 'blocks.json')))}
-    pages = PAGES or layout(H)
+    pages = PAGES or (layout_cols(H, COLS) if COLS else layout(H))
     json.dump(pages, open(os.path.join(HERE, 'layout.json'), 'w'), ensure_ascii=False)
     # 3) 최종
     render(pages_html(pages), 'overlay')
     ov = pymupdf.open(os.path.join(HERE, 'overlay.pdf'))
     thin_boxes(ov)
-    bg = make_background(len(pages))
+    bg = make_background(pages)
     for i, page in enumerate(bg):
         page.show_pdf_page(page.rect, ov, i, overlay=True)
     bg.set_metadata({'title': f"2학년 {META.get('subject', '인공지능 수학')} {META.get('exam', '기말고사')} 문제", 'author': '양정고등학교'})
